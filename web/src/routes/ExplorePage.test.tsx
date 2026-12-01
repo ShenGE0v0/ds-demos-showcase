@@ -136,6 +136,7 @@ describe('ExplorePage', () => {
     const { client } = renderPage();
 
     expect(await screen.findByTestId('archive-showcase')).toBeInTheDocument();
+    expect(screen.queryByTestId('page')).not.toBeInTheDocument();
     await waitFor(() => expect(api.getDemo).toHaveBeenCalledTimes(1));
     expect(api.listDemos).toHaveBeenCalledWith(
       { page: 1, pageSize: 50, sort: 'latest' },
@@ -201,7 +202,7 @@ describe('ExplorePage', () => {
     expect(api.listDemos).toHaveBeenCalledTimes(2);
   });
 
-  test('详情不是公开 published 时不 hydrate，错误态可重试', async () => {
+  test('详情是墓碑或空内容时不 hydrate，内嵌错误提示可重试', async () => {
     api.listDemos.mockResolvedValue(pageResult(1, 1, 1));
     api.getDemo
       .mockResolvedValueOnce({
@@ -209,6 +210,7 @@ describe('ExplorePage', () => {
         data: {
           ...detail('alpha-0'),
           lifecycleState: 'removed',
+          demoType: '',
           title: null,
         },
       })
@@ -219,7 +221,7 @@ describe('ExplorePage', () => {
 
     renderPage();
 
-    expect(await screen.findByText('作品详情加载失败')).toBeInTheDocument();
+    expect(await screen.findByText(/作品详情加载失败/)).toBeInTheDocument();
     expect(archive.lastProps?.records[0]).toMatchObject({
       id: 'alpha-0',
       en: '模型信息未加载',
@@ -232,30 +234,37 @@ describe('ExplorePage', () => {
     await waitFor(() => expect(archive.lastProps?.records[0].en).toBe('未声明模型'));
   });
 
-  test('未发布（publishedAt 为空）或已下架墓碑（archived）不 hydrate 并显示错误态', async () => {
-    api.listDemos.mockResolvedValue(pageResult(1, 2, 2));
-    api.getDemo.mockImplementation(async (slug: string) => ({
-      status: 200,
-      data:
-        slug === 'alpha-0'
-          ? { ...detail(slug), publishedAt: null }
-          : { ...detail(slug), lifecycleState: 'archived' },
-    }));
+  test('publishedAt 为空的公开种子详情正常 hydrate；archived 或 demoType 为空时不 hydrate', async () => {
+    api.listDemos.mockResolvedValue(pageResult(1, 3, 3));
+    api.getDemo.mockImplementation(async (slug: string) => {
+      if (slug === 'alpha-0') {
+        return { status: 200, data: { ...detail(slug), publishedAt: null } };
+      }
+      if (slug === 'alpha-1') {
+        return { status: 200, data: { ...detail(slug), lifecycleState: 'archived' } };
+      }
+      return { status: 200, data: { ...detail(slug), demoType: '' } };
+    });
 
     renderPage();
 
-    expect(await screen.findByText('作品详情加载失败')).toBeInTheDocument();
-    expect(archive.lastProps?.records[0]).toMatchObject({
-      id: 'alpha-0',
+    await waitFor(() => expect(archive.lastProps?.records[0].abstract).toBe('简介 alpha-0'));
+    expect(screen.queryByText(/作品详情加载失败/)).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: '选择 alpha-1' }));
+    await waitFor(() => expect(archive.lastProps?.selectedId).toBe('alpha-1'));
+    expect(await screen.findByText(/作品详情加载失败/)).toBeInTheDocument();
+    expect(archive.lastProps?.records[1]).toMatchObject({
+      id: 'alpha-1',
       en: '模型信息未加载',
       lead: '作者信息未加载',
     });
 
-    fireEvent.click(screen.getByRole('button', { name: '选择 alpha-1' }));
-    await waitFor(() => expect(archive.lastProps?.selectedId).toBe('alpha-1'));
-    expect(await screen.findByText('作品详情加载失败')).toBeInTheDocument();
-    expect(archive.lastProps?.records[1]).toMatchObject({
-      id: 'alpha-1',
+    fireEvent.click(screen.getByRole('button', { name: '选择 alpha-2' }));
+    await waitFor(() => expect(archive.lastProps?.selectedId).toBe('alpha-2'));
+    expect(await screen.findByText(/作品详情加载失败/)).toBeInTheDocument();
+    expect(archive.lastProps?.records[2]).toMatchObject({
+      id: 'alpha-2',
       en: '模型信息未加载',
       lead: '作者信息未加载',
     });
@@ -277,7 +286,7 @@ describe('ExplorePage', () => {
       queryKey: explorePublicDetailQueryKey('alpha-0'),
     });
 
-    expect(await screen.findByText('作品详情加载失败')).toBeInTheDocument();
+    expect(await screen.findByText(/作品详情加载失败/)).toBeInTheDocument();
     expect(archive.lastProps?.records[0]).toMatchObject({
       en: '模型信息未加载',
       lead: '作者信息未加载',
@@ -305,7 +314,7 @@ describe('ExplorePage', () => {
     await client.refetchQueries({
       queryKey: explorePublicDetailQueryKey('alpha-0'),
     });
-    expect(await screen.findByText('作品详情加载失败')).toBeInTheDocument();
+    expect(await screen.findByText(/作品详情加载失败/)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: '选择 alpha-1' }));
     await waitFor(() => expect(archive.lastProps?.records[1].abstract).toBe('简介 alpha-1'));

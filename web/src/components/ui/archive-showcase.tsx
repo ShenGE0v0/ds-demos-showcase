@@ -1,7 +1,7 @@
 import { Component, lazy, Suspense, useCallback, useState, type ReactNode } from 'react';
 import type { ArchiveShowcaseProps as UpstreamArchiveShowcaseProps } from './archive';
+import { Button } from './button';
 import { EmptyState } from './empty-state';
-import { ErrorState } from './error-state';
 import { Skeleton } from './skeleton';
 
 export type { ArchiveDatasetInput, ArchiveRecord, ArchiveRecordInput } from './archive';
@@ -45,11 +45,11 @@ class ArchiveErrorBoundary extends Component<ArchiveErrorBoundaryProps, { failed
 function ArchiveLoadingFallback() {
   return (
     <div
-      className="flex min-h-[480px] flex-col justify-center rounded border border-gray-200 p-6"
+      className="flex min-h-[480px] flex-col justify-center bg-[#f3eee5] p-6 text-[#171410]"
       role="status"
       aria-label="正在加载档案场景"
     >
-      <p className="m-0 mb-3 text-sm text-gray-600">正在加载档案场景…</p>
+      <p className="m-0 mb-3 text-sm text-[#5c5246]">正在加载档案场景…</p>
       <Skeleton lines={6} lineHeight="h-14" />
     </div>
   );
@@ -57,17 +57,20 @@ function ArchiveLoadingFallback() {
 
 function ArchiveRuntimeFallback({ onRetry }: { onRetry: () => void }) {
   return (
-    <div className="rounded border border-gray-200">
-      <ErrorState
-        title="档案场景不可用"
-        description="场景资源加载失败或当前浏览器不支持 WebGL。可以重试，或前往作品库。"
-        onRetry={onRetry}
-      />
-      <p className="m-0 pb-6 text-center text-sm">
-        <a className="underline" href="/demos">
+    <div
+      className="flex min-h-[480px] flex-col items-center justify-center bg-[#f3eee5] px-6 text-center text-[#171410]"
+      role="alert"
+    >
+      <p className="m-0 text-base font-semibold text-[#171410]">档案场景不可用</p>
+      <p className="m-0 mt-2 max-w-md text-sm text-[#5c5246]">
+        场景资源加载失败或当前浏览器不支持 WebGL。可以重试，或前往作品库。
+      </p>
+      <div className="mt-4 flex items-center gap-4 text-sm">
+        <Button onClick={onRetry}>重试</Button>
+        <a className="text-[#5c5246] underline underline-offset-4" href="/demos">
           返回作品库
         </a>
-      </p>
+      </div>
     </div>
   );
 }

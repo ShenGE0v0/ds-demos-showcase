@@ -13,7 +13,7 @@ export function explorePublicDetailQueryKey(slug: string | null) {
 }
 
 function isPublicDetailAccessible(detail: DemoDetail): boolean {
-  return !isTombstone(detail) && detail.publishedAt !== null && detail.title !== null;
+  return !isTombstone(detail) && detail.demoType.trim().length > 0 && detail.title !== null;
 }
 
 async function loadPublicList(page: number): Promise<DemoList> {
