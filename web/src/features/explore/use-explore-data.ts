@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { getDemo, listDemos, type DemoDetail, type DemoList, type DemoSummary } from '@/api';
 import type { ArchiveRecord } from '@/components/ui/archive-showcase';
+import { isTombstone } from '@/features/demos/tombstone';
 import { buildExploreArchiveDataset } from './archive-adapter';
 
 export const EXPLORE_PAGE_SIZE = 50;
@@ -12,7 +13,7 @@ export function explorePublicDetailQueryKey(slug: string | null) {
 }
 
 function isPublicDetailAccessible(detail: DemoDetail): boolean {
-  return detail.lifecycleState === 'published' && detail.title !== null;
+  return !isTombstone(detail) && detail.publishedAt !== null && detail.title !== null;
 }
 
 async function loadPublicList(page: number): Promise<DemoList> {

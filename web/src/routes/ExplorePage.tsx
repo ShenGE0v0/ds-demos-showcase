@@ -43,12 +43,7 @@ export function ExplorePage() {
 
   const data = listQuery.data;
   const pageCount = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
-  const sceneKey = [
-    page,
-    sceneAttempt,
-    data?.items[0]?.slug ?? 'empty',
-    data?.items.at(-1)?.slug ?? 'empty',
-  ].join(':');
+  const sceneKey = `${page}:${sceneAttempt}`;
 
   return (
     <Page

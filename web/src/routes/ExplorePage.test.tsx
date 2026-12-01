@@ -232,6 +232,35 @@ describe('ExplorePage', () => {
     await waitFor(() => expect(archive.lastProps?.records[0].en).toBe('未声明模型'));
   });
 
+  test('未发布（publishedAt 为空）或已下架墓碑（archived）不 hydrate 并显示错误态', async () => {
+    api.listDemos.mockResolvedValue(pageResult(1, 2, 2));
+    api.getDemo.mockImplementation(async (slug: string) => ({
+      status: 200,
+      data:
+        slug === 'alpha-0'
+          ? { ...detail(slug), publishedAt: null }
+          : { ...detail(slug), lifecycleState: 'archived' },
+    }));
+
+    renderPage();
+
+    expect(await screen.findByText('作品详情加载失败')).toBeInTheDocument();
+    expect(archive.lastProps?.records[0]).toMatchObject({
+      id: 'alpha-0',
+      en: '模型信息未加载',
+      lead: '作者信息未加载',
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: '选择 alpha-1' }));
+    await waitFor(() => expect(archive.lastProps?.selectedId).toBe('alpha-1'));
+    expect(await screen.findByText('作品详情加载失败')).toBeInTheDocument();
+    expect(archive.lastProps?.records[1]).toMatchObject({
+      id: 'alpha-1',
+      en: '模型信息未加载',
+      lead: '作者信息未加载',
+    });
+  });
+
   test('公开详情 refetch 失败后剔除旧详情，不只显示错误横幅', async () => {
     api.listDemos.mockResolvedValue(pageResult(1, 1, 1));
     api.getDemo

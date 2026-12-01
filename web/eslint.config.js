@@ -34,6 +34,11 @@ export default tseslint.config(
               ],
               message: '页面只能从 @/components/ui 使用控件；Ring UI 只能在控件库内导入。',
             },
+            {
+              group: ['three', 'three/*', '@/components/ui/archive', '@/components/ui/archive/*'],
+              message:
+                '页面与业务代码不得直接导入 three 或 archive 内部实现；请通过 @/components/ui 使用 ArchiveShowcase。',
+            },
           ],
         },
       ],
