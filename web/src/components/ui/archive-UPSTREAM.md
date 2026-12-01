@@ -27,7 +27,7 @@
 
 ## 主站接入
 
-- `/explore` 页面位于 `web/src/routes/ExplorePage.tsx`，保留主站 `AppShell` 顶部导航，移除旧 `<Page>` 居中白底外壳，以全宽沉浸式暖纸画布挂载档案组件，页面标题与「作品库」入口以左上角纯无底浮层呈现。
+- `/explore` 页面位于 `web/src/routes/ExplorePage.tsx`，保留主站 `AppShell` 顶部导航，移除旧 `<Page>` 居中白底外壳，以全宽沉浸式暖纸画布挂载档案组件，仅保留语义化 `sr-only` `<h1>` 地标。
 - 页面使用 `listDemos` 读取公开 Summary，分页大小 50，页码写入 URL，多页时在画布底部显示分页。
 - 默认选中的 Summary 通过匿名 `getDemo` 读取；列表与详情请求均使用 `credentials: 'omit'`。详情 Query key 标记 `public` 与 slug。
 - 详情只在列表 Summary 的 slug 上使用公开数据补齐，公开 Summary 的标题、封面、创建时间与分类保持列表版本，避免跨版本混合。

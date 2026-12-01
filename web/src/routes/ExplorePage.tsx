@@ -36,41 +36,12 @@ export function ExplorePage() {
   const data = listQuery.data;
   const pageCount = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
   const sceneKey = `${page}:${sceneAttempt}`;
-  const hasItems = Boolean(data && data.items.length > 0);
-
-  const headerOverlay = (
-    <div className="pointer-events-none absolute left-6 top-5 z-10 flex flex-col gap-1">
-      <h1 className="m-0 text-xs font-semibold tracking-[0.22em] text-[#5c5246]">探索</h1>
-      {hasItems && data ? (
-        <div className="pointer-events-auto flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[#7a6f62] tabular-nums">
-          <span>
-            本页 {data.items.length} / 共 {data.total}
-          </span>
-          <span aria-hidden="true">·</span>
-          <Link
-            className="text-[#5c5246] no-underline underline-offset-4 hover:text-[#171410] hover:underline"
-            to="/demos"
-          >
-            作品库
-          </Link>
-        </div>
-      ) : (
-        <div className="pointer-events-auto text-xs text-[#7a6f62]">
-          <Link
-            className="text-[#5c5246] no-underline underline-offset-4 hover:text-[#171410] hover:underline"
-            to="/demos"
-          >
-            作品库
-          </Link>
-        </div>
-      )}
-    </div>
-  );
+  const heading = <h1 className="sr-only">探索</h1>;
 
   if (listQuery.isPending) {
     return (
       <div className="relative flex min-h-[calc(100dvh-3.5rem)] w-full flex-col items-center justify-center bg-[#f3eee5] px-6 text-[#171410]">
-        {headerOverlay}
+        {heading}
         <div className="w-full max-w-xl" role="status" aria-label="正在加载探索作品">
           <Skeleton lines={6} lineHeight="h-14" />
         </div>
@@ -81,7 +52,7 @@ export function ExplorePage() {
   if (listQuery.isError) {
     return (
       <div className="relative flex min-h-[calc(100dvh-3.5rem)] w-full flex-col items-center justify-center bg-[#f3eee5] px-6 text-center text-[#171410]">
-        {headerOverlay}
+        {heading}
         <div className="flex max-w-md flex-col items-center gap-3" role="alert">
           <p className="m-0 text-base font-semibold text-[#171410]">探索作品加载失败</p>
           <p className="m-0 text-sm text-[#5c5246]">
@@ -103,7 +74,7 @@ export function ExplorePage() {
   if (data && data.items.length === 0) {
     return (
       <div className="relative flex min-h-[calc(100dvh-3.5rem)] w-full flex-col items-center justify-center bg-[#f3eee5] px-6 text-[#171410]">
-        {headerOverlay}
+        {heading}
         <EmptyState
           title={page > 1 ? '这一页没有作品' : '还没有公开作品'}
           description={
@@ -127,7 +98,7 @@ export function ExplorePage() {
 
   return (
     <div className="relative flex min-h-[calc(100dvh-3.5rem)] w-full flex-col bg-[#f3eee5] text-[#171410]">
-      {headerOverlay}
+      {heading}
 
       <div className="relative flex-1">
         {sceneFailed ? (
