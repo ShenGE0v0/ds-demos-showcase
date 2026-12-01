@@ -41,7 +41,7 @@
 | 列表分页   | 已接入   | 每页 50 条公开 Summary，`page` 写入 URL             |
 | 详情请求   | 已接入   | 只请求当前选中 slug，使用匿名 `getDemo`             |
 | 缓存       | 已接入   | 同 slug 复用 TanStack Query cache，无第二份手写缓存 |
-| 失败详情   | 已修复   | refetch 失败、403、非公开和旧 data 不进入 dataset   |
+| 失败详情   | 已修复   | refetch 失败、403、非公开（墓碑或未发布）和旧 data 不进入 dataset |
 | 分类映射   | 已接入   | `genre → technique → subject → 首项`                |
 | 来源 URL   | 已接入   | 当前 origin + `/demos/{slug}`                       |
 | prompt     | 明确缺失 | 适配器传 `null`，不复制简介                         |
@@ -70,19 +70,19 @@
 已完成：
 
 - TypeScript 3 个 config 通过。
-- ESLint 与 Prettier 通过。
-- Vitest 82 个文件、434 个测试通过。
+- ESLint 与 Prettier 通过（`no-restricted-imports` 已限制页面与业务代码不得直接导入 `three` 或 `@/components/ui/archive/*`）。
+- Vitest 82 个文件、435 个测试通过。
 - lifecycle 5/5 通过。
-- Vite production build 通过。
+- Vite production build 通过（archive JS 1,336.91 kB / gzip 414.52 kB；archive CSS 52.44 kB / gzip 8.10 kB）。
 - `ui-contract`：15 components / 40 registrations / 6 categories。
-- docs refs、loose points、standard objects、constants、contracts 检查通过。
+- docs refs、loose points、standard objects、constants、contracts、single-source 检查通过。
 - 工作树没有 >800 行源文件。
-- 浏览器冻结前验证了场景渲染、Enter 详情、文本面板、Escape 返回、
+- 浏览器冻结前验证了场景渲染、Enter 进入详情、文本面板、Escape 返回、
   导航、卸载移除 canvas 和 390 px 布局。
 
 未完成或未证明：
 
-- archive JS/CSS chunk 超过 500 kB 的构建警告仍在，当前没有 CI budget。
+- archive JS chunk 超过 500 kB 的构建警告仍在，当前没有 CI budget。
 - 最终 browser/E2E 复跑因 `codex/codex-auto-review` 配额耗尽受阻；
   这不是观察到的应用失败。
 - Safari、Firefox、真实触屏、物理低端 GPU 和真实读屏器未验证。

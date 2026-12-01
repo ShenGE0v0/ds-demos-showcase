@@ -45,11 +45,11 @@
 | Three.js 场景门面                                     | [`web/src/components/ui/archive/scene.ts`](../../web/src/components/ui/archive/scene.ts)                                                                                                                                                                                         |
 | 场景生命周期和分域运行时                              | [`web/src/components/ui/archive/scene-runtime/`](../../web/src/components/ui/archive/scene-runtime/)                                                                                                                                                                             |
 | 数据归一化、store、排序和统计                         | [`data.ts`](../../web/src/components/ui/archive/data.ts)、[`data-normalize.ts`](../../web/src/components/ui/archive/data-normalize.ts)、[`data-store.ts`](../../web/src/components/ui/archive/data-store.ts)、[`data-sort.ts`](../../web/src/components/ui/archive/data-sort.ts) |
-| 静态模型、字体、图标和许可                            | [`web/public/archive/`](../../web/public/archive/)                                                                                                                                                                                                                               |
+| 静态模型、图标和许可                                  | [`web/public/archive/`](../../web/public/archive/)                                                                                                                                                                                                                               |
 | 主站 UI 导出与 Dev Room                               | [`web/src/components/ui/index.ts`](../../web/src/components/ui/index.ts)、[`registry.tsx`](../../web/src/components/ui/registry.tsx)                                                                                                                                             |
 
-冻结本记录时，`web/src/components/ui/archive/` 有 139 个文件、约 1.49 MB；
-`web/public/archive/` 有 607 个文件、20,087,877 字节。数量只用于定位体量，
+更新后，`web/src/components/ui/archive/` 有 138 个文件、1,048,195 字节；
+`web/public/archive/` 有 37 个文件、1,206,895 字节（已改用系统无衬线字体栈并移除内置 MiSans 字体分片）。数量只用于定位体量，
 不是构建预算。
 
 ## 运行时架构
@@ -84,7 +84,7 @@
 - 详情 query key 为
   `['explore', 'public', 'demo-detail', slug]`，`staleTime` 为 5 分钟，
   已取得的公开详情直接复用 TanStack Query 缓存。
-- 只有 `lifecycleState === 'published'` 且标题非空的详情才可 hydrate；
+- 只有非墓碑态（复用 `isTombstone`）、已发布（`publishedAt !== null`）且标题非空的详情才可 hydrate；
   query state 必须是 `success`。当前详情 refetch 失败时，该 slug 的旧详情
   不再进入 dataset。
 - Summary 决定 slug、标题、封面、创建日期和主分类；Detail 只补齐作者、模型、
@@ -144,15 +144,15 @@
 ## 已完成的验证（2026-12-02）
 
 - TypeScript：3 个 `tsconfig` 均通过。
-- ESLint 与 Prettier：全部通过。
-- Vitest：82 个测试文件、434 个测试通过。
+- ESLint 与 Prettier：全部通过（已限制业务/页面代码不得直接导入 `three` 或 `archive` 内部实现）。
+- Vitest：82 个测试文件、435 个测试通过。
 - 场景 lifecycle 定向测试：5/5 通过，覆盖成功、拒绝、同步抛错、无 pending、
   重复 dispose 和跳过第二次预热。
-- Vite 生产构建：通过。
+- Vite 生产构建：通过（archive JS 1,336.91 kB / gzip 414.52 kB；archive CSS 52.44 kB / gzip 8.10 kB）。
 - UI 契约：15 个组件、40 个注册项、6 个分类。
-- 文档引用、已知松点、标准对象、常量、契约检查：通过。
+- 文档引用、已知松点、标准对象、常量、契约、单一出处检查：通过。
 - 工作树源文件：没有超过 800 行的文件。
-- 构建警告：archive 相关 chunk 超过 500 kB，属于当前已知体积边界。
+- 构建警告：archive JS chunk 超过 500 kB，属于当前已知体积边界。
 
 冻结前浏览器检查覆盖：场景渲染、Enter 进入详情、文本面板、Escape 返回、
 页面导航、卸载后 canvas 移除、390 px 布局。最终 browser/E2E 复跑因

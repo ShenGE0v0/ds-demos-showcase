@@ -48,8 +48,7 @@ RhineLabUI **只负责探索界面的前端开发**，不越界承担主站其�
   [`use-explore-data.ts`](../../web/src/features/explore/use-explore-data.ts)。
 - 静态资源位于 [`web/public/archive/`](../../web/public/archive/)。
 - 页面保留主站 `Page` 与顶部导航，档案场景只在内容区挂载。
-- Three.js、字体和模型不能绕过 wrapper 直接进入页面；只有真实挂载
-  `ArchiveShowcase` 时才通过动态 `import('./archive')` 进入场景加载链。
+- Three.js 和模型不能绕过 wrapper 直接进入页面；只有真实挂载 `ArchiveShowcase` 时才通过动态 `import('./archive')` 进入场景加载链。字体统一使用系统无衬线字体栈。
 
 ## 控件与 Dev Room
 
@@ -73,8 +72,7 @@ RhineLabUI **只负责探索界面的前端开发**，不越界承担主站其�
   `modelVotes` 传 `null`。不得用简介、评分或下载量伪造这两类信息。
 - 场景资源必须从 `web/public/archive/` 解析；不要提交构建产物、真实业务快照
   或只对某台开发机有效的绝对路径。
-- 源码沿用 `Copyright (c) 2026 LBEILC` 的 MIT 许可；供应商图标和 MiSans
-  字体按各自 NOTICE/许可文件保留。新增或替换资源时必须同步来源与许可说明。
+- 源码沿用 `Copyright (c) 2026 LBEILC` 的 MIT 许可；供应商图标按各自 NOTICE/许可文件保留。新增或替换资源时必须同步来源与许可说明。
 
 ## 场景生命周期红线
 

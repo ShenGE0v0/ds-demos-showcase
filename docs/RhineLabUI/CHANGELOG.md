@@ -20,7 +20,7 @@
   - `web/src/components/ui/archive/`
   - `web/src/components/ui/archive-showcase.tsx`
   - `web/public/archive/`
-- 静态资源包含卡匣 GLB、35 个供应商 SVG、565 个 WOFF2 字体和许可文件。
+- 静态资源包含卡匣 GLB、35 个供应商 SVG 和许可文件（已改用系统无衬线字体栈并移除内置 MiSans WOFF2 分片）。
 - 卡匣 SHA-256：
   `3709431D763F8BE1B7975DBA1614B690C6AF41D2D121F2C4E6CE326D2973C830`。
 - Three.js 固定为 `0.183.0`，只由 wrapper 动态加载。
@@ -29,7 +29,7 @@
 
 - 接入公开 Summary 列表，每页 50 条，`page` 写入 URL。
 - 只为当前选中 slug 请求匿名公开详情；同一 slug 复用 TanStack Query cache。
-- 修复失败、403、非公开、`published` 不成立或 refetch data 过期时旧详情仍被
+- 修复失败、403、墓碑/未发布（`isTombstone` 或 `publishedAt === null`）或 refetch data 过期时旧详情仍被
   dataset 采用的问题。
 - Summary 保留标题、封面、日期与主分类；Detail 补齐作者、模型、简介、评分和
   下载数。
@@ -58,11 +58,11 @@
 - 详情摘要、失败缓存剔除、匿名请求、适配器映射和场景生命周期均增加/保留测试。
 - TypeScript 3 个 config 通过。
 - ESLint 与 Prettier 通过。
-- Vitest 82 个文件、434 个测试通过。
+- Vitest 82 个文件、435 个测试通过。
 - lifecycle 定向测试 5/5 通过。
 - Vite production build 通过。
 - `ui-contract`：15 components / 40 registrations / 6 categories。
-- docs refs、loose points、standard objects、constants、contracts 检查通过。
+- docs refs、loose points、standard objects、constants、contracts、single-source 检查通过。
 - 工作树没有超过 800 行的源文件。
 
 ### 浏览器与残余验证
