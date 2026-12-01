@@ -1,5 +1,10 @@
 import type { ReactNode } from 'react';
 import {
+  ArchiveShowcaseDefaultDemo,
+  ArchiveShowcaseEmptyDemo,
+  ArchiveShowcaseReducedMotionDemo,
+} from './archive-showcase.demo';
+import {
   ButtonDangerDemo,
   ButtonDefaultDemo,
   ButtonDisabledDemo,
@@ -41,6 +46,7 @@ export const controlCategories = [
   { id: 'selection', name: '选择' },
   { id: 'navigation', name: '导航' },
   { id: 'feedback', name: '反馈' },
+  { id: 'showcase', name: '作品展示' },
 ] as const;
 
 /**
@@ -66,6 +72,30 @@ export interface ControlSpec {
 }
 
 export const controls: ControlSpec[] = [
+  {
+    id: 'archive-showcase/default',
+    component: 'ArchiveShowcase',
+    name: '档案作品展示',
+    category: 'showcase',
+    description: '以档案场景浏览作品；选择记录后读取公开详情。',
+    Demo: ArchiveShowcaseDefaultDemo,
+  },
+  {
+    id: 'archive-showcase/empty',
+    component: 'ArchiveShowcase',
+    name: '空档案展示',
+    category: 'showcase',
+    description: '没有公开作品时的空状态。',
+    Demo: ArchiveShowcaseEmptyDemo,
+  },
+  {
+    id: 'archive-showcase/reduced-motion',
+    component: 'ArchiveShowcase',
+    name: '减弱动效档案展示',
+    category: 'showcase',
+    description: '保持作品浏览和选择能力，关闭场景动效。',
+    Demo: ArchiveShowcaseReducedMotionDemo,
+  },
   {
     id: 'button/default',
     component: 'Button',
