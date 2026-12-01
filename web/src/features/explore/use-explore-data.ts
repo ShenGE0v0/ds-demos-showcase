@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { getDemo, listDemos, type DemoDetail, type DemoList, type DemoSummary } from '@/api';
 import type { ArchiveRecord } from '@/components/ui/archive-showcase';
@@ -60,6 +60,7 @@ export function useExploreData(page: number) {
 
   const origin = typeof window === 'undefined' ? 'http://localhost' : window.location.origin;
   const currentDetail = detailQuery.isError ? undefined : detailQuery.data;
+  const prevDetailsRef = useRef<DemoDetail[]>([]);
   const details = useMemo(() => {
     const cached: DemoDetail[] = [];
     for (const item of items) {
@@ -72,6 +73,11 @@ export function useExploreData(page: number) {
         cached.push(detail);
       }
     }
+    const prev = prevDetailsRef.current;
+    if (prev.length === cached.length && prev.every((entry, index) => entry === cached[index])) {
+      return prev;
+    }
+    prevDetailsRef.current = cached;
     return cached;
   }, [currentDetail, items, queryClient]);
   const dataset = useMemo(

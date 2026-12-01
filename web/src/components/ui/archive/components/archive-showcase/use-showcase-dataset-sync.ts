@@ -9,9 +9,11 @@ import {
 import type { ArchiveScene } from '../../scene';
 import {
   createArchiveStore,
+  normalizeArchiveDataset,
   type ArchiveCoverResolver,
   type ArchiveDatasetInput,
   type ArchiveModelSortTarget,
+  type ArchiveRecord,
   type ArchiveRecordInput,
   type ArchiveStore,
 } from '../../data';
@@ -21,6 +23,35 @@ import type { MotionKey } from '../../motion-preferences';
 import type { ArchiveTitleOverlayHandle } from './ArchiveTitleOverlay';
 import type { StartupPhase } from './ArchiveStartupOverlay';
 import type { ShowcaseMode } from './types';
+
+function sameStringArray(a: readonly string[], b: readonly string[]): boolean {
+  return a.length === b.length && a.every((item, index) => item === b[index]);
+}
+
+function sameStats(a: ArchiveRecord['stats'], b: ArchiveRecord['stats']): boolean {
+  if (a === b) return true;
+  if (!a || !b) return false;
+  return a.sample === b.sample && a.downloads === b.downloads && a.comments === b.comments;
+}
+
+function sameNormalizedRecord(a: ArchiveRecord, b: ArchiveRecord): boolean {
+  return (
+    a.id === b.id &&
+    a.title === b.title &&
+    a.en === b.en &&
+    a.department === b.department &&
+    a.category === b.category &&
+    a.date === b.date &&
+    a.lead === b.lead &&
+    a.clearance === b.clearance &&
+    a.abstract === b.abstract &&
+    a.prompt === b.prompt &&
+    a.source === b.source &&
+    a.cover === b.cover &&
+    sameStringArray(a.findings, b.findings) &&
+    sameStats(a.stats, b.stats)
+  );
+}
 
 interface DatasetSyncSetters {
   setCardPhotoOverrideSeq: Dispatch<SetStateAction<number>>;
@@ -123,6 +154,7 @@ export function useShowcaseDatasetSync({
     setStoreRevision,
   } = setters;
   const hasMountedStoreRef = useRef(false);
+  const previousCoverResolverRef = useRef<ArchiveCoverResolver | null | undefined>(coverResolver);
 
   const rebuildColumnMemory = useCallback(
     (idx: number) => {
@@ -155,6 +187,7 @@ export function useShowcaseDatasetSync({
 
   useEffect(() => {
     if (!rawRecords.length) {
+      previousCoverResolverRef.current = coverResolver;
       if (hasMountedStoreRef.current || storeRef.current.records.length > 0) {
         storeRef.current = createArchiveStore();
         cardPhotoOverridesRef.current.clear();
@@ -189,6 +222,62 @@ export function useShowcaseDatasetSync({
       ...(coverResolver !== undefined ? { coverResolver } : {}),
     };
     const store = storeRef.current;
+    const normalized = normalizeArchiveDataset(payload);
+    const expectedBookmarkScope = normalized.bookmarkScope
+      ? `external:${normalized.bookmarkScope}`
+      : null;
+    const canUpdateInPlace =
+      hasMountedStoreRef.current &&
+      previousCoverResolverRef.current === coverResolver &&
+      store.getActiveModelSortId() === null &&
+      store.getArchiveBookmarkScope() === expectedBookmarkScope &&
+      normalized.records.length === store.records.length &&
+      sameStringArray(normalized.columns, store.archiveColumns) &&
+      sameStringArray(normalized.categories, store.categories.slice(1)) &&
+      normalized.records.every(
+        (record, index) =>
+          record.id === store.records[index]?.id &&
+          record.category === store.records[index]?.category,
+      );
+    previousCoverResolverRef.current = coverResolver;
+
+    if (canUpdateInPlace) {
+      let anyUpdated = false;
+      let anyCoverChanged = false;
+      let anyProviderChanged = false;
+      for (let i = 0; i < normalized.records.length; i++) {
+        const current = store.records[i];
+        const next = normalized.records[i];
+        if (sameNormalizedRecord(current, next)) continue;
+        const coverChanged = current.cover !== next.cover;
+        const statsChanged = !sameStats(current.stats, next.stats);
+        if (current.en !== next.en) anyProviderChanged = true;
+        if (coverChanged) {
+          anyCoverChanged = true;
+          cardPhotoOverridesRef.current.delete(i);
+        }
+        store.updateArchiveRecord(i, {
+          ...next,
+          prompt: next.prompt ?? null,
+          cover: next.cover ?? null,
+          stats: next.stats ?? null,
+        });
+        sceneRef.current?.refreshRecord(i, { coverChanged, statsChanged });
+        anyUpdated = true;
+      }
+      if (anyCoverChanged) {
+        setCardPhotoOverrideSeq((sequence) => sequence + 1);
+      }
+      if (anyUpdated) {
+        setStoreRevision((revision) => revision + 1);
+        if (startedRef.current && anyProviderChanged) prewarmDatasetProviders();
+        if (exposeWindowDebugApiRef.current) {
+          dispatchDataChange('update');
+        }
+      }
+      return;
+    }
+
     const previousStable = selectedIdStableRef.current;
     const previousId = selectedIdRef.current;
     store.setArchiveDataset(payload);
@@ -229,6 +318,8 @@ export function useShowcaseDatasetSync({
     rawCategories,
     coverResolver,
     defaultSelectedIndex,
+    dispatchDataChange,
+    exposeWindowDebugApiRef,
     prewarmDatasetProviders,
     rebuildColumnMemory,
     cardPhotoOverridesRef,

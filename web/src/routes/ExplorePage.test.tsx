@@ -159,15 +159,24 @@ describe('ExplorePage', () => {
     });
     expect(archive.lastProps?.records[0].stats?.comments).toBeUndefined();
 
+    const recordsBeforeSwitchToPending = archive.lastProps?.records;
     fireEvent.click(screen.getByRole('button', { name: '选择 alpha-1' }));
+    await waitFor(() => expect(archive.lastProps?.selectedId).toBe('alpha-1'));
+    // alpha-1 尚未返回时，records 引用保持稳定，不会触发多余重算。
+    expect(archive.lastProps?.records).toBe(recordsBeforeSwitchToPending);
+
     await waitFor(() => expect(api.getDemo).toHaveBeenCalledTimes(2));
     expect(api.getDemo).toHaveBeenLastCalledWith('alpha-1', {
       credentials: 'omit',
     });
+    await waitFor(() => expect(archive.lastProps?.records[1].abstract).toBe('简介 alpha-1'));
 
+    const recordsBeforeCachedSwitch = archive.lastProps?.records;
     fireEvent.click(screen.getByRole('button', { name: '选择 alpha-0' }));
     await waitFor(() => expect(archive.lastProps?.selectedId).toBe('alpha-0'));
     expect(api.getDemo).toHaveBeenCalledTimes(2);
+    // 切回已缓存作品时，details 与 records 引用均严格保持不变。
+    expect(archive.lastProps?.records).toBe(recordsBeforeCachedSwitch);
     expect(archive.lastProps?.records[0].abstract).toBe('简介 alpha-0');
     expect(archive.lastProps?.records[1].abstract).toBe('简介 alpha-1');
   });

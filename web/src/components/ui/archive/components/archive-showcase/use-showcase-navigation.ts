@@ -1,4 +1,10 @@
-import { useCallback, type Dispatch, type MutableRefObject, type SetStateAction } from 'react';
+import {
+  useCallback,
+  useRef,
+  type Dispatch,
+  type MutableRefObject,
+  type SetStateAction,
+} from 'react';
 import { wrap, type ArchiveNavigation } from '../../archive-loop';
 import type { ArchiveModelSortTarget, ArchiveStore } from '../../data';
 import type { MotionKey } from '../../motion-preferences';
@@ -83,6 +89,7 @@ export function useShowcaseNavigation(options: ShowcaseNavigationOptions) {
     scheduleTimeout,
     setMode,
   } = options;
+  const controlledRevertSeqRef = useRef(0);
   const {
     setHoveredIndex,
     setModalClosing,
@@ -202,7 +209,10 @@ export function useShowcaseNavigation(options: ShowcaseNavigationOptions) {
       mobileSheetRef.current?.clearCopiedFeedback();
       onSelectRecordRef.current?.(record, next);
       if (controlledSelectedIdRef.current !== undefined) {
+        const seq = ++controlledRevertSeqRef.current;
         scheduleTimeout(() => {
+          if (controlledRevertSeqRef.current !== seq) return;
+          if (sceneRef.current?.holdingArchive) return;
           const expected = controlledSelectedIdRef.current;
           if (expected === undefined) return;
           const activeStore = storeRef.current;
@@ -220,7 +230,7 @@ export function useShowcaseNavigation(options: ShowcaseNavigationOptions) {
             rebuildColumnMemory(expectedIndex);
             sceneRef.current?.select(expectedIndex);
           }
-        }, 0);
+        }, 50);
       }
     },
     [
