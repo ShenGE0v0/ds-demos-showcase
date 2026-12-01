@@ -8,10 +8,10 @@
 
 RhineLabUI **只负责探索界面的前端开发**，不越界承担主站其他领域：
 
-- 负责主站 `/explore` 页面前端，包括页面内容容器、公开列表/详情的前端查询
+- 负责主站 `/explore` 页面前端，包括沉浸式暖纸内容容器、公开列表/详情的前端查询
   接缝、档案 2D/3D 界面、选择/分页/触屏/键盘交互、动效、无障碍、客户端
   响应式布局，以及对应前端测试和 Dev Room 示例。
-- 保留并复用主站既有 `Page` 与顶部导航，但不拥有或修改主站全局导航、其他页面、
+- 保留并复用主站既有 `AppShell` 顶部导航，但不拥有或修改主站全局导航、其他页面、
   站点级视觉或共享产品规则。
 - 不负责后端、OpenAPI 契约、数据库、鉴权/权限/审核/生命周期、公开数据语义、
   CI、部署、CDN 或基础设施。
@@ -47,7 +47,7 @@ RhineLabUI **只负责探索界面的前端开发**，不越界承担主站其�
   [`archive-adapter.ts`](../../web/src/features/explore/archive-adapter.ts) 和
   [`use-explore-data.ts`](../../web/src/features/explore/use-explore-data.ts)。
 - 静态资源位于 [`web/public/archive/`](../../web/public/archive/)。
-- 页面保留主站 `Page` 与顶部导航，档案场景只在内容区挂载。
+- 页面保留主站 `AppShell` 顶部导航，移除旧 `<Page>` 居中白底外壳，内容区以全宽沉浸式暖纸画布挂载档案场景。
 - Three.js 和模型不能绕过 wrapper 直接进入页面；只有真实挂载 `ArchiveShowcase` 时才通过动态 `import('./archive')` 进入场景加载链。字体统一使用系统无衬线字体栈。
 
 ## 控件与 Dev Room

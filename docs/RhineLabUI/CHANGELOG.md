@@ -8,7 +8,7 @@
 ### 决策
 
 - 组件源码迁入主站并归 `ds-demos-showcase` 维护，不保留运行时组件包依赖。
-- `/explore` 保留主站 `Page` 和顶部导航，档案三维场景在内容区展示。
+- `/explore` 保留主站 `AppShell` 顶部导航，移除旧 `<Page>` 居中白底外壳，以全宽沉浸式暖纸画布展示档案三维场景。
 - 职责边界澄清：RhineLabUI 只负责探索界面的前端开发，不扩展至后端、契约、
   数据治理、全站导航或其他页面；完整定义见 [AGENTS.md](AGENTS.md#职责范围)。
 - 初始导入来源为
@@ -29,7 +29,7 @@
 
 - 接入公开 Summary 列表，每页 50 条，`page` 写入 URL。
 - 只为当前选中 slug 请求匿名公开详情；同一 slug 复用 TanStack Query cache。
-- 修复失败、403、墓碑/未发布（`isTombstone` 或 `publishedAt === null`）或 refetch data 过期时旧详情仍被
+- 修复失败、403、墓碑/无内容（`isTombstone` 或 `demoType` 为空，同时兼容 `publishedAt === null` 的公开种子作品）或 refetch data 过期时旧详情仍被
   dataset 采用的问题。
 - Summary 保留标题、封面、日期与主分类；Detail 补齐作者、模型、简介、评分和
   下载数。

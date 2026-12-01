@@ -59,7 +59,7 @@ page URL param
 - 以下任一条件不满足时，该 slug 不进入 dataset：
   - `detail.slug === summary.slug`
   - `!isTombstone(detail)`（非 `archived` / `removed` 墓碑态）
-  - `detail.publishedAt !== null`
+  - `detail.demoType.trim().length > 0`（排除非正常无内容态；公开种子作品允许 `publishedAt === null`）
   - `detail.title !== null`
   - 对应 query state 为 `success`
 - 当前选中的详情 refetch 失败时，即使 QueryClient 仍保留旧 `data`，该 slug

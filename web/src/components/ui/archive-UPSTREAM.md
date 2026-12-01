@@ -27,11 +27,11 @@
 
 ## 主站接入
 
-- `/explore` 页面位于 `web/src/routes/ExplorePage.tsx`，保留主站 `Page` 标题、说明和导航，在内容区挂载档案组件。
-- 页面使用 `listDemos` 读取公开 Summary，分页大小 50，页码写入 URL，并显示当前页数量与公开作品总数。
+- `/explore` 页面位于 `web/src/routes/ExplorePage.tsx`，保留主站 `AppShell` 顶部导航，移除旧 `<Page>` 居中白底外壳，以全宽沉浸式暖纸画布挂载档案组件，页面标题与「作品库」入口以左上角纯无底浮层呈现。
+- 页面使用 `listDemos` 读取公开 Summary，分页大小 50，页码写入 URL，多页时在画布底部显示分页。
 - 默认选中的 Summary 通过匿名 `getDemo` 读取；列表与详情请求均使用 `credentials: 'omit'`。详情 Query key 标记 `public` 与 slug。
 - 详情只在列表 Summary 的 slug 上使用公开数据补齐，公开 Summary 的标题、封面、创建时间与分类保持列表版本，避免跨版本混合。
-- 只有非墓碑态（复用 `isTombstone`）、已发布（`publishedAt !== null`）且标题非空的详情可 hydrate。每个 slug 还必须满足 TanStack Query state 为 `success`；refetch 失败、403、非公开或旧 data 仍被保留时，该 slug 从 dataset 剔除并保持摘要占位。
+- 只有非墓碑态（复用 `isTombstone`）、具备有效 `demoType` 且标题非空（兼容 `publishedAt === null` 的公开种子作品）的详情可 hydrate。每个 slug 还必须满足 TanStack Query state 为 `success`；refetch 失败、403、非公开或旧 data 仍被保留时，该 slug 从 dataset 剔除并保持摘要占位。
 - 已浏览详情直接从现有 TanStack Query cache 复用，不逐条预拉，也不维护第二份手写缓存。
 - 组件已从 `web/src/components/ui/index.ts` 导出，并在 `registry.tsx` 登记默认、空态和减弱动效三个 Dev Room 变体。Dev Room fixture 使用 `example.test` 虚构记录。
 - `modelVotes` 首轮固定为 `null`，不把作品评分换算成模型票数。

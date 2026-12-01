@@ -13,7 +13,7 @@
 | 迁移来源         | `RhineLabUI_Deepdemos@8bd2eb33fed70face7755205f0ae2d56b1fbb5d3`                           |
 | 维护方式         | 源码已迁入主站，此后由主站维护                                                            |
 | 迁移分支         | `feat/archive-explore`，从 `dev@3151d5bf5eb48c85f8afedd82e9de3d2b568f7d7` 切出            |
-| 页面决策         | `/explore` 保留主站 `Page` 与顶部导航，档案场景在内容区展示                               |
+| 页面决策         | `/explore` 保留主站 `AppShell` 顶部导航，移除旧 `<Page>` 外壳，内容区以全宽沉浸式暖纸画布展示档案场景 |
 | 前端栈           | React 18.3、Vite 8、Vitest 5、TanStack Query 5、Ring UI 7、Tailwind CSS 4、Three.js 0.183 |
 | 卡匣资产 SHA-256 | `3709431D763F8BE1B7975DBA1614B690C6AF41D2D121F2C4E6CE326D2973C830`                        |
 
@@ -36,7 +36,7 @@
 
 | 职责                                                  | 主站路径                                                                                                                                                                                                                                                                         |
 | ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/explore` 内容区容器、页内入口链接、分页与场景错误态 | [`web/src/routes/ExplorePage.tsx`](../../web/src/routes/ExplorePage.tsx)                                                                                                                                                                                                         |
+| `/explore` 全宽沉浸式暖纸画布、浮层抬头、分页与场景错误态 | [`web/src/routes/ExplorePage.tsx`](../../web/src/routes/ExplorePage.tsx)                                                                                                                                                                                                         |
 | 公开列表/详情查询、选择与缓存筛选                     | [`web/src/features/explore/use-explore-data.ts`](../../web/src/features/explore/use-explore-data.ts)                                                                                                                                                                             |
 | Summary/Detail 到档案记录映射                         | [`web/src/features/explore/archive-adapter.ts`](../../web/src/features/explore/archive-adapter.ts)                                                                                                                                                                               |
 | 主站公共 wrapper、lazy load、错误边界                 | [`web/src/components/ui/archive-showcase.tsx`](../../web/src/components/ui/archive-showcase.tsx)                                                                                                                                                                                 |
@@ -84,7 +84,7 @@
 - 详情 query key 为
   `['explore', 'public', 'demo-detail', slug]`，`staleTime` 为 5 分钟，
   已取得的公开详情直接复用 TanStack Query 缓存。
-- 只有非墓碑态（复用 `isTombstone`）、已发布（`publishedAt !== null`）且标题非空的详情才可 hydrate；
+- 只有非墓碑态（复用 `isTombstone`）、具备有效 `demoType` 且标题非空的详情才可 hydrate（兼容 `publishedAt === null` 的公开种子作品）；
   query state 必须是 `success`。当前详情 refetch 失败时，该 slug 的旧详情
   不再进入 dataset。
 - Summary 决定 slug、标题、封面、创建日期和主分类；Detail 只补齐作者、模型、
