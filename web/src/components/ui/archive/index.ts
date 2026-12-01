@@ -1,5 +1,3 @@
-import './styles/global.css';
-
 export {
   ArchiveShowcase,
   type ArchiveShowcaseHandle,

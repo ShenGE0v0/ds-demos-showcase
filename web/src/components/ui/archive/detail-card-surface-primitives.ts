@@ -10,6 +10,7 @@ import {
   TOGGLE_CANVAS_W,
   type DetailSurfaceState,
 } from './detail-card-surface-model.ts';
+import { ARCHIVE_FONT_FAMILY } from './font-stack.ts';
 
 let cachedGrainCanvas: HTMLCanvasElement | null = null;
 
@@ -109,7 +110,7 @@ export function drawStandaloneDetailToggle(
   c.textAlign = 'right';
   c.textBaseline = 'alphabetic';
   c.fillStyle = '#ffffff';
-  c.font = hoveredToggle ? '700 41px MiSans, sans-serif' : '600 40px MiSans, sans-serif';
+  c.font = hoveredToggle ? `700 41px ${ARCHIVE_FONT_FAMILY}` : `600 40px ${ARCHIVE_FONT_FAMILY}`;
   c.fillText(toggleLabel, toggleRight, toggleBaselineY);
   if (hoveredToggle) {
     const tw = c.measureText(toggleLabel).width;
