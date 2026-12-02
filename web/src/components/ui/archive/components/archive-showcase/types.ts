@@ -31,6 +31,8 @@ export interface ArchiveShowcaseProps {
   style?: CSSProperties;
   onReady?: () => void;
   onStartupStageChange?: (stage: ArchiveLoadingStage) => void;
+  loadingStartedAt?: number;
+  onStartupExit?: () => void;
   suppressAutoStartupOverlay?: boolean;
   onError?: (error: unknown) => void;
   onCopyPrompt?: (text: string, record: ArchiveRecord) => Promise<boolean> | boolean | void;

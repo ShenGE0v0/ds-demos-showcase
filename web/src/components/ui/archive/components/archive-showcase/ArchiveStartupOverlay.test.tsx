@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { MIST_HIDE_DURATION_MS } from '../../mist-etch-dissolve';
 import { ArchiveStartupOverlay } from './ArchiveStartupOverlay';
+import { MIN_LOADING_DISPLAY_MS } from './use-archive-loading-dissolve';
 
 const runtimeState = vi.hoisted(() => ({
   resolveLoad: null as null | (() => void),
@@ -82,7 +83,7 @@ describe('ArchiveStartupOverlay', () => {
     vi.useRealTimers();
   });
 
-  test('showControls={false} 使用极简暖纸排版与微蚀遮罩，并在减弱动效退场时清理内联样式残留', () => {
+  test('showControls={false} 无双环图标、小标题静止，仅大标题执行微蚀退场并清理内联样式残留', () => {
     const onEnter = vi.fn();
     const { rerender } = render(
       <ArchiveStartupOverlay
@@ -100,8 +101,11 @@ describe('ArchiveStartupOverlay', () => {
     const status = screen.getByRole('status', { name: '正在加载档案场景' });
     expect(status).toHaveAttribute('data-entry', 'loading');
     expect(status).not.toHaveAttribute('aria-modal');
+    expect(status.querySelector('circle')).toBeNull();
     expect(screen.getByText('探索档案')).toBeInTheDocument();
-    expect(screen.getByText('正在装载卡匣模型')).toBeInTheDocument();
+    const subtitle = screen.getByText('正在装载卡匣模型');
+    expect(subtitle.style.maskImage).toBe('');
+    expect(subtitle.style.transform).toBe('');
     expect(screen.queryByRole('button', { name: /点击进入|正在准备终端/ })).not.toBeInTheDocument();
 
     rerender(
@@ -118,7 +122,9 @@ describe('ArchiveStartupOverlay', () => {
     );
 
     expect(status).toHaveAttribute('data-entry', 'started');
-    expect(screen.getByText('准备就绪')).toBeInTheDocument();
+    const readySubtitle = screen.getByText('准备就绪');
+    expect(readySubtitle.style.maskImage).toBe('');
+    expect(readySubtitle.style.transform).toBe('');
     const titleEl = screen.getByText('探索档案');
     expect(titleEl.style.maskImage).toBe('');
     expect(titleEl.style.transform).toBe('');
@@ -149,7 +155,7 @@ describe('ArchiveStartupOverlay', () => {
     expect(onEnter).toHaveBeenCalledTimes(1);
   });
 
-  test('默认 skipStartupGate=true 时依次展示模型加载与光影预热阶段，完成后微蚀退场并播放入场波浪', async () => {
+  test('默认 skipStartupGate=true 时就绪后先停留至最短展示时长，再同步触发入场波浪与大标题微蚀离场', async () => {
     vi.useFakeTimers();
 
     render(
@@ -186,16 +192,61 @@ describe('ArchiveStartupOverlay', () => {
       await Promise.resolve();
     });
 
+    expect(screen.getByText('准备就绪')).toBeInTheDocument();
+    expect(screen.getByRole('status', { name: '正在加载档案场景' })).toHaveAttribute(
+      'data-entry',
+      'loading',
+    );
+    expect(runtimeState.playIntro).not.toHaveBeenCalled();
+
+    await act(async () => {
+      vi.advanceTimersByTime(MIN_LOADING_DISPLAY_MS);
+    });
+
     expect(runtimeState.revealImmediately).toHaveBeenCalledTimes(1);
     expect(runtimeState.playIntro).toHaveBeenCalledTimes(1);
     expect(screen.getByRole('status', { name: '正在加载档案场景' })).toHaveAttribute(
       'data-entry',
       'started',
     );
-    expect(screen.getByText('准备就绪')).toBeInTheDocument();
 
     await act(async () => {
-      vi.advanceTimersByTime(MIST_HIDE_DURATION_MS);
+      vi.advanceTimersByTime(MIST_HIDE_DURATION_MS + 40);
+    });
+
+    expect(screen.queryByRole('status', { name: '正在加载档案场景' })).not.toBeInTheDocument();
+  });
+
+  test('reducedMotion=true 时跳过停顿并同步完成退场', async () => {
+    vi.useFakeTimers();
+
+    render(
+      <ArchiveShowcase
+        reducedMotion
+        records={[
+          {
+            id: 'alpha',
+            title: '示例作品',
+            source: 'https://example.test/demos/alpha',
+          },
+        ]}
+      />,
+    );
+
+    await act(async () => {
+      runtimeState.resolveLoad?.();
+      await Promise.resolve();
+    });
+    await act(async () => {
+      runtimeState.resolveWarmUp?.();
+      await Promise.resolve();
+    });
+
+    expect(runtimeState.revealImmediately).toHaveBeenCalledTimes(1);
+    expect(runtimeState.playIntro).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      vi.advanceTimersByTime(0);
     });
 
     expect(screen.queryByRole('status', { name: '正在加载档案场景' })).not.toBeInTheDocument();

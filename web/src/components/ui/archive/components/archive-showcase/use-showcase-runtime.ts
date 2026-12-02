@@ -14,6 +14,7 @@ import type { RenderQuality } from '../../render-quality';
 import { ArchiveScene } from '../../scene';
 import type { ArchiveLoadingStage } from './ArchiveLoadingContent';
 import type { ArchiveStartupOverlayProps } from './ArchiveStartupOverlay';
+import { MIN_LOADING_DISPLAY_MS, MIN_READY_HOLD_MS } from './use-archive-loading-dissolve';
 import type { MobileDetailSheetHandle } from './MobileDetailSheet';
 import type { ModelVotesOverlayHandle } from './ModelVotesOverlay';
 import { copyTextToClipboard } from './shared';
@@ -51,6 +52,7 @@ interface ShowcaseRuntimeOptions {
   modalOpenRef: MutableRefObject<boolean>;
   skipStartupGateRef: MutableRefObject<boolean>;
   suppressAutoStartupOverlayRef: MutableRefObject<boolean>;
+  loadingStartedAtRef: MutableRefObject<number>;
   controlledDetailOpenRef: MutableRefObject<boolean | undefined>;
   pendingDetailFocusRef: MutableRefObject<boolean>;
   suppressDetailCallbackRef: MutableRefObject<boolean>;
@@ -61,6 +63,7 @@ interface ShowcaseRuntimeOptions {
   resolveAssetUrlRef: MutableRefObject<(path: string) => string>;
   onReadyRef: MutableRefObject<(() => void) | undefined>;
   onStartupStageChangeRef: MutableRefObject<((stage: ArchiveLoadingStage) => void) | undefined>;
+  onStartupExitRef: MutableRefObject<(() => void) | undefined>;
   onErrorRef: MutableRefObject<((error: unknown) => void) | undefined>;
   onDetailOpenChangeRef: MutableRefObject<((open: boolean) => void) | undefined>;
   onCopyPromptRef: MutableRefObject<
@@ -97,6 +100,7 @@ export function useShowcaseRuntime(options: ShowcaseRuntimeOptions) {
     modalOpenRef,
     skipStartupGateRef,
     suppressAutoStartupOverlayRef,
+    loadingStartedAtRef,
     controlledDetailOpenRef,
     pendingDetailFocusRef,
     suppressDetailCallbackRef,
@@ -107,6 +111,7 @@ export function useShowcaseRuntime(options: ShowcaseRuntimeOptions) {
     resolveAssetUrlRef,
     onReadyRef,
     onStartupStageChangeRef,
+    onStartupExitRef,
     onErrorRef,
     onDetailOpenChangeRef,
     onCopyPromptRef,
@@ -143,6 +148,7 @@ export function useShowcaseRuntime(options: ShowcaseRuntimeOptions) {
     setStartupPhase('started');
     const fade = motionActive('surfaceTransitions') ? MIST_HIDE_DURATION_MS : 0;
     setStartupFading(true);
+    onStartupExitRef.current?.();
     const initialMode = activeModeRef.current;
     if (stageRef.current) stageRef.current.dataset.mode = initialMode;
     sceneRef.current?.setMode(initialMode);
@@ -179,6 +185,7 @@ export function useShowcaseRuntime(options: ShowcaseRuntimeOptions) {
     controlledDetailOpenRef,
     modelVotesRef,
     motionActive,
+    onStartupExitRef,
     onStartupStageChangeRef,
     prewarmDatasetProviders,
     readyRef,
@@ -413,7 +420,20 @@ export function useShowcaseRuntime(options: ShowcaseRuntimeOptions) {
         lastRenderedAt = -Infinity;
         rafId = requestAnimationFrame(frame);
         if (skipStartupGateRef.current) {
-          completeStartup();
+          const shouldHold = motionActive('surfaceTransitions') && !document.hidden;
+          const elapsed = performance.now() - loadingStartedAtRef.current;
+          const holdMs = shouldHold
+            ? Math.max(MIN_LOADING_DISPLAY_MS - elapsed, MIN_READY_HOLD_MS)
+            : 0;
+          if (holdMs > 0) {
+            setStartupStage('ready');
+            onStartupStageChangeRef.current?.('ready');
+            scheduleTimeout(() => {
+              if (!cancelled) completeStartup();
+            }, holdMs);
+          } else {
+            completeStartup();
+          }
         } else {
           setStartupStage('ready');
           onStartupStageChangeRef.current?.('ready');
@@ -450,6 +470,7 @@ export function useShowcaseRuntime(options: ShowcaseRuntimeOptions) {
     effectiveQualityRef,
     fpsRef,
     hasRecords,
+    loadingStartedAtRef,
     modalOpenRef,
     modelVotesRef,
     mobileSheetRef,
@@ -460,6 +481,7 @@ export function useShowcaseRuntime(options: ShowcaseRuntimeOptions) {
     onDetailOpenChangeRef,
     onErrorRef,
     onReadyRef,
+    onStartupExitRef,
     onStartupStageChangeRef,
     openFile,
     pendingDetailFocusRef,

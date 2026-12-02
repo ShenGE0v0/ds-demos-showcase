@@ -1,4 +1,4 @@
-import { Component, lazy, Suspense, useCallback, useState, type ReactNode } from 'react';
+import { Component, lazy, Suspense, useCallback, useRef, useState, type ReactNode } from 'react';
 import type { ArchiveShowcaseProps as UpstreamArchiveShowcaseProps } from './archive';
 import {
   ArchiveLoadingContent,
@@ -120,11 +120,13 @@ export function ArchiveShowcase({
   const [sceneStage, setSceneStage] = useState<Exclude<ArchiveLoadingStage, 'list'>>('bundle');
   const [hidingOverlay, setHidingOverlay] = useState(false);
   const [overlayDone, setOverlayDone] = useState(false);
+  const loadingStartedAtRef = useRef(performance.now());
 
   const autoEnter = props.skipStartupGate !== false;
   const reducedMotion = Boolean(props.reducedMotion);
 
   const retry = useCallback(() => {
+    loadingStartedAtRef.current = performance.now();
     setLazyArchiveShowcase(() => createArchiveShowcaseLazy());
     setRuntimeFailed(false);
     setSceneStage('bundle');
@@ -144,18 +146,16 @@ export function ArchiveShowcase({
   const handleStartupStageChange = useCallback((nextStage: ArchiveLoadingStage) => {
     if (nextStage === 'list') return;
     setSceneStage(nextStage);
-    if (nextStage === 'ready') {
-      setHidingOverlay(true);
-    }
+  }, []);
+
+  const handleStartupExit = useCallback(() => {
+    setSceneStage('ready');
+    setHidingOverlay(true);
   }, []);
 
   const handleReady = useCallback(() => {
-    if (autoEnter) {
-      setSceneStage('ready');
-      setHidingOverlay(true);
-    }
     onReady?.();
-  }, [autoEnter, onReady]);
+  }, [onReady]);
 
   const handleHideComplete = useCallback(() => {
     setOverlayDone(true);
@@ -193,7 +193,9 @@ export function ArchiveShowcase({
               {...props}
               records={records}
               suppressAutoStartupOverlay={autoEnter}
+              loadingStartedAt={loadingStartedAtRef.current}
               onStartupStageChange={autoEnter ? handleStartupStageChange : undefined}
+              onStartupExit={autoEnter ? handleStartupExit : undefined}
               onReady={handleReady}
               onError={handleSceneError}
             />

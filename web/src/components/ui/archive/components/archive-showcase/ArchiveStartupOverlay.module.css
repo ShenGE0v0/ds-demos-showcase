@@ -55,25 +55,8 @@
   user-select: none;
 }
 
-.stageBody[data-dissolving='true'] .glyph,
-.stageBody[data-dissolving='true'] .titlePrimary,
-.stageBody[data-dissolving='true'] .statusLayer {
+.stageBody[data-dissolving='true'] .titlePrimary {
   will-change: transform, opacity, filter;
-}
-
-.titleLockup {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 16px;
-}
-
-.glyph {
-  width: 34px;
-  height: 22px;
-  color: #171410;
-  flex: none;
-  display: block;
 }
 
 .titlePrimary {
@@ -114,15 +97,8 @@
   opacity: 0;
 }
 
-.statusSlot {
+.statusText {
   margin-top: 18px;
-  display: grid;
-  place-items: center;
-  min-height: 1.6em;
-}
-
-.statusLayer {
-  grid-area: 1 / 1;
   font-size: 13px;
   font-weight: 500;
   letter-spacing: 0.2em;
@@ -130,22 +106,28 @@
   line-height: 1.5;
   color: #7c7263;
   white-space: nowrap;
-}
-
-.statusLayer[hidden] {
-  display: none;
-}
-
-.statusLayerOut {
-  pointer-events: none;
+  transition:
+    opacity 320ms ease,
+    color 240ms ease;
 }
 
 .statusReady {
   color: #5c5246;
 }
 
+.statusHidden {
+  opacity: 0;
+}
+
+.reduceMotion .breathLine,
+.reduceMotion .statusText {
+  transition: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .loading {
+  .loading,
+  .breathLine,
+  .statusText {
     transition: none;
   }
 
@@ -294,24 +276,12 @@
     max-width: calc(100% - 40px);
   }
 
-  .titleLockup {
-    gap: 12px;
-  }
-
-  .glyph {
-    width: 28px;
-    height: 18px;
-  }
-
   .breathLine {
     margin-top: 18px;
   }
 
-  .statusSlot {
+  .statusText {
     margin-top: 14px;
-  }
-
-  .statusLayer {
     font-size: 12px;
     letter-spacing: 0.16em;
     padding-left: 0.16em;
@@ -336,7 +306,7 @@
     margin-top: 14px;
   }
 
-  .statusSlot {
+  .statusText {
     margin-top: 10px;
   }
 

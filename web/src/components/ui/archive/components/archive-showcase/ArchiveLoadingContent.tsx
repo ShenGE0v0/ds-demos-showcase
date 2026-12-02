@@ -34,19 +34,8 @@ export function ArchiveLoadingContent({
   const label = LOADING_STAGE_LABELS[stage];
   const ready = stage === 'ready';
 
-  const {
-    bodyRef,
-    glyphMask,
-    glyphRef,
-    statusInMask,
-    statusInRef,
-    statusOutMask,
-    statusOutRef,
-    titleMask,
-    titleRef,
-  } = useArchiveLoadingDissolve({
+  const { bodyRef, titleMask, titleRef } = useArchiveLoadingDissolve({
     uid,
-    label,
     hiding,
     reducedMotion,
     animateOnMount,
@@ -54,27 +43,12 @@ export function ArchiveLoadingContent({
   });
 
   return (
-    <div ref={bodyRef} className={styles.stageBody} data-dissolving="false">
-      <EtchMaskDefs masks={[glyphMask, titleMask, statusOutMask, statusInMask]} />
+    <div ref={bodyRef} className={styles.stageBody}>
+      <EtchMaskDefs masks={[titleMask]} />
 
-      <div className={styles.titleLockup}>
-        <svg
-          ref={glyphRef}
-          className={styles.glyph}
-          viewBox="0 0 110 72"
-          width="34"
-          height="22"
-          aria-hidden="true"
-          focusable="false"
-        >
-          <circle cx="34" cy="36" r="26" fill="none" stroke="currentColor" strokeWidth="11" />
-          <circle cx="76" cy="36" r="26" fill="none" stroke="currentColor" strokeWidth="11" />
-          <circle cx="34" cy="36" r="6" fill="currentColor" />
-        </svg>
-        <span ref={titleRef} className={styles.titlePrimary}>
-          探索档案
-        </span>
-      </div>
+      <span ref={titleRef} className={styles.titlePrimary}>
+        探索档案
+      </span>
 
       <div
         className={[styles.breathLine, ready || hiding ? styles.breathLineHidden : '']
@@ -85,22 +59,17 @@ export function ArchiveLoadingContent({
         <span className={styles.breathGlint} />
       </div>
 
-      <div className={styles.statusSlot}>
-        <span
-          ref={statusOutRef}
-          className={[styles.statusLayer, styles.statusLayerOut].join(' ')}
-          aria-hidden="true"
-          hidden
-        />
-        <span
-          ref={statusInRef}
-          className={[styles.statusLayer, ready ? styles.statusReady : '']
-            .filter(Boolean)
-            .join(' ')}
-        >
-          {label}
-        </span>
-      </div>
+      <span
+        className={[
+          styles.statusText,
+          ready ? styles.statusReady : '',
+          hiding ? styles.statusHidden : '',
+        ]
+          .filter(Boolean)
+          .join(' ')}
+      >
+        {label}
+      </span>
 
       {children}
     </div>

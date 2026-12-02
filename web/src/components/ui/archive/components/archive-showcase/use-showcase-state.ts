@@ -31,6 +31,8 @@ interface ShowcaseStateOptions {
   resolveAssetUrl: (path: string) => string;
   onReady?: () => void;
   onStartupStageChange?: (stage: ArchiveLoadingStage) => void;
+  loadingStartedAt?: number;
+  onStartupExit?: () => void;
   suppressAutoStartupOverlay: boolean;
   onError?: (error: unknown) => void;
   onModeChange?: (mode: ShowcaseMode) => void;
@@ -52,6 +54,8 @@ export function useShowcaseState({
   resolveAssetUrl,
   onReady,
   onStartupStageChange,
+  loadingStartedAt,
+  onStartupExit,
   suppressAutoStartupOverlay,
   onError,
   onModeChange,
@@ -146,6 +150,12 @@ export function useShowcaseState({
   onReadyRef.current = onReady;
   const onStartupStageChangeRef = useRef(onStartupStageChange);
   onStartupStageChangeRef.current = onStartupStageChange;
+  const loadingStartedAtRef = useRef(loadingStartedAt ?? performance.now());
+  if (loadingStartedAt !== undefined) {
+    loadingStartedAtRef.current = loadingStartedAt;
+  }
+  const onStartupExitRef = useRef(onStartupExit);
+  onStartupExitRef.current = onStartupExit;
   const suppressAutoStartupOverlayRef = useRef(suppressAutoStartupOverlay);
   suppressAutoStartupOverlayRef.current = suppressAutoStartupOverlay;
   const onErrorRef = useRef(onError);
@@ -182,6 +192,7 @@ export function useShowcaseState({
     hoveredIndex,
     introActive,
     loadRequestRef,
+    loadingStartedAtRef,
     mobileControlsRef,
     mobileSheetRef,
     modalClosing,
@@ -196,6 +207,7 @@ export function useShowcaseState({
     onModelSortChangeRef,
     onReadyRef,
     onSelectRecordRef,
+    onStartupExitRef,
     onStartupStageChangeRef,
     pendingDetailFocusRef,
     previousFocusRef,

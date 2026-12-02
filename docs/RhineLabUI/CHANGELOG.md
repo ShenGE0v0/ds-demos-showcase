@@ -27,7 +27,7 @@
 
 ### `/explore` 接入
 
-- 按 `DESIGN.md` 重构探索页加载屏为纯无底极简排版（双环光学标识、「探索档案」、72px 琥珀呼吸细线与分阶段中文状态），并沿用 `mist-etch-dissolve.ts` 统一文字微蚀转场（720 ms 入场凝结、520 ms 阶段交叉溶解、820 ms 错位退场）；以单个持久化加载层无缝衔接列表请求、`./archive` 懒加载、`archive-cassette.glb` 装载与 `warmUpOverview()` 预热后直接播放 3.20 秒入场波浪。
+- 按 `DESIGN.md` 重构探索页加载屏为纯无底极简纯文字排版（「探索档案」、72px 琥珀呼吸细线与静止阶段小标题，无多余图标），保持小标题原地静止并仅对大标题「探索档案」沿用 `mist-etch-dissolve.ts` 文字微蚀转场（720 ms 入场凝结、820 ms 离场消散）；以单个持久化加载层无缝衔接列表请求、`./archive` 懒加载、`archive-cassette.glb` 装载与 `warmUpOverview()` 预热，保证至少展示 1250 ms（且就绪后至少停留 220 ms）后再同步触发大标题微蚀离场与 3.20 秒入场波浪。
 - 接入公开 Summary 列表，每页 50 条，`page` 写入 URL。
 - 只为当前选中 slug 请求匿名公开详情；同一 slug 复用 TanStack Query cache。
 - 修复失败、403、墓碑/无内容（`isTombstone` 或 `demoType` 为空，同时兼容 `publishedAt === null` 的公开种子作品）或 refetch data 过期时旧详情仍被
