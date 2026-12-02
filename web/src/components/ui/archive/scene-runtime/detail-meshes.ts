@@ -33,6 +33,7 @@ export const detailMeshesSceneMethods = {
       this.detailStickerCanvas,
       this.renderer.capabilities.getMaxAnisotropy(),
       this.detailStickerShadowPeel,
+      this.renderer.capabilities.maxTextureSize,
     );
     this.detailStickerTexture = built.stickerTex;
     this.detailStickerBackTexture = built.backTex;
@@ -57,6 +58,7 @@ export const detailMeshesSceneMethods = {
       this.detailUnderlayCanvas,
       this.renderer.capabilities.getMaxAnisotropy(),
       this.detailCoverDissolveProgress,
+      this.renderer.capabilities.maxTextureSize,
     );
     this.detailCoverTexture = built.coverTex;
     this.detailUnderlayTexture = built.underlayTex;
@@ -418,10 +420,12 @@ export const detailMeshesSceneMethods = {
   redrawDetailSticker(this: ArchiveSceneRuntime) {
     if (!this.detailStickerTexture || !this.loaded) return;
     const record = this.data.records[this.selectedIndex];
+    const scale = this.detailStickerCanvas.width / STICKER_CANVAS_W || 1;
     drawIndustrialDieCutSticker(
       this.detailStickerCanvas,
       record,
       this.currentDetailSurfaceState(this.targetDetail > 0),
+      scale,
     );
     this.detailStickerTexture.needsUpdate = true;
     this.renderState.invalidate();

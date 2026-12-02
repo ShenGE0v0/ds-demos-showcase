@@ -188,6 +188,7 @@ export const frameVisualSceneMethods = {
             ? 1
             : THREE.MathUtils.smoothstep(this.lift.value, 0.12, OVERVIEW_LIFT * 0.72);
         if (this.detailCoverFrontMat) {
+          const paperT = this.detailCoverDissolveProgress.value;
           this.detailCoverFrontMat.color
             .copy(HOVER_STICKER_SHADED_COLOR)
             .lerp(COVER_LIT_COLOR, coverLight);
@@ -195,6 +196,9 @@ export const frameVisualSceneMethods = {
             .copy(HOVER_STICKER_SHADED_EMISSIVE)
             .lerp(COVER_LIT_EMISSIVE, coverLight);
           this.detailCoverFrontMat.emissiveIntensity = THREE.MathUtils.lerp(0.1, 0.48, coverLight);
+          this.detailCoverFrontMat.roughness = THREE.MathUtils.lerp(0.78, 0.92, paperT);
+          this.detailCoverFrontMat.clearcoat = THREE.MathUtils.lerp(0.08, 0, paperT);
+          this.detailCoverFrontMat.specularIntensity = THREE.MathUtils.lerp(0.5, 0.14, paperT);
           this.detailCoverFrontMat.opacity = liftAlpha;
         }
         if (this.detailCoverBackMat) {

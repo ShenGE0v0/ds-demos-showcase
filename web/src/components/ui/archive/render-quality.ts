@@ -44,7 +44,7 @@ export const qualityPresets = {
   original: {
     scale: 100,
     frameRate: 60,
-    pixelRatio: 1.5,
+    pixelRatio: 2,
     antialias: 'off',
     shadows: 2048,
     aoSamples: 32,

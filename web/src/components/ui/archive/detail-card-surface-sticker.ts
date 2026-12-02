@@ -127,8 +127,8 @@ export function drawIndustrialDieCutSticker(
   // Micro monospace label tag
   c.textAlign = 'left';
   c.textBaseline = 'middle';
-  c.fillStyle = '#5a4e41';
-  c.font = '600 26px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+  c.fillStyle = '#4b4034';
+  c.font = '600 28px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
   c.fillText(`ARCHIVE LABEL  ·  ${record?.id || 'X-000'}`, STICKER_TEXT_X, pad + stripH / 2 + 1);
 
   // Fine technical registration cross on right of strip
@@ -158,8 +158,8 @@ export function drawIndustrialDieCutSticker(
   // Section 1: description preview
   c.textAlign = 'left';
   c.textBaseline = 'alphabetic';
-  c.fillStyle = '#4a4038';
-  c.font = `600 36px ${ARCHIVE_FONT_FAMILY}`;
+  c.fillStyle = '#433930';
+  c.font = `600 38px ${ARCHIVE_FONT_FAMILY}`;
   c.fillText('描述', textX, STICKER_DESC_TITLE_Y);
 
   c.fillStyle = '#171410';

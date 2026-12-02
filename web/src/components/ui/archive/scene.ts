@@ -698,7 +698,7 @@ export class ArchiveScene extends ArchiveSceneState {
     this.composer.addPass(this.bokeh);
     this.smaa.enabled = false;
     this.composer.addPass(this.smaa);
-    this.composer.addPass(new UnrealBloomPass(new THREE.Vector2(initW, initH), 0.18, 0.5, 0.88));
+    this.composer.addPass(new UnrealBloomPass(new THREE.Vector2(initW, initH), 0.18, 0.5, 0.98));
     this.composer.addPass(new OutputPass());
     this.bindPointer();
   }

@@ -129,9 +129,11 @@ export function buildDetailStickerMesh(
   canvas: HTMLCanvasElement,
   anisotropy: number,
   shadowPeelUniform: { value: THREE.Vector4 },
+  maxTextureSize = 4096,
 ) {
-  canvas.width = STICKER_CANVAS_W;
-  canvas.height = STICKER_CANVAS_H;
+  const stickerScale = maxTextureSize >= STICKER_CANVAS_W * 2 ? 2 : 1;
+  canvas.width = STICKER_CANVAS_W * stickerScale;
+  canvas.height = STICKER_CANVAS_H * stickerScale;
   const stickerTex = createDetailSurfaceTexture(canvas);
   stickerTex.colorSpace = THREE.SRGBColorSpace;
   stickerTex.anisotropy = anisotropy;
@@ -239,10 +241,11 @@ void main() {`,
     emissive: '#f7f4ec',
     emissiveMap: stickerTex,
     emissiveIntensity: 0.46,
-    roughness: 0.72,
+    roughness: 0.84,
     metalness: 0,
-    clearcoat: 0.14,
-    clearcoatRoughness: 0.36,
+    clearcoat: 0.02,
+    clearcoatRoughness: 0.6,
+    specularIntensity: 0.25,
     transmission: 0,
     thickness: 0,
     transparent: true,
@@ -340,6 +343,7 @@ export function buildDetailCoverMesh(
   underlayCanvas: HTMLCanvasElement,
   anisotropy: number,
   dissolveProgress: { value: number },
+  maxTextureSize = 4096,
 ) {
   canvas.width = COVER_CANVAS_W;
   canvas.height = COVER_CANVAS_H;
@@ -347,8 +351,9 @@ export function buildDetailCoverMesh(
   coverTex.colorSpace = THREE.SRGBColorSpace;
   coverTex.anisotropy = anisotropy;
 
-  underlayCanvas.width = COVER_CANVAS_W;
-  underlayCanvas.height = COVER_CANVAS_H;
+  const underlayScale = maxTextureSize >= COVER_CANVAS_W * 2 ? 2 : 1;
+  underlayCanvas.width = COVER_CANVAS_W * underlayScale;
+  underlayCanvas.height = COVER_CANVAS_H * underlayScale;
   const underlayTex = createDetailSurfaceTexture(underlayCanvas);
   underlayTex.colorSpace = THREE.SRGBColorSpace;
   underlayTex.anisotropy = anisotropy;
@@ -399,6 +404,7 @@ export function buildDetailCoverMesh(
     metalness: 0,
     clearcoat: 0.08,
     clearcoatRoughness: 0.44,
+    specularIntensity: 0.5,
     transmission: 0,
     thickness: 0,
     transparent: true,

@@ -15,7 +15,9 @@ export class SharedDepthBokeh extends BokehPass {
       this.materialBokeh.fragmentShader = this.materialBokeh.fragmentShader.replace(
         bokehTarget,
         bokehTarget +
-          '\n\t\t\tif ( abs( dofblur.x ) < 0.00025 ) { gl_FragColor = vec4( texture2D( tColor, vUv.xy ).rgb, 1.0 ); return; }',
+          '\n\t\t\tfloat dofMag = abs( dofblur.x );' +
+          '\n\t\t\tif ( dofMag < 0.00065 ) { gl_FragColor = vec4( texture2D( tColor, vUv.xy ).rgb, 1.0 ); return; }' +
+          '\n\t\t\tdofblur = sign( dofblur ) * max( dofMag - 0.00065, 0.0 );',
       );
       this.materialBokeh.needsUpdate = true;
     }

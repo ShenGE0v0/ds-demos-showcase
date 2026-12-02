@@ -303,7 +303,7 @@ export function paintOverviewHeading(
   const textX = 139;
   const textWidth = FACE_NOTE_RECT.x - ARCHIVAL_NOTE_GAP - textX;
   const titleTop = 44;
-  c.fillStyle = WARM.ink;
+  c.fillStyle = '#231f1b';
   c.font = `bold 92px ${ARCHIVE_FONT_FAMILY}`;
   const fittedTitle = fitOneLine(c, title, textWidth, 58);
   const titleMetrics = c.measureText(fittedTitle);
@@ -312,7 +312,8 @@ export function paintOverviewHeading(
   const titleBottom = titleBaseline + titleMetrics.actualBoundingBoxDescent;
   if (!showModel) return titleBottom;
 
-  c.font = `500 44px ${ARCHIVE_FONT_FAMILY}`;
+  c.font = `600 46px ${ARCHIVE_FONT_FAMILY}`;
+  c.fillStyle = '#231f1b';
   const modelName = record?.en?.trim() || '未标注模型';
   const model = fitOneLine(c, modelName, textWidth);
   const modelMetrics = c.measureText(model);
@@ -350,7 +351,7 @@ export function paintFullBadgeCanvas(params: {
   if (!c) return null;
   c.save();
   c.setTransform(scale, 0, 0, scale, 0, 0);
-  c.clearRect(0, 0, OVERVIEW_BADGE_WIDTH, OVERVIEW_BADGE_HEIGHT);
+  c.clearRect(0, 0, OVERVIEW_BADGE_WIDTH, Math.ceil(canvas.height / scale));
   const headingBottom = paintOverviewHeading(c, record, true, getProviderLogo);
   const noteBottom = drawDetailToggleTrigger(c, surfaceState);
   c.restore();
