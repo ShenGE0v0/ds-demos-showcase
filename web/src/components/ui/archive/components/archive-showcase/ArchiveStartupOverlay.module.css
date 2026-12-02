@@ -20,7 +20,15 @@
   z-index: 50;
   padding: env(safe-area-inset-top) max(20px, env(safe-area-inset-right))
     env(safe-area-inset-bottom) max(20px, env(safe-area-inset-left));
-  transition: background-color 520ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: background-color 640ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.loading :global(.clean-dissolve-defs) {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  pointer-events: none;
 }
 
 .loading[hidden] {
@@ -38,26 +46,26 @@
 }
 
 .stageBody {
-  width: min(460px, calc(100% - 48px));
-  transform: translateY(-2vh);
   display: flex;
   flex-direction: column;
-  will-change: transform, filter, opacity;
+  align-items: center;
+  text-align: center;
+  transform: translateY(-2vh);
+  max-width: calc(100% - 48px);
   user-select: none;
 }
 
-.headerRow {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 16px;
+.stageBody[data-dissolving='true'] .glyph,
+.stageBody[data-dissolving='true'] .titlePrimary,
+.stageBody[data-dissolving='true'] .statusLayer {
+  will-change: transform, opacity, filter;
 }
 
-.identity {
-  display: flex;
+.titleLockup {
+  display: inline-flex;
   align-items: center;
-  gap: 14px;
-  min-width: 0;
+  justify-content: center;
+  gap: 16px;
 }
 
 .glyph {
@@ -68,144 +76,72 @@
   display: block;
 }
 
-.titleStack {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-}
-
 .titlePrimary {
-  font-size: 26px;
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  line-height: 1.15;
+  font-size: clamp(26px, 2.8vw, 34px);
+  font-weight: 750;
+  letter-spacing: 0.14em;
+  padding-left: 0.14em;
+  line-height: 1.2;
   color: #171410;
-}
-
-.titleSub {
-  font-size: 10px;
-  font-weight: 500;
-  letter-spacing: 0.28em;
-  line-height: 1;
-  color: #7c7263;
-}
-
-.indexMeta {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.16em;
-  line-height: 1;
-  color: #82796a;
-  font-variant-numeric: tabular-nums;
   white-space: nowrap;
-  transition: color 240ms ease;
 }
 
-.indexMetaReady {
-  color: #2f523c;
-}
-
-.rulerWrap {
-  margin-top: 28px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.rulerTicks {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  height: 9px;
-}
-
-.rulerTick {
-  width: 1px;
-  height: 5px;
-  background: rgba(130, 121, 106, 0.36);
-  transition: background-color 240ms ease;
-}
-
-.rulerTickCenter {
-  height: 9px;
-  background: rgba(65, 70, 57, 0.65);
-}
-
-.loading[data-entry='waiting'] .rulerTickCenter,
-.loading[data-entry='started'] .rulerTickCenter {
-  background: #2f523c;
-}
-
-.loadingBar {
+.breathLine {
   position: relative;
-  width: 100%;
-  height: 2px;
-  background: rgba(154, 144, 126, 0.28);
+  width: 72px;
+  height: 1px;
+  margin-top: 22px;
+  background: rgba(130, 121, 106, 0.28);
   overflow: hidden;
-  display: block;
+  transition: opacity 320ms ease;
 }
 
-.loadingFill {
+.breathLineHidden {
+  opacity: 0;
+}
+
+.breathGlint {
   position: absolute;
   inset: 0 auto 0 0;
-  height: 100%;
-  background: #414639;
-  transition:
-    width 360ms cubic-bezier(0.22, 1, 0.36, 1),
-    background-color 240ms ease;
+  width: 36px;
+  background: linear-gradient(90deg, transparent, #d89038 50%, transparent);
+  animation: rhineBreathDrift 1.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
 
-.loading[data-entry='waiting'] .loadingFill,
-.loading[data-entry='started'] .loadingFill {
-  background: #2f523c;
-}
-
-.loadingSweep {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  width: 32%;
-  background: linear-gradient(90deg, transparent, #e29d44 50%, transparent);
-  animation: rhineLoadingSweep 1.45s cubic-bezier(0.4, 0, 0.2, 1) infinite;
-}
-
-.loading[data-entry='waiting'] .loadingSweep,
-.loading[data-entry='started'] .loadingSweep,
-.reduceMotion .loadingSweep {
+.breathLineHidden .breathGlint,
+.reduceMotion .breathGlint {
   animation: none;
   opacity: 0;
 }
 
-.loading[data-entry='error'] .loadingBar {
+.statusSlot {
+  margin-top: 18px;
+  display: grid;
+  place-items: center;
+  min-height: 1.6em;
+}
+
+.statusLayer {
+  grid-area: 1 / 1;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  padding-left: 0.2em;
+  line-height: 1.5;
+  color: #7c7263;
+  white-space: nowrap;
+}
+
+.statusLayer[hidden] {
   display: none;
 }
 
-.reduceMotion .loadingFill {
-  transition: none;
+.statusLayerOut {
+  pointer-events: none;
 }
 
-.footerRow {
-  margin-top: 14px;
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 16px;
-}
-
-.loadingLabel {
-  font-size: 12.5px;
-  letter-spacing: 0.08em;
+.statusReady {
   color: #5c5246;
-  line-height: 1.4;
-}
-
-.hint {
-  font-size: 11px;
-  letter-spacing: 0.08em;
-  color: #8c8375;
-  white-space: nowrap;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -217,22 +153,18 @@
     opacity: 0;
   }
 
-  .loadingFill {
-    transition: none;
-  }
-
-  .loadingSweep {
+  .breathGlint {
     animation: none;
     opacity: 0;
   }
 }
 
-@keyframes rhineLoadingSweep {
+@keyframes rhineBreathDrift {
   from {
-    transform: translateX(-120%);
+    transform: translateX(-110%);
   }
   to {
-    transform: translateX(420%);
+    transform: translateX(220%);
   }
 }
 
@@ -240,7 +172,7 @@
   display: flex;
   align-items: center;
   flex-direction: column;
-  margin-top: 32px;
+  margin-top: 30px;
   max-width: 100%;
   text-align: center;
 }
@@ -359,24 +291,30 @@
 
 @media (max-width: 560px) {
   .stageBody {
-    width: calc(100% - 40px);
+    max-width: calc(100% - 40px);
   }
 
-  .titlePrimary {
-    font-size: 22px;
+  .titleLockup {
+    gap: 12px;
   }
 
-  .titleSub {
-    font-size: 9px;
-    letter-spacing: 0.22em;
+  .glyph {
+    width: 28px;
+    height: 18px;
   }
 
-  .rulerWrap {
-    margin-top: 22px;
+  .breathLine {
+    margin-top: 18px;
   }
 
-  .hint {
-    display: none;
+  .statusSlot {
+    margin-top: 14px;
+  }
+
+  .statusLayer {
+    font-size: 12px;
+    letter-spacing: 0.16em;
+    padding-left: 0.16em;
   }
 
   .errorState strong {
@@ -394,11 +332,11 @@
     transform: none;
   }
 
-  .rulerWrap {
-    margin-top: 16px;
+  .breathLine {
+    margin-top: 14px;
   }
 
-  .footerRow {
+  .statusSlot {
     margin-top: 10px;
   }
 

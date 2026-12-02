@@ -1,28 +1,15 @@
 import {
   useEffect,
-  useId,
   useLayoutEffect,
-  useMemo,
   useRef,
   type KeyboardEvent,
   type MouseEvent,
   type ReactElement,
 } from 'react';
 import { createPortal } from 'react-dom';
-import {
-  applyMistEtchDissolve,
-  bindEtchMask,
-  buildEtchMaskBuckets,
-  clamp01,
-  clearMistEtchStyles,
-  MIST_ETCH_STRATA,
-  MIST_HIDE_DURATION_MS,
-  type EtchMaskHandle,
-} from '../../mist-etch-dissolve';
 import { Button } from '../ui';
 import { ArchiveLoadingContent, type ArchiveLoadingStage } from './ArchiveLoadingContent';
 import styles from './ArchiveStartupOverlay.module.css';
-import { EtchMaskDefs, type DeclarativeEtchMask } from './EtchMaskDefs';
 
 export type StartupPhase = 'empty' | 'loading' | 'waiting' | 'started' | 'error';
 
@@ -34,6 +21,7 @@ export interface ArchiveStartupOverlayProps {
   hideControls: boolean;
   showControls?: boolean;
   reducedMotion: boolean;
+  animateOnMount?: boolean;
   error?: unknown;
   onEnter: () => void;
   onReconnect?: () => void;
@@ -48,33 +36,15 @@ export function ArchiveStartupOverlay({
   hideControls,
   showControls = true,
   reducedMotion,
+  animateOnMount = true,
   error,
   onEnter,
   onReconnect,
   portalTarget,
 }: ArchiveStartupOverlayProps) {
   const inlineRef = useRef<HTMLDivElement | null>(null);
-  const contentRef = useRef<HTMLDivElement | null>(null);
   const rootRef = useRef<HTMLElement | null>(null);
   rootRef.current = portalTarget ?? inlineRef.current;
-
-  const rawId = useId();
-  const maskId = useMemo(
-    () => `archive-startup-etch-${rawId.replace(/[^a-zA-Z0-9_-]/g, '')}`,
-    [rawId],
-  );
-  const maskBuckets = useMemo(() => buildEtchMaskBuckets(28, 12, 41), []);
-  const maskRef = useRef<SVGMaskElement | null>(null);
-  const pathRefs = useRef<(SVGPathElement | null)[]>([]);
-  const etchMask = useMemo<DeclarativeEtchMask>(
-    () => ({
-      id: maskId,
-      buckets: maskBuckets,
-      maskRef,
-      pathRefs,
-    }),
-    [maskId, maskBuckets],
-  );
 
   const resolvedStage: ArchiveLoadingStage =
     stage ?? (phase === 'waiting' || phase === 'started' ? 'ready' : 'model');
@@ -185,53 +155,6 @@ export function ArchiveStartupOverlay({
     }
   }, [portalTarget, phase, fading, visible, showControls]);
 
-  useEffect(() => {
-    const el = contentRef.current ?? undefined;
-    if (!el) return;
-    if (!visible || !fading || phase === 'empty' || phase === 'error') {
-      clearMistEtchStyles(el);
-      return;
-    }
-    const maskEl = maskRef.current;
-    const paths = pathRefs.current.filter((p): p is SVGPathElement => Boolean(p));
-    if (reducedMotion || document.hidden || !maskEl || paths.length !== MIST_ETCH_STRATA) {
-      clearMistEtchStyles(el);
-      el.style.opacity = '0';
-      return () => {
-        clearMistEtchStyles(el);
-      };
-    }
-
-    const handle: EtchMaskHandle = {
-      id: maskId,
-      mask: maskEl,
-      paths,
-      opacities: new Float32Array(MIST_ETCH_STRATA).fill(1),
-    };
-    bindEtchMask(el, handle, true);
-    applyMistEtchDissolve(el, handle, 0, true, 'text', 'state');
-
-    let rafId = 0;
-    const startAt = performance.now();
-    const tick = (now: number) => {
-      const progress = clamp01((now - startAt) / MIST_HIDE_DURATION_MS);
-      applyMistEtchDissolve(el, handle, progress, true, 'text', 'state');
-      if (progress < 1) {
-        rafId = requestAnimationFrame(tick);
-      } else {
-        clearMistEtchStyles(el);
-        el.style.opacity = '0';
-        rafId = 0;
-      }
-    };
-    rafId = requestAnimationFrame(tick);
-
-    return () => {
-      if (rafId) cancelAnimationFrame(rafId);
-      clearMistEtchStyles(el);
-    };
-  }, [fading, maskId, phase, reducedMotion, visible]);
-
   if (!visible) return null;
 
   let body: ReactElement;
@@ -246,54 +169,53 @@ export function ArchiveStartupOverlay({
     const reason =
       error instanceof Error && error.message ? error.message : String(error ?? '未知错误');
     body = (
-      <>
-        <i className={styles.loadingBar} hidden aria-hidden="true" />
-        <div className={`error-state ${styles.errorState}`}>
-          <strong id="startup-error-title">CONNECTION INTERRUPTED</strong>
-          <p id="startup-error-help">
-            档案终端未能载入。请检查网络和浏览器硬件加速设置，然后重新连接。
-          </p>
-          <p className={`error-detail ${styles.errorDetail}`}>{reason}</p>
-          <Button
-            className={`entry-start ${styles.errorReconnect}`}
-            onClick={() => {
-              if (onReconnect) onReconnect();
-              else location.reload();
-            }}
-          >
-            RECONNECT →
-          </Button>
-        </div>
-      </>
+      <div className={`error-state ${styles.errorState}`}>
+        <strong id="startup-error-title">CONNECTION INTERRUPTED</strong>
+        <p id="startup-error-help">
+          档案终端未能载入。请检查网络和浏览器硬件加速设置，然后重新连接。
+        </p>
+        <p className={`error-detail ${styles.errorDetail}`}>{reason}</p>
+        <Button
+          className={`entry-start ${styles.errorReconnect}`}
+          onClick={() => {
+            if (onReconnect) onReconnect();
+            else location.reload();
+          }}
+        >
+          RECONNECT →
+        </Button>
+      </div>
     );
   } else {
     const waiting = phase === 'waiting';
     body = (
-      <>
-        <EtchMaskDefs masks={[etchMask]} />
-        <ArchiveLoadingContent ref={contentRef} stage={resolvedStage}>
-          {showControls ? (
-            <div
-              className={`entry-controls ${styles.entryControls}`}
-              style={hideControls ? { visibility: 'hidden' } : undefined}
+      <ArchiveLoadingContent
+        stage={resolvedStage}
+        hiding={fading}
+        reducedMotion={reducedMotion}
+        animateOnMount={animateOnMount}
+      >
+        {showControls ? (
+          <div
+            className={`entry-controls ${styles.entryControls}`}
+            style={hideControls ? { visibility: 'hidden' } : undefined}
+          >
+            <Button
+              className={`entry-start ${styles.entryStart}`}
+              disabled={!waiting}
+              onClick={(e) => {
+                e.stopPropagation();
+                if (waiting) onEnter();
+              }}
             >
-              <Button
-                className={`entry-start ${styles.entryStart}`}
-                disabled={!waiting}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  if (waiting) onEnter();
-                }}
-              >
-                {waiting ? '点击进入 →' : '正在准备终端…'}
-              </Button>
-              <p className={`entry-status ${styles.entryStatus}`} role="status">
-                {waiting ? '轻触屏幕或按 Enter 开始' : '资源就绪后即可进入'}
-              </p>
-            </div>
-          ) : null}
-        </ArchiveLoadingContent>
-      </>
+              {waiting ? '点击进入 →' : '正在准备终端…'}
+            </Button>
+            <p className={`entry-status ${styles.entryStatus}`} role="status">
+              {waiting ? '轻触屏幕或按 Enter 开始' : '资源就绪后即可进入'}
+            </p>
+          </div>
+        ) : null}
+      </ArchiveLoadingContent>
     );
   }
 

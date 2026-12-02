@@ -82,7 +82,7 @@ describe('ArchiveStartupOverlay', () => {
     vi.useRealTimers();
   });
 
-  test('showControls={false} 展示规范化暖纸加载态并在减弱动效退场时无内联残留', () => {
+  test('showControls={false} 使用极简暖纸排版与微蚀遮罩，并在减弱动效退场时清理内联样式残留', () => {
     const onEnter = vi.fn();
     const { rerender } = render(
       <ArchiveStartupOverlay
@@ -101,9 +101,7 @@ describe('ArchiveStartupOverlay', () => {
     expect(status).toHaveAttribute('data-entry', 'loading');
     expect(status).not.toHaveAttribute('aria-modal');
     expect(screen.getByText('探索档案')).toBeInTheDocument();
-    expect(screen.getByText('DEEPDEMOS ARCHIVE')).toBeInTheDocument();
-    expect(screen.getByText('03 / 03')).toBeInTheDocument();
-    expect(screen.getByText('正在装载三维卡匣模型')).toBeInTheDocument();
+    expect(screen.getByText('正在装载卡匣模型')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /点击进入|正在准备终端/ })).not.toBeInTheDocument();
 
     rerender(
@@ -120,14 +118,12 @@ describe('ArchiveStartupOverlay', () => {
     );
 
     expect(status).toHaveAttribute('data-entry', 'started');
-    expect(screen.getByText('READY')).toBeInTheDocument();
-    expect(screen.getByText('档案终端已就绪')).toBeInTheDocument();
-    const body =
-      screen.getByText('探索档案').parentElement?.parentElement?.parentElement?.parentElement;
-    expect(body?.style.maskImage).toBe('');
-    expect(body?.style.transform).toBe('');
-    expect(body?.style.filter).toBe('');
-    expect(body?.style.opacity).toBe('0');
+    expect(screen.getByText('准备就绪')).toBeInTheDocument();
+    const titleEl = screen.getByText('探索档案');
+    expect(titleEl.style.maskImage).toBe('');
+    expect(titleEl.style.transform).toBe('');
+    expect(titleEl.style.filter).toBe('');
+    expect(titleEl.style.opacity).toBe('0');
   });
 
   test('showControls={true} 保留点击进入对话框与 Enter 交互', () => {
@@ -148,8 +144,7 @@ describe('ArchiveStartupOverlay', () => {
     const dialog = screen.getByRole('dialog', { name: '进入 DeepDemos 档案终端' });
     expect(dialog).toHaveAttribute('aria-modal', 'true');
     expect(dialog).toHaveAttribute('data-entry', 'waiting');
-    expect(screen.getByText('READY')).toBeInTheDocument();
-    expect(screen.getByText('档案终端已就绪')).toBeInTheDocument();
+    expect(screen.getByText('准备就绪')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: '点击进入 →' }));
     expect(onEnter).toHaveBeenCalledTimes(1);
   });
@@ -171,8 +166,7 @@ describe('ArchiveStartupOverlay', () => {
 
     const loadingBefore = screen.getByRole('status', { name: '正在加载档案场景' });
     expect(loadingBefore).toHaveAttribute('data-entry', 'loading');
-    expect(screen.getByText('03 / 03')).toBeInTheDocument();
-    expect(screen.getByText('正在装载三维卡匣模型')).toBeInTheDocument();
+    expect(screen.getByText('正在装载卡匣模型')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /点击进入|正在准备终端/ })).not.toBeInTheDocument();
 
     await act(async () => {
@@ -198,8 +192,7 @@ describe('ArchiveStartupOverlay', () => {
       'data-entry',
       'started',
     );
-    expect(screen.getByText('READY')).toBeInTheDocument();
-    expect(screen.getByText('档案终端已就绪')).toBeInTheDocument();
+    expect(screen.getByText('准备就绪')).toBeInTheDocument();
 
     await act(async () => {
       vi.advanceTimersByTime(MIST_HIDE_DURATION_MS);

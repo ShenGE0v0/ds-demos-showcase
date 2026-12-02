@@ -30,6 +30,8 @@ interface ShowcaseStateOptions {
   exposeWindowDebugApi: boolean;
   resolveAssetUrl: (path: string) => string;
   onReady?: () => void;
+  onStartupStageChange?: (stage: ArchiveLoadingStage) => void;
+  suppressAutoStartupOverlay: boolean;
   onError?: (error: unknown) => void;
   onModeChange?: (mode: ShowcaseMode) => void;
   onSelectRecord?: (record: ArchiveRecord, index: number) => void;
@@ -49,6 +51,8 @@ export function useShowcaseState({
   exposeWindowDebugApi,
   resolveAssetUrl,
   onReady,
+  onStartupStageChange,
+  suppressAutoStartupOverlay,
   onError,
   onModeChange,
   onSelectRecord,
@@ -83,7 +87,9 @@ export function useShowcaseState({
     rawRecords.length === 0 ? 'empty' : 'loading',
   );
   const [startupStage, setStartupStage] = useState<ArchiveLoadingStage>('model');
-  const [startupOverlayVisible, setStartupOverlayVisible] = useState(true);
+  const [startupOverlayVisible, setStartupOverlayVisible] = useState(
+    () => rawRecords.length === 0 || !skipStartupGate || !suppressAutoStartupOverlay,
+  );
   const [startupFading, setStartupFading] = useState(false);
   const [startupError, setStartupError] = useState<unknown>(undefined);
   const [started, setStarted] = useState(false);
@@ -138,6 +144,10 @@ export function useShowcaseState({
   const suppressDetailCallbackRef = useRef(false);
   const onReadyRef = useRef(onReady);
   onReadyRef.current = onReady;
+  const onStartupStageChangeRef = useRef(onStartupStageChange);
+  onStartupStageChangeRef.current = onStartupStageChange;
+  const suppressAutoStartupOverlayRef = useRef(suppressAutoStartupOverlay);
+  suppressAutoStartupOverlayRef.current = suppressAutoStartupOverlay;
   const onErrorRef = useRef(onError);
   onErrorRef.current = onError;
   const onModeChangeRef = useRef(onModeChange);
@@ -186,6 +196,7 @@ export function useShowcaseState({
     onModelSortChangeRef,
     onReadyRef,
     onSelectRecordRef,
+    onStartupStageChangeRef,
     pendingDetailFocusRef,
     previousFocusRef,
     ready,
@@ -233,6 +244,7 @@ export function useShowcaseState({
     startupStage,
     storeRef,
     storeRevision,
+    suppressAutoStartupOverlayRef,
     suppressDetailCallbackRef,
     titleOverlayRef,
     toastRef,

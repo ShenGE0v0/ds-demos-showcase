@@ -50,6 +50,7 @@ interface ShowcaseRuntimeOptions {
   readyRef: MutableRefObject<boolean>;
   modalOpenRef: MutableRefObject<boolean>;
   skipStartupGateRef: MutableRefObject<boolean>;
+  suppressAutoStartupOverlayRef: MutableRefObject<boolean>;
   controlledDetailOpenRef: MutableRefObject<boolean | undefined>;
   pendingDetailFocusRef: MutableRefObject<boolean>;
   suppressDetailCallbackRef: MutableRefObject<boolean>;
@@ -59,6 +60,7 @@ interface ShowcaseRuntimeOptions {
   motionPrefsRef: MutableRefObject<MotionPreferences>;
   resolveAssetUrlRef: MutableRefObject<(path: string) => string>;
   onReadyRef: MutableRefObject<(() => void) | undefined>;
+  onStartupStageChangeRef: MutableRefObject<((stage: ArchiveLoadingStage) => void) | undefined>;
   onErrorRef: MutableRefObject<((error: unknown) => void) | undefined>;
   onDetailOpenChangeRef: MutableRefObject<((open: boolean) => void) | undefined>;
   onCopyPromptRef: MutableRefObject<
@@ -94,6 +96,7 @@ export function useShowcaseRuntime(options: ShowcaseRuntimeOptions) {
     readyRef,
     modalOpenRef,
     skipStartupGateRef,
+    suppressAutoStartupOverlayRef,
     controlledDetailOpenRef,
     pendingDetailFocusRef,
     suppressDetailCallbackRef,
@@ -103,6 +106,7 @@ export function useShowcaseRuntime(options: ShowcaseRuntimeOptions) {
     motionPrefsRef,
     resolveAssetUrlRef,
     onReadyRef,
+    onStartupStageChangeRef,
     onErrorRef,
     onDetailOpenChangeRef,
     onCopyPromptRef,
@@ -135,6 +139,7 @@ export function useShowcaseRuntime(options: ShowcaseRuntimeOptions) {
     startedRef.current = true;
     setStarted(true);
     setStartupStage('ready');
+    onStartupStageChangeRef.current?.('ready');
     setStartupPhase('started');
     const fade = motionActive('surfaceTransitions') ? MIST_HIDE_DURATION_MS : 0;
     setStartupFading(true);
@@ -174,6 +179,7 @@ export function useShowcaseRuntime(options: ShowcaseRuntimeOptions) {
     controlledDetailOpenRef,
     modelVotesRef,
     motionActive,
+    onStartupStageChangeRef,
     prewarmDatasetProviders,
     readyRef,
     returnFocusToScene,
@@ -209,7 +215,8 @@ export function useShowcaseRuntime(options: ShowcaseRuntimeOptions) {
     startedRef.current = false;
     setStartupPhase('loading');
     setStartupStage('model');
-    setStartupOverlayVisible(true);
+    onStartupStageChangeRef.current?.('model');
+    setStartupOverlayVisible(!skipStartupGateRef.current || !suppressAutoStartupOverlayRef.current);
     setStartupFading(false);
     setStartupError(undefined);
 
@@ -395,6 +402,7 @@ export function useShowcaseRuntime(options: ShowcaseRuntimeOptions) {
         scene.select(selectedIndexRef.current);
         if (activeModeRef.current !== 'detail') {
           setStartupStage('warmup');
+          onStartupStageChangeRef.current?.('warmup');
           await scene.warmUpOverview();
         }
         if (cancelled) return;
@@ -408,6 +416,7 @@ export function useShowcaseRuntime(options: ShowcaseRuntimeOptions) {
           completeStartup();
         } else {
           setStartupStage('ready');
+          onStartupStageChangeRef.current?.('ready');
           setStartupPhase('waiting');
         }
         onReadyRef.current?.();
@@ -451,6 +460,7 @@ export function useShowcaseRuntime(options: ShowcaseRuntimeOptions) {
     onDetailOpenChangeRef,
     onErrorRef,
     onReadyRef,
+    onStartupStageChangeRef,
     openFile,
     pendingDetailFocusRef,
     readyRef,
@@ -476,6 +486,7 @@ export function useShowcaseRuntime(options: ShowcaseRuntimeOptions) {
     stepFile,
     storeRef,
     superPerformanceRef,
+    suppressAutoStartupOverlayRef,
     suppressDetailCallbackRef,
     controlledDetailOpenRef,
   ]);
