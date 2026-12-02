@@ -26,16 +26,11 @@ export const inputSceneMethods = {
   },
   resize(this: ArchiveSceneRuntime) {
     this.cachedCanvasRect = null;
+    this.cachedViewportRect = null;
     this.renderState.invalidate();
     const w = Math.max(1, this.container.clientWidth),
       h = Math.max(1, this.container.clientHeight);
-    const pixelBudget = this.superPerformance
-      ? 921600
-      : this.useCleanEcoBudget
-        ? this.targetDetail > 0
-          ? 5184000
-          : 2073600
-        : 8294400;
+    const pixelBudget = this.superPerformance ? 921600 : this.useCleanEcoBudget ? 2073600 : 8294400;
     resizeQuality(
       this.renderer,
       this.composer,

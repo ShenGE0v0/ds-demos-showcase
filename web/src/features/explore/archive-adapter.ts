@@ -48,7 +48,7 @@ function mapSummary(
     department: category,
     category,
     date: formatDate(summary.createdAt),
-    lead: author || '作者信息未加载',
+    lead: detailLoaded ? author : '作者信息未加载',
     clearance: '公开',
     abstract: detailLoaded ? detail.description?.trim() || '暂无作品简介。' : '作品简介未加载',
     prompt: null,

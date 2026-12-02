@@ -13,6 +13,7 @@ import type { StartupPhase } from './ArchiveStartupOverlay';
 import type { ArchiveTitleOverlayHandle } from './ArchiveTitleOverlay';
 import type { ArchiveToastHandle } from './ArchiveToast';
 import type { DetailAccessRegionHandle } from './DetailAccessRegion';
+import type { DetailCardOverlayHandle } from './DetailCardOverlay';
 import type { MobileControlsHandle } from './MobileControls';
 import type { MobileDetailSheetHandle } from './MobileDetailSheet';
 import type { ModelVotesOverlayHandle } from './ModelVotesOverlay';
@@ -74,6 +75,7 @@ export function useShowcaseState({
   const mobileControlsRef = useRef<MobileControlsHandle | null>(null);
   const mobileSheetRef = useRef<MobileDetailSheetHandle | null>(null);
   const detailAccessRef = useRef<DetailAccessRegionHandle | null>(null);
+  const detailCardOverlayRef = useRef<DetailCardOverlayHandle | null>(null);
   const searchModalRef = useRef<SearchModalHandle | null>(null);
   const toastRef = useRef<ArchiveToastHandle | null>(null);
 
@@ -186,6 +188,7 @@ export function useShowcaseState({
     coverPreviewRef,
     detailAccessRef,
     detailCardOpen,
+    detailCardOverlayRef,
     exposeWindowDebugApiRef,
     focusRafRef,
     fpsRef,

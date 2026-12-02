@@ -8,6 +8,7 @@ import { ArchiveStartupOverlay, type StartupPhase } from './ArchiveStartupOverla
 import { ArchiveTitleOverlay, type ArchiveTitleOverlayHandle } from './ArchiveTitleOverlay';
 import { ArchiveToast, type ArchiveToastHandle } from './ArchiveToast';
 import { DetailAccessRegion, type DetailAccessRegionHandle } from './DetailAccessRegion';
+import { DetailCardOverlay, type DetailCardOverlayHandle } from './DetailCardOverlay';
 import { MobileControls, type MobileControlsHandle } from './MobileControls';
 import {
   MobileDetailSheet,
@@ -29,6 +30,7 @@ interface ShowcaseStageProps {
   mobileControlsRef: MutableRefObject<MobileControlsHandle | null>;
   mobileSheetRef: MutableRefObject<MobileDetailSheetHandle | null>;
   detailAccessRef: MutableRefObject<DetailAccessRegionHandle | null>;
+  detailCardOverlayRef: MutableRefObject<DetailCardOverlayHandle | null>;
   searchModalRef: MutableRefObject<SearchModalHandle | null>;
   toastRef: MutableRefObject<ArchiveToastHandle | null>;
   viewportClassName: string;
@@ -81,7 +83,7 @@ interface ShowcaseStageProps {
   onOpenSearch: () => void;
   onBackToArchive: () => void;
   onToggleDetail: () => void;
-  onCopyDetailPrompt: () => void;
+  onCopyDetailPrompt: () => Promise<boolean>;
   onDetailFocusIn: () => void;
   onToggleMobileSheet: () => void;
   onMobileSheetDomChange: (state: string) => void;
@@ -104,6 +106,7 @@ export function ShowcaseStage({
   mobileControlsRef,
   mobileSheetRef,
   detailAccessRef,
+  detailCardOverlayRef,
   searchModalRef,
   toastRef,
   viewportClassName,
@@ -263,6 +266,13 @@ export function ShowcaseStage({
         </div>
         <ArchiveToast ref={toastRef} shouldAnimate={onShouldAnimate} />
       </div>
+      <DetailCardOverlay
+        ref={detailCardOverlayRef}
+        record={currentSelectedRecord}
+        stats={currentSelectedRecord?.stats}
+        modalOpen={modalOpen}
+        onCopyPrompt={onCopyDetailPrompt}
+      />
       <ArchiveStartupOverlay
         phase={startupPhase}
         stage={startupStage}

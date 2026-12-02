@@ -72,6 +72,7 @@ export const ArchiveShowcase = forwardRef<ArchiveShowcaseHandle, ArchiveShowcase
       coverPreviewRef,
       detailAccessRef,
       detailCardOpen,
+      detailCardOverlayRef,
       exposeWindowDebugApiRef,
       focusRafRef,
       fpsRef,
@@ -358,6 +359,7 @@ export const ArchiveShowcase = forwardRef<ArchiveShowcaseHandle, ArchiveShowcase
       sceneContainerRef,
       sceneRef,
       storeRef,
+      detailCardOverlayRef,
       modelVotesRef,
       mobileSheetRef,
       activeModeRef,
@@ -537,6 +539,7 @@ export const ArchiveShowcase = forwardRef<ArchiveShowcaseHandle, ArchiveShowcase
         mobileControlsRef={mobileControlsRef}
         mobileSheetRef={mobileSheetRef}
         detailAccessRef={detailAccessRef}
+        detailCardOverlayRef={detailCardOverlayRef}
         searchModalRef={searchModalRef}
         toastRef={toastRef}
         viewportClassName={presentation.viewportClassName}
@@ -622,7 +625,7 @@ export const ArchiveShowcase = forwardRef<ArchiveShowcaseHandle, ArchiveShowcase
             sceneRef.current.setDetailCardOpen(!sceneRef.current.isDetailCardOpen);
           }
         }}
-        onCopyDetailPrompt={() => void sceneRef.current?.copyDetailPrompt()}
+        onCopyDetailPrompt={() => sceneRef.current?.copyDetailPrompt() ?? Promise.resolve(false)}
         onDetailFocusIn={() => {
           pendingDetailFocusRef.current = false;
         }}

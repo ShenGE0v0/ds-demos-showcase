@@ -112,4 +112,19 @@ describe('explore archive adapter', () => {
       abstract: '作品简介未加载',
     });
   });
+
+  test('详情已加载但作者名均为空时，不再显示作者信息未加载占位', () => {
+    const anonymousAuthorDetail: DemoDetail = {
+      ...detail('alpha'),
+      author: { username: ' ', displayName: '' },
+    };
+
+    const dataset = buildExploreArchiveDataset(
+      [summary('alpha')],
+      [anonymousAuthorDetail],
+      'https://deepdemos.example.test',
+    );
+
+    expect(dataset.records[0].lead).toBe('');
+  });
 });

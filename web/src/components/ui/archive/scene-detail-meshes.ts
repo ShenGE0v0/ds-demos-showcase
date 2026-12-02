@@ -19,6 +19,7 @@ import {
   TOGGLE_PLANE_W,
   drawCoverBackMask,
   drawCoverContactShadow,
+  drawDetailUnderlayPaperWell,
   drawStickerBackMask,
   drawStickerContactShadow,
 } from './detail-card-surface';
@@ -343,7 +344,6 @@ export function buildDetailCoverMesh(
   underlayCanvas: HTMLCanvasElement,
   anisotropy: number,
   dissolveProgress: { value: number },
-  maxTextureSize = 4096,
 ) {
   canvas.width = COVER_CANVAS_W;
   canvas.height = COVER_CANVAS_H;
@@ -351,12 +351,13 @@ export function buildDetailCoverMesh(
   coverTex.colorSpace = THREE.SRGBColorSpace;
   coverTex.anisotropy = anisotropy;
 
-  const underlayScale = maxTextureSize >= COVER_CANVAS_W * 2 ? 2 : 1;
-  underlayCanvas.width = COVER_CANVAS_W * underlayScale;
-  underlayCanvas.height = COVER_CANVAS_H * underlayScale;
+  underlayCanvas.width = Math.round(COVER_CANVAS_W * 0.5);
+  underlayCanvas.height = Math.round(COVER_CANVAS_H * 0.5);
+  drawDetailUnderlayPaperWell(underlayCanvas);
   const underlayTex = createDetailSurfaceTexture(underlayCanvas);
   underlayTex.colorSpace = THREE.SRGBColorSpace;
   underlayTex.anisotropy = anisotropy;
+  underlayTex.needsUpdate = true;
 
   const backCanvas = document.createElement('canvas');
   drawCoverBackMask(backCanvas);

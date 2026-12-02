@@ -25,6 +25,7 @@ import {
   type PulloutCardLayout,
   type ShowcaseStatRects,
 } from './detail-card-surface';
+import type { DetailCardProjectionState } from './detail-card-projection';
 import { type DetailTextSelection } from './detail-card-selection';
 import { type ModelProvider } from './model-provider';
 import {
@@ -556,6 +557,7 @@ export class ArchiveScene extends ArchiveSceneState {
   onCopyPrompt?: (text: string) => Promise<boolean>;
   onCopySelection?: (text: string) => Promise<boolean>;
   onDetailCardOpenChange?: () => void;
+  onDetailCardProjection?: (state: DetailCardProjectionState | null) => void;
   constructor(
     public container: HTMLElement,
     public readonly selectionPulse = baselineSelectionWave,

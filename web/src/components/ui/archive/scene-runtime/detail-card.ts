@@ -1,16 +1,15 @@
 import * as THREE from 'three';
 import { sanitizeHttpUrl } from '../url.ts';
-import { type ArchiveCardStats } from '../data';
 import {
   COVER_CANVAS_H,
   COVER_CANVAS_W,
   COVER_H,
   COVER_PAD,
   COVER_W,
-  drawDetailUnderlayCard,
   hitTestDetailUnderlayCard,
   type DetailHotspot,
   type DetailSurfaceState,
+  type PulloutCardLayout,
 } from '../detail-card-surface';
 import {
   expandParagraphSelection,
@@ -22,6 +21,17 @@ import {
   selectionPointsEqual,
 } from '../detail-card-selection';
 import type { ArchiveSceneRuntime } from './runtime-types';
+
+const EMPTY_PULLOUT_LAYOUT: PulloutCardLayout = {
+  maxScroll: 0,
+  closeRect: null,
+  copyPromptRect: null,
+  openSourceRect: null,
+  copySelectionRect: null,
+  bodyRect: { x: 0, y: 0, w: 0, h: 0 },
+  lines: [],
+  clampedScroll: 0,
+};
 
 export const detailCardSceneMethods = {
   currentDetailSurfaceState(this: ArchiveSceneRuntime, interactive: boolean): DetailSurfaceState {
@@ -68,24 +78,7 @@ export const detailCardSceneMethods = {
   redrawDetailUnderlayCard(this: ArchiveSceneRuntime) {
     this.detailUnderlayDirty = false;
     if (!this.detailUnderlayTexture || !this.loaded) return;
-    const index = this.selectedIndex;
-    const record = this.data.records[index];
-    const stats: ArchiveCardStats = {
-      ...record?.stats,
-      ...this.cardStatsOverrides.get(index),
-    };
-    stats.sample ??= '评分未加载';
-    this.detailPulloutLayout = drawDetailUnderlayCard(
-      this.detailUnderlayCanvas,
-      record,
-      stats,
-      this.currentDetailSurfaceState(this.isDetailBadgeActive()),
-    );
-    if (this.detailCardScrollY > this.detailPulloutLayout.maxScroll) {
-      this.detailCardScrollY = this.detailPulloutLayout.maxScroll;
-    }
-    this.detailUnderlayTexture.needsUpdate = true;
-    this.renderState.invalidate();
+    this.detailPulloutLayout = EMPTY_PULLOUT_LAYOUT;
   },
   scrollDetailCard(this: ArchiveSceneRuntime, delta: number) {
     const maxScroll = this.detailPulloutLayout?.maxScroll ?? 0;
@@ -168,13 +161,13 @@ export const detailCardSceneMethods = {
     this.renderState.invalidate();
     this.onDetailCardOpenChange?.();
   },
-  async copyDetailPrompt(this: ArchiveSceneRuntime) {
-    if (this.disposed || !this.targetDetail) return;
+  async copyDetailPrompt(this: ArchiveSceneRuntime): Promise<boolean> {
+    if (this.disposed || !this.targetDetail) return false;
     const record = this.data.records[this.selectedIndex];
     const text = this.data.resolveRecordPrompt(record);
-    if (!text || !(await this.onCopyPrompt?.(text))) return;
+    if (!text || !(await this.onCopyPrompt?.(text))) return false;
     if (this.disposed || !this.targetDetail || record !== this.data.records[this.selectedIndex]) {
-      return;
+      return true;
     }
     const redraw = () => {
       if (!this.isDetailBadgeActive()) return;
@@ -191,6 +184,7 @@ export const detailCardSceneMethods = {
       if (!this.disposed) redraw();
     }, 1800);
     redraw();
+    return true;
   },
   handleDetailHotspotClick(this: ArchiveSceneRuntime, hit: DetailHotspot | null) {
     if (!hit) return;

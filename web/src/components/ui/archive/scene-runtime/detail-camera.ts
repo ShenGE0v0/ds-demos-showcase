@@ -227,11 +227,7 @@ export const detailCameraSceneMethods = {
     if (mode !== 'archive') this.pendingPulse = null;
     this.lastInteraction = this.clock;
     this.targetReveal = 1;
-    const prevTargetDetail = this.targetDetail;
     this.targetDetail = mode === 'detail' ? 1 : 0;
-    if (this.useCleanEcoBudget && prevTargetDetail !== this.targetDetail) {
-      this.resize();
-    }
     this.redrawDetailSticker();
     if (mode === 'detail') {
       this.drawFullDetailCover(this.selectedIndex);

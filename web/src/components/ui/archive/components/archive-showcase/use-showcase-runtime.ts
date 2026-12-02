@@ -14,6 +14,7 @@ import type { RenderQuality } from '../../render-quality';
 import { ArchiveScene } from '../../scene';
 import type { ArchiveLoadingStage } from './ArchiveLoadingContent';
 import type { ArchiveStartupOverlayProps } from './ArchiveStartupOverlay';
+import type { DetailCardOverlayHandle } from './DetailCardOverlay';
 import { MIN_LOADING_DISPLAY_MS, MIN_READY_HOLD_MS } from './use-archive-loading-dissolve';
 import type { MobileDetailSheetHandle } from './MobileDetailSheet';
 import type { ModelVotesOverlayHandle } from './ModelVotesOverlay';
@@ -43,6 +44,7 @@ interface ShowcaseRuntimeOptions {
   sceneContainerRef: MutableRefObject<HTMLDivElement | null>;
   sceneRef: MutableRefObject<ArchiveScene | null>;
   storeRef: MutableRefObject<ArchiveStore>;
+  detailCardOverlayRef: MutableRefObject<DetailCardOverlayHandle | null>;
   modelVotesRef: MutableRefObject<ModelVotesOverlayHandle | null>;
   mobileSheetRef: MutableRefObject<MobileDetailSheetHandle | null>;
   activeModeRef: MutableRefObject<ShowcaseMode>;
@@ -91,6 +93,7 @@ export function useShowcaseRuntime(options: ShowcaseRuntimeOptions) {
     sceneContainerRef,
     sceneRef,
     storeRef,
+    detailCardOverlayRef,
     modelVotesRef,
     mobileSheetRef,
     activeModeRef,
@@ -208,6 +211,7 @@ export function useShowcaseRuntime(options: ShowcaseRuntimeOptions) {
     if (!hasRecords) return;
     const container = sceneContainerRef.current;
     if (!container) return;
+    const detailCardOverlay = detailCardOverlayRef.current;
 
     let cancelled = false;
     let rafId = 0;
@@ -323,6 +327,9 @@ export function useShowcaseRuntime(options: ShowcaseRuntimeOptions) {
       const copied = await copyTextToClipboard(text);
       notify(copied ? '已复制选中文本' : '复制失败，请检查浏览器剪贴板权限');
       return copied;
+    };
+    scene.onDetailCardProjection = (projection) => {
+      detailCardOverlayRef.current?.applyProjection(projection);
     };
 
     const frameInterval = () => {
@@ -461,6 +468,7 @@ export function useShowcaseRuntime(options: ShowcaseRuntimeOptions) {
     return () => {
       cancelled = true;
       if (rafId) cancelAnimationFrame(rafId);
+      detailCardOverlay?.applyProjection(null);
       cleanupGamepad();
       container.removeEventListener('pointermove', wakeScene);
       for (const type of wakeEvents) {
@@ -520,6 +528,7 @@ export function useShowcaseRuntime(options: ShowcaseRuntimeOptions) {
     suppressAutoStartupOverlayRef,
     suppressDetailCallbackRef,
     controlledDetailOpenRef,
+    detailCardOverlayRef,
   ]);
 
   return { completeStartup };

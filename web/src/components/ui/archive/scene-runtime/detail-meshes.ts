@@ -58,7 +58,6 @@ export const detailMeshesSceneMethods = {
       this.detailUnderlayCanvas,
       this.renderer.capabilities.getMaxAnisotropy(),
       this.detailCoverDissolveProgress,
-      this.renderer.capabilities.maxTextureSize,
     );
     this.detailCoverTexture = built.coverTex;
     this.detailUnderlayTexture = built.underlayTex;

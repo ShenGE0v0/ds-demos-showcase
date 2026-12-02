@@ -1,6 +1,21 @@
 import * as THREE from 'three';
 import { InstanceUpdates } from '../instance-updates';
-import { STICKER_LOCAL_X, STICKER_LOCAL_Y, STICKER_TILT_Z } from '../detail-card-surface';
+import {
+  COVER_CANVAS_H,
+  COVER_CANVAS_W,
+  COVER_H,
+  COVER_PAD,
+  COVER_W,
+  STICKER_LOCAL_X,
+  STICKER_LOCAL_Y,
+  STICKER_TILT_Z,
+} from '../detail-card-surface';
+import {
+  DETAIL_DOM_HEIGHT,
+  DETAIL_DOM_WIDTH,
+  computeQuadHomographyMatrix3d,
+  type ProjectedCorner2D,
+} from '../detail-card-projection';
 import { sameCell, fileAtCell, COLUMN_SPACING, ROW_SPACING } from '../archive-loop';
 import {
   HOVER_PREVIEW_LIFT,
@@ -24,6 +39,12 @@ import type {
   ArchiveRigFrame,
   ArchiveSceneHoverLift,
 } from './frame-types';
+
+const _projCornerVec = new THREE.Vector3();
+const _projTL: ProjectedCorner2D = { x: 0, y: 0 };
+const _projTR: ProjectedCorner2D = { x: 0, y: 0 };
+const _projBL: ProjectedCorner2D = { x: 0, y: 0 };
+const _projBR: ProjectedCorner2D = { x: 0, y: 0 };
 
 export const frameRenderSceneMethods = {
   renderFrame(
@@ -335,10 +356,71 @@ export const frameRenderSceneMethods = {
     if (!renderResult.rendered) {
       this.reusedFrames++;
       this.consecutiveReusedFrames++;
-      return;
+    } else {
+      this.consecutiveReusedFrames = 0;
+      this.renderedFrames++;
     }
-    this.consecutiveReusedFrames = 0;
-    this.renderedFrames++;
+
+    const projectionCallback = this.onDetailCardProjection;
+    if (projectionCallback) {
+      const progress = this.detailCoverDissolveProgress.value;
+      const showDom =
+        this.targetDetail > 0 &&
+        !this.usePortraitDetailSheet() &&
+        Boolean(this.detailCoverGroup?.visible) &&
+        progress > 0.02;
+      if (!showDom || !this.detailCoverGroup) {
+        if (this.lastDetailProjectionKey !== '') {
+          this.lastDetailProjectionKey = '';
+          projectionCallback(null);
+        }
+      } else {
+        this.camera.updateMatrixWorld();
+        this.detailCoverGroup.updateMatrixWorld();
+        const innerHalfW = COVER_W / 2 - (COVER_PAD / COVER_CANVAS_W) * COVER_W;
+        const innerHalfH = COVER_H / 2 - (COVER_PAD / COVER_CANVAS_H) * COVER_H;
+        const canvasRect = this.canvasRect();
+        if (!this.cachedViewportRect || this.cachedViewportRect.width <= 0) {
+          const viewportEl = this.container.parentElement?.parentElement;
+          this.cachedViewportRect = viewportEl ? viewportEl.getBoundingClientRect() : canvasRect;
+        }
+        const viewportRect = this.cachedViewportRect;
+        const offsetX = canvasRect.left - viewportRect.left;
+        const offsetY = canvasRect.top - viewportRect.top;
+        const mw = this.detailCoverGroup.matrixWorld;
+        const projectCorner = (lx: number, ly: number, out: ProjectedCorner2D) => {
+          _projCornerVec.set(lx, ly, 0).applyMatrix4(mw).project(this.camera);
+          out.x = (_projCornerVec.x * 0.5 + 0.5) * canvasRect.width + offsetX;
+          out.y = (-_projCornerVec.y * 0.5 + 0.5) * canvasRect.height + offsetY;
+        };
+        projectCorner(-innerHalfW, innerHalfH, _projTL);
+        projectCorner(innerHalfW, innerHalfH, _projTR);
+        projectCorner(-innerHalfW, -innerHalfH, _projBL);
+        projectCorner(innerHalfW, -innerHalfH, _projBR);
+        const matrix3d = computeQuadHomographyMatrix3d(
+          DETAIL_DOM_WIDTH,
+          DETAIL_DOM_HEIGHT,
+          _projTL,
+          _projTR,
+          _projBL,
+          _projBR,
+        );
+        if (!matrix3d) {
+          if (this.lastDetailProjectionKey !== '') {
+            this.lastDetailProjectionKey = '';
+            projectionCallback(null);
+          }
+        } else {
+          const opacity = THREE.MathUtils.smoothstep(progress, 0.08, 0.92);
+          const interactive = this.detailDrawerOpen && progress >= 0.85 && !this.dragging;
+          const key = `${matrix3d}|${opacity.toFixed(3)}|${interactive ? 1 : 0}`;
+          if (key !== this.lastDetailProjectionKey) {
+            this.lastDetailProjectionKey = key;
+            projectionCallback({ visible: opacity > 0.01, matrix3d, opacity, interactive });
+          }
+        }
+      }
+    }
   },
 };
 
