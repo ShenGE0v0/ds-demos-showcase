@@ -6,6 +6,8 @@ import { DeferredDispose } from './lifecycle';
 /** ArchiveScene 中独立初始化的总览灯光状态。 */
 export class ArchiveSceneState {
   public readonly deferredDispose = new DeferredDispose();
+  public readonly frameFieldCache = new Map<number, number>();
+  public detailUnderlayDirty = false;
   public readonly overviewBottomLight = { value: 1 };
   public readonly overviewSelectedSlotProximity = { value: 1 };
   public readonly arrayBottomLight = { value: 1 };

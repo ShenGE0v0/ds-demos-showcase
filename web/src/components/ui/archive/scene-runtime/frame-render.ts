@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { InstanceUpdates } from '../instance-updates';
 import { STICKER_LOCAL_X, STICKER_LOCAL_Y, STICKER_TILT_Z } from '../detail-card-surface';
-import { cellKey, sameCell, fileAtCell, COLUMN_SPACING, ROW_SPACING } from '../archive-loop';
+import { sameCell, fileAtCell, COLUMN_SPACING, ROW_SPACING } from '../archive-loop';
 import {
   HOVER_PREVIEW_LIFT,
   LIGHT_OVERVIEW_APERTURE_DELTA,
@@ -47,9 +47,8 @@ export const frameRenderSceneMethods = {
       entryZ + this.rail.value,
       Boolean(this.rearrange || this.rearrangeRelease),
     );
-    this.hiddenCellKeys.clear();
-    for (const o of this.outgoing) this.hiddenCellKeys.add(cellKey(o.cell));
-    this.hiddenCellKeys.add(cellKey(this.selectedCell));
+    const selectedCell = this.selectedCell;
+    const outgoing = this.outgoing;
     this.drawnCells.length = 0;
     this.hoverBadgeInstance.value = -1;
     this.drawCoverage.update(this.camera, fog.far + 1.5);
@@ -75,7 +74,16 @@ export const frameRenderSceneMethods = {
     if (useRearrangeOffsets) this.rearrangeRowOffsets.clear();
     for (const cell of this.cells) {
       const { row, lane } = cell;
-      if (this.hiddenCellKeys.has(cellKey(cell))) continue;
+      if (row === selectedCell.row && lane === selectedCell.lane) continue;
+      let isOutgoing = false;
+      for (let oIdx = 0; oIdx < outgoing.length; oIdx++) {
+        const oCell = outgoing[oIdx].cell;
+        if (row === oCell.row && lane === oCell.lane) {
+          isOutgoing = true;
+          break;
+        }
+      }
+      if (isOutgoing) continue;
       let shiftX = 0;
       if (useRearrangeOffsets) {
         let cached = this.rearrangeRowOffsets.get(row);
@@ -278,6 +286,11 @@ export const frameRenderSceneMethods = {
       });
       this.renderState.invalidate();
     }
+    const nextBloomEnabled = !(this.detail >= 0.99 && this.targetDetail > 0);
+    if (this.bloom.enabled !== nextBloomEnabled) {
+      this.bloom.enabled = nextBloomEnabled;
+      this.renderState.invalidate();
+    }
     const renderResult = executeSceneRenderPass({
       scene: this.scene,
       camera: this.camera,
@@ -299,6 +312,7 @@ export const frameRenderSceneMethods = {
       light: this.light,
       fillLight: this.fillLight,
       bokehEnabled: this.bokeh.enabled,
+      bloomEnabled: this.bloom.enabled,
       bokehFocus: bokehUniforms.focus.value,
       bokehAperture: bokehUniforms.aperture.value,
       introElapsed: this.intro?.elapsed ?? -1,

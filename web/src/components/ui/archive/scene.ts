@@ -129,6 +129,7 @@ export class ArchiveScene extends ArchiveSceneState {
   declare redrawDetailSticker: DetailMeshesSceneMethods['redrawDetailSticker'];
   declare currentDetailSurfaceState: DetailCardSceneMethods['currentDetailSurfaceState'];
   declare clearDetailTextSelectionState: DetailCardSceneMethods['clearDetailTextSelectionState'];
+  declare scheduleDetailUnderlayRedraw: DetailCardSceneMethods['scheduleDetailUnderlayRedraw'];
   declare redrawDetailUnderlayCard: DetailCardSceneMethods['redrawDetailUnderlayCard'];
   declare scrollDetailCard: DetailCardSceneMethods['scrollDetailCard'];
   declare setDetailHover: DetailCardSceneMethods['setDetailHover'];
@@ -237,6 +238,7 @@ export class ArchiveScene extends ArchiveSceneState {
   readonly camera = new THREE.PerspectiveCamera(34, 16 / 9, 5, 300);
   public composer: EffectComposer;
   public bokeh: BokehPass;
+  public bloom: UnrealBloomPass;
   public instances: THREE.InstancedMesh[] = [];
   public outgoingPrewarm: THREE.Group[] = [];
   public outgoingPool: THREE.Group[] = [];
@@ -698,7 +700,8 @@ export class ArchiveScene extends ArchiveSceneState {
     this.composer.addPass(this.bokeh);
     this.smaa.enabled = false;
     this.composer.addPass(this.smaa);
-    this.composer.addPass(new UnrealBloomPass(new THREE.Vector2(initW, initH), 0.18, 0.5, 0.98));
+    this.bloom = new UnrealBloomPass(new THREE.Vector2(initW, initH), 0.18, 0.5, 0.98);
+    this.composer.addPass(this.bloom);
     this.composer.addPass(new OutputPass());
     this.bindPointer();
   }

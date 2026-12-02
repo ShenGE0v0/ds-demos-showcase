@@ -332,8 +332,15 @@ export function useShowcaseRuntime(options: ShowcaseRuntimeOptions) {
       if (!focused && !document.hidden) {
         return 1000 / Math.min(cap, 20);
       }
-      const settled = !document.hidden && (scene.isIdle || scene.isSettled);
-      return 1000 / (settled ? Math.min(cap, 15) : cap);
+      if (!document.hidden) {
+        if (scene.isSettled && !scene.isIdle) {
+          return 1000 / Math.min(cap, 10);
+        }
+        if (scene.isIdle) {
+          return 1000 / Math.min(cap, 15);
+        }
+      }
+      return 1000 / cap;
     };
 
     const frame = (milliseconds: number) => {
@@ -388,7 +395,8 @@ export function useShowcaseRuntime(options: ShowcaseRuntimeOptions) {
     };
 
     const wakeScene = () => scene.wake();
-    const wakeEvents = ['pointermove', 'pointerdown', 'keydown', 'wheel'] as const;
+    container.addEventListener('pointermove', wakeScene, { passive: true });
+    const wakeEvents = ['pointerdown', 'keydown', 'wheel'] as const;
     for (const type of wakeEvents) {
       document.addEventListener(type, wakeScene, {
         passive: true,
@@ -454,6 +462,7 @@ export function useShowcaseRuntime(options: ShowcaseRuntimeOptions) {
       cancelled = true;
       if (rafId) cancelAnimationFrame(rafId);
       cleanupGamepad();
+      container.removeEventListener('pointermove', wakeScene);
       for (const type of wakeEvents) {
         document.removeEventListener(type, wakeScene, {
           capture: true,

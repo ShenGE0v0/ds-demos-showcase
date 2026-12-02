@@ -61,7 +61,12 @@ export const detailCardSceneMethods = {
       this.redrawDetailUnderlayCard();
     }
   },
+  scheduleDetailUnderlayRedraw(this: ArchiveSceneRuntime) {
+    this.detailUnderlayDirty = true;
+    this.renderState.invalidate();
+  },
   redrawDetailUnderlayCard(this: ArchiveSceneRuntime) {
+    this.detailUnderlayDirty = false;
     if (!this.detailUnderlayTexture || !this.loaded) return;
     const index = this.selectedIndex;
     const record = this.data.records[index];
@@ -87,7 +92,10 @@ export const detailCardSceneMethods = {
     const next = THREE.MathUtils.clamp(this.detailCardScrollY + delta, 0, maxScroll);
     if (next === this.detailCardScrollY) return;
     this.detailCardScrollY = next;
-    this.redrawDetailUnderlayCard();
+    if (this.detailPulloutLayout) {
+      this.detailPulloutLayout.clampedScroll = next;
+    }
+    this.scheduleDetailUnderlayRedraw();
   },
   setDetailHover(this: ArchiveSceneRuntime, next: DetailHotspot | null) {
     if (next === this.detailHoveredHotspot) return;
@@ -119,7 +127,7 @@ export const detailCardSceneMethods = {
         this.drawFullDetailCover(this.selectedIndex);
       }
       if (isUnderlayHotspot(prev) || isUnderlayHotspot(next)) {
-        this.redrawDetailUnderlayCard();
+        this.scheduleDetailUnderlayRedraw();
       }
       this.renderState.invalidate();
     }
@@ -281,9 +289,7 @@ export const detailCardSceneMethods = {
     if (!pt || !layout || !layout.lines.length) return false;
     const hit = hitTestDetailUnderlayCard(pt.cx, pt.cy, layout);
     if (hit !== 'card-body') return false;
-    const ctx = this.detailUnderlayCanvas.getContext('2d', {
-      willReadFrequently: true,
-    });
+    const ctx = this.detailUnderlayCanvas.getContext('2d');
     if (!ctx) return false;
     const point = hitTestSelectionPoint(
       ctx,
@@ -363,9 +369,7 @@ export const detailCardSceneMethods = {
     } else {
       this.detailTextAutoScrollSpeed = 0;
     }
-    const ctx = this.detailUnderlayCanvas.getContext('2d', {
-      willReadFrequently: true,
-    });
+    const ctx = this.detailUnderlayCanvas.getContext('2d');
     if (!ctx) return;
     const clampedCx = THREE.MathUtils.clamp(raw.cx, COVER_PAD, COVER_CANVAS_W - COVER_PAD);
     const clampedCy = THREE.MathUtils.clamp(raw.cy, COVER_PAD, COVER_CANVAS_H - COVER_PAD);
@@ -390,7 +394,7 @@ export const detailCardSceneMethods = {
           this.detailSelectionCopiedTimer = 0;
         }
       }
-      this.redrawDetailUnderlayCard();
+      this.scheduleDetailUnderlayRedraw();
     }
   },
   finishDetailTextSelection(this: ArchiveSceneRuntime, _moved: boolean) {

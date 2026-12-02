@@ -6,6 +6,7 @@ import { RenderState } from '../render-state';
 import { type LightingLook } from '../archive-lighting';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { BokehPass } from 'three/addons/postprocessing/BokehPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import { type RenderQuality } from '../render-quality';
 import { CardAppearance } from '../appearance';
@@ -90,6 +91,9 @@ export interface ArchiveSceneRuntime {
   readonly camera: THREE.PerspectiveCamera;
   composer: EffectComposer;
   bokeh: BokehPass;
+  bloom: UnrealBloomPass;
+  readonly frameFieldCache: Map<number, number>;
+  detailUnderlayDirty: boolean;
   readonly overviewBottomLight: { value: number };
   readonly overviewSelectedSlotProximity: { value: number };
   readonly arrayBottomLight: { value: number };
@@ -466,6 +470,7 @@ export interface ArchiveSceneRuntime {
   redrawDetailSticker(): void;
   currentDetailSurfaceState(interactive: boolean): DetailSurfaceState;
   clearDetailTextSelectionState(redraw?: boolean): void;
+  scheduleDetailUnderlayRedraw(): void;
   redrawDetailUnderlayCard(): void;
   scrollDetailCard(delta: number): void;
   setDetailHover(next: DetailHotspot | null): void;

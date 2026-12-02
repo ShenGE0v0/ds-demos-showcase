@@ -63,6 +63,14 @@ import type {
   ArchiveSceneHoverLift,
 } from './frame-types';
 
+const _overviewAim = new THREE.Vector3();
+const _overviewViewDir = new THREE.Vector3();
+const _overviewUpAxis = new THREE.Vector3(0, 1, 0);
+const _overviewRight = new THREE.Vector3();
+const _overviewUp = new THREE.Vector3();
+const _overviewPreviewAim = new THREE.Vector3();
+const _overviewCamPos = new THREE.Vector3();
+
 export const frameVisualSceneMethods = {
   updateVisualRig(
     this: ArchiveSceneRuntime,
@@ -453,24 +461,24 @@ export const frameVisualSceneMethods = {
       // ordinary overview pose here rather than duplicating its construction.
       const span = 6.3;
       const distance = 55;
-      const cameraAim = new THREE.Vector3(-0.62, -0.13, 0.43);
-      const viewDirection = new THREE.Vector3(
-        -Math.sin(OVERVIEW_AZIMUTH) * Math.cos(OVERVIEW_ELEVATION),
-        Math.sin(OVERVIEW_ELEVATION),
-        Math.cos(OVERVIEW_AZIMUTH) * Math.cos(OVERVIEW_ELEVATION),
-      ).normalize();
-      const framing = archiveFraming(this.container.clientWidth, this.container.clientHeight, span);
-      const right = new THREE.Vector3()
-        .crossVectors(new THREE.Vector3(0, 1, 0), viewDirection)
+      const cameraAim = _overviewAim.set(-0.62, -0.13, 0.43);
+      const viewDirection = _overviewViewDir
+        .set(
+          -Math.sin(OVERVIEW_AZIMUTH) * Math.cos(OVERVIEW_ELEVATION),
+          Math.sin(OVERVIEW_ELEVATION),
+          Math.cos(OVERVIEW_AZIMUTH) * Math.cos(OVERVIEW_ELEVATION),
+        )
         .normalize();
-      const up = new THREE.Vector3().crossVectors(viewDirection, right).normalize();
+      const framing = archiveFraming(this.container.clientWidth, this.container.clientHeight, span);
+      const right = _overviewRight.crossVectors(_overviewUpAxis, viewDirection).normalize();
+      const up = _overviewUp.crossVectors(viewDirection, right).normalize();
       const width = this.container.clientWidth,
         height = this.container.clientHeight;
       const pixelScale = height / framing.span;
       if (framing.portrait) {
         // Keep the preview camera independent of the live lift, wave and rail.
         // Following model.position here would visually cancel those motions.
-        const previewAim = new THREE.Vector3(
+        const previewAim = _overviewPreviewAim.set(
           0,
           -4.6 + settlingWave(0, 26.56) + OVERVIEW_LIFT + 1.85,
           SELECTED_ROW_ANCHOR_Z,
@@ -481,7 +489,9 @@ export const frameVisualSceneMethods = {
         cameraAim.addScaledVector(right, -Math.min((0.024 * width) / pixelScale, 0.48));
         cameraAim.addScaledVector(up, 0.037 * framing.span);
       }
-      const cameraPosition = cameraAim.clone().addScaledVector(viewDirection, distance);
+      const cameraPosition = _overviewCamPos
+        .copy(cameraAim)
+        .addScaledVector(viewDirection, distance);
       if (this.motion.pointerParallax) {
         cameraPosition.x += this.pointer.x * 0.12;
         cameraPosition.y -= this.pointer.y * 0.12;

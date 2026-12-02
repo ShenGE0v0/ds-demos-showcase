@@ -48,7 +48,7 @@ export function drawDetailUnderlayCard(
   stats: ArchiveCardStats | null | undefined,
   state: DetailSurfaceState,
 ): PulloutCardLayout {
-  const c = canvas.getContext('2d', { willReadFrequently: true });
+  const c = canvas.getContext('2d');
   const w = COVER_CANVAS_W;
   const h = COVER_CANVAS_H;
   const innerX = COVER_PAD;

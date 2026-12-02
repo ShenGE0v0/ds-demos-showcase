@@ -71,6 +71,10 @@ export const updateSceneMethods = {
     }
     this.flushOverviewBadge();
     this.flushDetailCover();
+    if (this.detailUnderlayDirty) {
+      this.detailUnderlayDirty = false;
+      this.redrawDetailUnderlayCard();
+    }
     this.slotUnderlights.update(dt, !this.motion.selectionTransition);
     if (this.introRelease) {
       this.introRelease.age += dt;
@@ -221,7 +225,8 @@ export const updateSceneMethods = {
       else if (target > 0 && Math.abs(next - target) < 0.0005) this.hoverLifts.set(key, target);
       else this.hoverLifts.set(key, next);
     }
-    const hoverLift = (cell: ArchiveCell) => this.hoverLifts.get(cellKey(cell)) ?? 0;
+    const hoverLift = (cell: ArchiveCell) =>
+      this.hoverLifts.size === 0 ? 0 : (this.hoverLifts.get(cellKey(cell)) ?? 0);
     if (this.canBrowse() && !this.intro && !this.rearrange && this.loaded) {
       if (this.hoverCell && !sameCell(this.hoverCell, this.selectedCell)) {
         this.hoverStickerCell = { ...this.hoverCell };
@@ -318,7 +323,8 @@ export const updateSceneMethods = {
     const chosen = this.cellPosition(this.selectedCell);
     const selectedRow = this.selectedCell.row;
     const selectedLane = this.selectedCell.lane;
-    const fieldCache = new Map<number, Map<number, number>>();
+    const fieldCache = this.frameFieldCache;
+    fieldCache.clear();
     const introFieldState = this.intro ?? this.introRelease;
     const introOrigin = this.introRelease?.cell ?? this.selectedCell;
     const introRelease = this.introRelease
@@ -423,15 +429,11 @@ export const updateSceneMethods = {
       return overviewSettling * columnWave + breathing * planeTransition + pulseHeight;
     };
     const field = (row: number, lane: number): number => {
-      let values = fieldCache.get(lane);
-      if (!values) {
-        values = new Map();
-        fieldCache.set(lane, values);
-      }
-      const previous = values.get(row);
+      const key = (lane + 16384) * 65536 + (row + 16384);
+      const previous = fieldCache.get(key);
       if (previous !== undefined) return previous;
       const value = calculateField(row, lane);
-      values.set(row, value);
+      fieldCache.set(key, value);
       return value;
     };
     const selectedBase = chosen.y + field(selectedRow, selectedLane);
