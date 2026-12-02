@@ -46,11 +46,13 @@
 }
 
 .stageBody {
+  position: absolute;
+  top: max(clamp(44px, 7.5vh, 84px), env(safe-area-inset-top));
+  left: max(clamp(24px, 4.5vw, 59px), env(safe-area-inset-left));
   display: flex;
   flex-direction: column;
-  align-items: center;
-  text-align: center;
-  transform: translateY(-2vh);
+  align-items: flex-start;
+  text-align: left;
   max-width: calc(100% - 48px);
   user-select: none;
 }
@@ -63,7 +65,6 @@
   font-size: clamp(26px, 2.8vw, 34px);
   font-weight: 750;
   letter-spacing: 0.14em;
-  padding-left: 0.14em;
   line-height: 1.2;
   color: #171410;
   white-space: nowrap;
@@ -102,7 +103,6 @@
   font-size: 13px;
   font-weight: 500;
   letter-spacing: 0.2em;
-  padding-left: 0.2em;
   line-height: 1.5;
   color: #7c7263;
   white-space: nowrap;
@@ -152,11 +152,11 @@
 
 .entryControls {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   flex-direction: column;
   margin-top: 30px;
   max-width: 100%;
-  text-align: center;
+  text-align: left;
 }
 
 .entryStart:global(.entry-start) {
@@ -273,6 +273,8 @@
 
 @media (max-width: 560px) {
   .stageBody {
+    top: max(28px, env(safe-area-inset-top));
+    left: max(20px, env(safe-area-inset-left));
     max-width: calc(100% - 40px);
   }
 
@@ -284,7 +286,6 @@
     margin-top: 14px;
     font-size: 12px;
     letter-spacing: 0.16em;
-    padding-left: 0.16em;
   }
 
   .errorState strong {
@@ -299,7 +300,7 @@
 
 @media (max-height: 500px) {
   .stageBody {
-    transform: none;
+    top: max(24px, env(safe-area-inset-top));
   }
 
   .breathLine {
