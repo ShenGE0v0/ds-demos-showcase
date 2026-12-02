@@ -413,6 +413,7 @@ export const ArchiveShowcase = forwardRef<ArchiveShowcaseHandle, ArchiveShowcase
       sceneRef,
       mobileSheetRef,
       detailAccessRef,
+      detailCardOverlayRef,
       storeRef,
       selectedIndexRef,
       activeModeRef,

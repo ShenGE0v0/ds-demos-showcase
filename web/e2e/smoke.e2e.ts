@@ -143,11 +143,28 @@ test('探索页从三维档案进入文本详情并可打开原作品', async ({
   const detailToggle = screen.getByRole('button', { name: '查看详情' });
   await expect(detailToggle).toBeFocused();
   await detailToggle.press('Enter');
-  await expect(screen.getByRole('heading', { name: '描述' })).toBeVisible();
+  await expect(screen.getByRole('heading', { name: '描述' })).toHaveCount(1);
   await expect(screen.getByRole('heading', { name: '第一轮提示词' })).toBeVisible();
   await expect(screen.getByRole('heading', { name: '档案记录' })).toBeVisible();
 
   const sourceLink = screen.getByRole('link', { name: '打开原作品 ↗' });
+  await expect(sourceLink).toHaveCount(1);
+  await sourceLink.press('Control+a');
+  const selectionInReader = await browser.evaluate(() => {
+    const body = document.querySelector('[data-detail-dom-overlay] [aria-label="档案正文"]');
+    const selection = window.getSelection();
+    return Boolean(
+      selection?.toString() &&
+      body?.contains(selection.anchorNode) &&
+      body.contains(selection.focusNode),
+    );
+  });
+  expect(selectionInReader).toBe(true);
+
+  await sourceLink.press('Escape');
+  await expect(screen.getByRole('button', { name: '查看详情' })).toBeFocused();
+  await expect(sourceLink).toHaveCount(0);
+  await screen.getByRole('button', { name: '查看详情' }).press('Enter');
   const sourceHref = await sourceLink.getAttribute('href');
   expect(sourceHref).toMatch(/^https?:\/\/.+\/demos\//);
   const sourceUrl = new URL(sourceHref ?? '');

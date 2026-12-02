@@ -2,8 +2,10 @@ import {
   forwardRef,
   useEffect,
   useImperativeHandle,
+  useLayoutEffect,
   useRef,
   useState,
+  type KeyboardEvent,
   type MutableRefObject,
 } from 'react';
 import { resolveRecordPrompt, type ArchiveCardStats, type ArchiveRecord } from '../../data';
@@ -15,13 +17,18 @@ import styles from './DetailCardOverlay.module.css';
 
 export interface DetailCardOverlayHandle {
   applyProjection: (state: DetailCardProjectionState | null) => void;
+  containsActiveElement: () => boolean;
+  selectAllText: () => boolean;
 }
 
 export interface DetailCardOverlayProps {
+  contentId: string;
+  open: boolean;
   record: ArchiveRecord | undefined;
   stats: ArchiveCardStats | undefined;
   modalOpen: boolean;
   onCopyPrompt: () => Promise<boolean>;
+  onReturnFocus: () => void;
 }
 
 function resolveHostLabel(source: string | undefined): string {
@@ -36,22 +43,64 @@ function resolveHostLabel(source: string | undefined): string {
 function applyElementProjection(
   element: HTMLDivElement | null,
   state: DetailCardProjectionState | null,
+  open: boolean,
   modalOpen: boolean,
+  onReturnFocus: () => void,
 ) {
   if (!element) return;
-  if (!state || !state.visible || modalOpen) {
-    element.style.opacity = '0';
-    element.style.visibility = 'hidden';
-    element.style.pointerEvents = 'none';
-    element.style.transform = '';
-    element.inert = true;
-    return;
+  const projection = state?.visible && !modalOpen ? state : null;
+  const accessible = open && !modalOpen;
+  const wasInert = element.hasAttribute('inert');
+  if (!accessible && !wasInert) {
+    const selection = window.getSelection();
+    if (selection?.anchorNode && element.contains(selection.anchorNode))
+      selection.removeAllRanges();
+    if (!modalOpen && element.contains(document.activeElement)) onReturnFocus();
   }
-  element.style.transform = state.matrix3d;
-  element.style.opacity = state.opacity.toFixed(3);
-  element.style.visibility = 'visible';
-  element.style.pointerEvents = state.interactive ? 'auto' : 'none';
-  element.inert = !state.interactive;
+  let presentation = accessible ? 'fallback' : 'hidden';
+  if (projection) presentation = 'projected';
+  if (element.dataset.detailPresentation !== presentation) {
+    element.dataset.detailPresentation = presentation;
+  }
+  element.style.transform = projection?.matrix3d ?? '';
+  element.style.opacity = projection?.opacity.toFixed(3) ?? '';
+  element.style.pointerEvents = projection
+    ? accessible && projection.interactive
+      ? 'auto'
+      : 'none'
+    : '';
+  if (wasInert === accessible) element.toggleAttribute('inert', !accessible);
+  const ariaHidden = String(!accessible);
+  if (element.getAttribute('aria-hidden') !== ariaHidden) {
+    element.setAttribute('aria-hidden', ariaHidden);
+  }
+}
+
+function scrollDetailBody(event: KeyboardEvent, body: HTMLDivElement | null) {
+  if (!body || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  switch (event.key) {
+    case 'ArrowDown':
+      body.scrollTop += 40;
+      break;
+    case 'ArrowUp':
+      body.scrollTop -= 40;
+      break;
+    case 'PageDown':
+      body.scrollTop += body.clientHeight;
+      break;
+    case 'PageUp':
+      body.scrollTop -= body.clientHeight;
+      break;
+    case 'Home':
+      body.scrollTop = 0;
+      break;
+    case 'End':
+      body.scrollTop = body.scrollHeight;
+      break;
+    default:
+      return;
+  }
+  event.preventDefault();
 }
 
 /**
@@ -59,7 +108,10 @@ function applyElementProjection(
  * 以获得原生浏览器文字锐度，并避免 WebGL 纹理放大/重绘开销。
  */
 export const DetailCardOverlay = forwardRef<DetailCardOverlayHandle, DetailCardOverlayProps>(
-  function DetailCardOverlay({ record, stats, modalOpen, onCopyPrompt }, ref) {
+  function DetailCardOverlay(
+    { contentId, open, record, stats, modalOpen, onCopyPrompt, onReturnFocus },
+    ref,
+  ) {
     const rootRef = useRef<HTMLDivElement | null>(null);
     const bodyRef = useRef<HTMLDivElement | null>(null);
     const lastStateRef: MutableRefObject<DetailCardProjectionState | null> = useRef(null);
@@ -71,15 +123,26 @@ export const DetailCardOverlay = forwardRef<DetailCardOverlayHandle, DetailCardO
       () => ({
         applyProjection: (state) => {
           lastStateRef.current = state;
-          applyElementProjection(rootRef.current, state, modalOpen);
+          applyElementProjection(rootRef.current, state, open, modalOpen, onReturnFocus);
+        },
+        containsActiveElement: () => Boolean(rootRef.current?.contains(document.activeElement)),
+        selectAllText: () => {
+          const selection = window.getSelection();
+          const body = bodyRef.current;
+          if (!selection || !body || !open || modalOpen) return false;
+          const range = document.createRange();
+          range.selectNodeContents(body);
+          selection.removeAllRanges();
+          selection.addRange(range);
+          return true;
         },
       }),
-      [modalOpen],
+      [modalOpen, onReturnFocus, open],
     );
 
-    useEffect(() => {
-      applyElementProjection(rootRef.current, lastStateRef.current, modalOpen);
-    }, [modalOpen]);
+    useLayoutEffect(() => {
+      applyElementProjection(rootRef.current, lastStateRef.current, open, modalOpen, onReturnFocus);
+    }, [modalOpen, onReturnFocus, open]);
 
     useEffect(() => {
       setCopied(false);
@@ -102,8 +165,7 @@ export const DetailCardOverlay = forwardRef<DetailCardOverlayHandle, DetailCardO
       record?.department && record.department !== '未标注' && record.department !== category
         ? record.department
         : '';
-    const rawLead = record?.lead?.trim() || '';
-    const lead = rawLead === 'anonymous' ? '' : rawLead;
+    const lead = record?.lead ?? '';
     const sourceUrl = sanitizeHttpUrl(record?.source);
     const promptText = resolveRecordPrompt(record);
     const descText = record?.abstract?.trim() || '暂无作品简介。';
@@ -130,10 +192,18 @@ export const DetailCardOverlay = forwardRef<DetailCardOverlayHandle, DetailCardO
     return (
       <div
         ref={rootRef}
+        id={contentId}
+        role="region"
         className={styles.detailOverlay}
         data-detail-dom-overlay="true"
-        aria-label={record ? `${record.title} 档案正文` : '档案正文'}
+        data-detail-presentation="hidden"
+        aria-hidden="true"
+        aria-labelledby={`${contentId}-title`}
+        onKeyDown={(event) => scrollDetailBody(event, bodyRef.current)}
       >
+        <h2 id={`${contentId}-title`} className={styles.title}>
+          {record?.title ?? '档案正文'}
+        </h2>
         <header className={styles.header}>
           <div className={styles.metaList}>
             <span>{record?.id || 'X-000'}</span>
@@ -152,6 +222,7 @@ export const DetailCardOverlay = forwardRef<DetailCardOverlayHandle, DetailCardO
               ·
             </span>
             <span>{record?.date || '0000-00-00'}</span>
+            {record?.en ? <span className={styles.modelMeta}>模型：{record.en}</span> : null}
             {department ? (
               <>
                 <span className={styles.metaSep} aria-hidden="true">
@@ -181,7 +252,13 @@ export const DetailCardOverlay = forwardRef<DetailCardOverlayHandle, DetailCardO
           ) : null}
         </header>
 
-        <div ref={bodyRef} className={styles.bodyScroll}>
+        <div
+          ref={bodyRef}
+          className={styles.bodyScroll}
+          tabIndex={0}
+          role="group"
+          aria-label="档案正文"
+        >
           <section className={styles.section}>
             <h3 className={styles.sectionTitle}>描述</h3>
             <p className={styles.descText}>{descText}</p>

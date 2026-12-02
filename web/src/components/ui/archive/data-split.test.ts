@@ -22,6 +22,15 @@ describe('archive data split', () => {
     expect(store.records[1].stats).toBeUndefined();
   });
 
+  it('distinguishes a missing author from an author named anonymous', () => {
+    const store = createArchiveStore([
+      { id: 'without-author', title: 'Without author', lead: ' ' },
+      { id: 'with-author', title: 'With author', lead: ' anonymous ' },
+    ]);
+
+    expect(store.records.map((record) => record.lead)).toEqual(['', 'anonymous']);
+  });
+
   it('continues trimming record prompts through the public helper', () => {
     expect(
       resolveRecordPrompt({

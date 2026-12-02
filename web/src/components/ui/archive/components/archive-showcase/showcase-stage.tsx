@@ -1,4 +1,4 @@
-import type { CSSProperties, MutableRefObject } from 'react';
+import { useCallback, useId, type CSSProperties, type MutableRefObject } from 'react';
 import type { ArchiveStore } from '../../data';
 import type { ModelProvider } from '../../model-provider';
 import type { ModelVoteEntry } from '../../model-votes-data';
@@ -170,6 +170,12 @@ export function ShowcaseStage({
   onCloseSearch,
   onCompleteStartup,
 }: ShowcaseStageProps) {
+  const detailContentId = useId();
+  const returnFocusFromDetail = useCallback(() => {
+    if (detailAccessVisible) detailAccessRef.current?.focusToggle();
+    else onReturnFocusToScene();
+  }, [detailAccessRef, detailAccessVisible, onReturnFocusToScene]);
+
   return (
     <div id="viewport" ref={viewportRef} className={viewportClassName} style={style}>
       <div
@@ -225,10 +231,8 @@ export function ShowcaseStage({
           ref={detailAccessRef}
           visible={detailAccessVisible}
           open={detailCardOpen}
-          record={currentSelectedRecord}
-          promptText={promptText}
+          contentId={detailContentId}
           onToggle={onToggleDetail}
-          onCopyPrompt={onCopyDetailPrompt}
           onFocusIn={onDetailFocusIn}
         />
         <MobileDetailSheet
@@ -268,10 +272,13 @@ export function ShowcaseStage({
       </div>
       <DetailCardOverlay
         ref={detailCardOverlayRef}
+        contentId={detailContentId}
+        open={detailAccessVisible && detailCardOpen}
         record={currentSelectedRecord}
         stats={currentSelectedRecord?.stats}
         modalOpen={modalOpen}
         onCopyPrompt={onCopyDetailPrompt}
+        onReturnFocus={returnFocusFromDetail}
       />
       <ArchiveStartupOverlay
         phase={startupPhase}

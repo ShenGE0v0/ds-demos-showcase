@@ -22,9 +22,37 @@
     sans-serif;
   font-synthesis: none;
   backface-visibility: hidden;
-  opacity: 0;
+}
+
+.detailOverlay[data-detail-presentation='hidden'] {
   visibility: hidden;
   pointer-events: none;
+}
+
+.detailOverlay[data-detail-presentation='fallback'] {
+  inset: 5% auto auto 6%;
+  width: min(88%, 38rem);
+  height: min(85%, 34rem);
+  padding-top: 12px;
+  background: #f3eee5;
+}
+
+.detailOverlay[data-detail-presentation='fallback']:not(:focus-within),
+.detailOverlay[data-detail-presentation='projected'] :is(.title, .modelMeta) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.title {
+  margin: 0;
+  padding: 0 16px;
+  font-size: 18px;
+  line-height: 1.4;
 }
 
 .detailOverlay ::selection {
@@ -96,12 +124,18 @@
   flex: 1 1 0;
   min-height: 0;
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 11px 16px 12px;
   display: flex;
   flex-direction: column;
   gap: 11px;
   scrollbar-width: thin;
   scrollbar-color: rgba(43, 40, 35, 0.45) rgba(92, 78, 62, 0.12);
+}
+
+.bodyScroll:focus-visible {
+  outline: 2px solid #9a7b55;
+  outline-offset: -2px;
 }
 
 .bodyScroll::-webkit-scrollbar {

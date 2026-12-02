@@ -257,6 +257,7 @@ export const inputSceneMethods = {
       },
       clearCachedCanvasRect: () => {
         this.cachedCanvasRect = null;
+        this.cachedViewportRect = null;
       },
       canBrowse: () => this.canBrowse(),
       canvasRect: () => this.canvasRect(),

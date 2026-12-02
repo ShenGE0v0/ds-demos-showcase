@@ -71,7 +71,7 @@ export function normalizeRecord(
     department: cleanText(input.department, '未标注'),
     category,
     date: cleanText(input.date, '0000-00-00'),
-    lead: cleanText(input.lead, 'anonymous'),
+    lead: cleanText(input.lead),
     clearance: cleanText(input.clearance, 'WEB'),
     abstract: cleanText(input.abstract, '暂无作品简介。'),
     ...(prompt ? { prompt } : {}),

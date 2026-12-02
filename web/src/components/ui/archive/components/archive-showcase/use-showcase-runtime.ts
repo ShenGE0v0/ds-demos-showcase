@@ -211,7 +211,6 @@ export function useShowcaseRuntime(options: ShowcaseRuntimeOptions) {
     if (!hasRecords) return;
     const container = sceneContainerRef.current;
     if (!container) return;
-    const detailCardOverlay = detailCardOverlayRef.current;
 
     let cancelled = false;
     let rafId = 0;
@@ -468,7 +467,7 @@ export function useShowcaseRuntime(options: ShowcaseRuntimeOptions) {
     return () => {
       cancelled = true;
       if (rafId) cancelAnimationFrame(rafId);
-      detailCardOverlay?.applyProjection(null);
+      scene.onDetailCardProjection?.(null);
       cleanupGamepad();
       container.removeEventListener('pointermove', wakeScene);
       for (const type of wakeEvents) {
