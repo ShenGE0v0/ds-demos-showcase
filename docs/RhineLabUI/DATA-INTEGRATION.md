@@ -123,6 +123,7 @@ import type {
 | 类别           | 字段                                                   |
 | -------------- | ------------------------------------------------------ |
 | 必要数据       | `records`                                              |
+| 加载态         | `loading`（列表请求未就绪时由 wrapper 直接展示暖纸终端加载屏，不挂载场景） |
 | 布局与分类     | `columns`、`categories`                                |
 | 封面与资产解析 | `coverResolver`、`resolveAssetUrl`                     |
 | 模型票数       | `modelVotes`；`/explore` 固定传 `null`                 |

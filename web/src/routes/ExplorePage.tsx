@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { ArchiveShowcase, Button, EmptyState, Pagination, Skeleton } from '@/components/ui';
+import { ArchiveShowcase, Button, EmptyState, Pagination } from '@/components/ui';
 import { useExploreData } from '@/features/explore/use-explore-data';
 
 function readPage(raw: string | null): number {
@@ -37,17 +37,6 @@ export function ExplorePage() {
   const pageCount = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
   const sceneKey = `${page}:${sceneAttempt}`;
   const heading = <h1 className="sr-only">探索</h1>;
-
-  if (listQuery.isPending) {
-    return (
-      <div className="relative flex min-h-[calc(100dvh-3.5rem)] w-full flex-col items-center justify-center bg-[#f3eee5] px-6 text-[#171410]">
-        {heading}
-        <div className="w-full max-w-xl" role="status" aria-label="正在加载探索作品">
-          <Skeleton lines={6} lineHeight="h-14" />
-        </div>
-      </div>
-    );
-  }
 
   if (listQuery.isError) {
     return (
@@ -117,6 +106,7 @@ export function ExplorePage() {
         ) : (
           <ArchiveShowcase
             key={sceneKey}
+            loading={listQuery.isPending}
             records={dataset.records}
             columns={dataset.columns}
             categories={dataset.categories}

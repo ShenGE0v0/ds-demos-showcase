@@ -3,6 +3,7 @@ import type { ArchiveStore } from '../../data';
 import type { ModelProvider } from '../../model-provider';
 import type { ModelVoteEntry } from '../../model-votes-data';
 import { ArchiveCoverPreview, type ArchiveCoverPreviewHandle } from './ArchiveCoverPreview';
+import type { ArchiveLoadingStage } from './ArchiveLoadingContent';
 import { ArchiveStartupOverlay, type StartupPhase } from './ArchiveStartupOverlay';
 import { ArchiveTitleOverlay, type ArchiveTitleOverlayHandle } from './ArchiveTitleOverlay';
 import { ArchiveToast, type ArchiveToastHandle } from './ArchiveToast';
@@ -59,10 +60,12 @@ interface ShowcaseStageProps {
   searchQuery: string;
   searchFilter: string;
   startupPhase: StartupPhase;
+  startupStage: ArchiveLoadingStage;
   startupOverlayVisible: boolean;
   startupFading: boolean;
   startupError: unknown;
   hideStartupControls: boolean;
+  showStartupControls: boolean;
   effectiveReduced: boolean;
   startupPortalTarget?: HTMLElement | null;
   reducedSurfaceTransitions: boolean;
@@ -132,10 +135,12 @@ export function ShowcaseStage({
   searchQuery,
   searchFilter,
   startupPhase,
+  startupStage,
   startupOverlayVisible,
   startupFading,
   startupError,
   hideStartupControls,
+  showStartupControls,
   effectiveReduced,
   startupPortalTarget,
   reducedSurfaceTransitions,
@@ -260,9 +265,11 @@ export function ShowcaseStage({
       </div>
       <ArchiveStartupOverlay
         phase={startupPhase}
+        stage={startupStage}
         visible={startupOverlayVisible}
         fading={startupFading}
         hideControls={hideStartupControls}
+        showControls={showStartupControls}
         reducedMotion={effectiveReduced}
         error={startupError}
         onEnter={onCompleteStartup}

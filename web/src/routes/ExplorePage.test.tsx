@@ -22,6 +22,7 @@ const archive = vi.hoisted(() => ({
         comments?: number;
       };
     }>;
+    loading?: boolean;
     selectedId?: string;
     onSelectRecord: (record: { id: string; title: string }, index: number) => void;
   },
@@ -37,6 +38,13 @@ vi.mock('@/components/ui/archive-showcase', async () => {
   return {
     ArchiveShowcase: (props: NonNullable<typeof archive.lastProps>) => {
       archive.lastProps = props;
+      if (props.loading) {
+        return React.createElement(
+          'div',
+          { role: 'status', 'aria-label': '正在加载档案场景' },
+          'CONNECTING TO DEEPDEMOS',
+        );
+      }
       return React.createElement(
         'div',
         { 'data-testid': 'archive-showcase' },
@@ -209,6 +217,17 @@ describe('ExplorePage', () => {
 
     expect(await screen.findByTestId('archive-showcase')).toBeInTheDocument();
     expect(api.listDemos).toHaveBeenCalledTimes(2);
+  });
+
+  test('列表请求进行中时透传 loading={true} 到档案加载屏，不使用骨架屏且不预拉详情', () => {
+    api.listDemos.mockImplementation(() => new Promise(() => {}));
+
+    renderPage();
+
+    expect(screen.getByRole('status', { name: '正在加载档案场景' })).toBeInTheDocument();
+    expect(screen.queryByRole('status', { name: '正在加载探索作品' })).not.toBeInTheDocument();
+    expect(archive.lastProps?.loading).toBe(true);
+    expect(api.getDemo).not.toHaveBeenCalled();
   });
 
   test('详情是墓碑或空内容时不 hydrate，内嵌错误提示可重试', async () => {

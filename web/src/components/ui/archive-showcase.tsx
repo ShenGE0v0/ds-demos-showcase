@@ -1,8 +1,12 @@
 import { Component, lazy, Suspense, useCallback, useState, type ReactNode } from 'react';
 import type { ArchiveShowcaseProps as UpstreamArchiveShowcaseProps } from './archive';
+import {
+  ArchiveLoadingContent,
+  type ArchiveLoadingStage,
+} from './archive/components/archive-showcase/ArchiveLoadingContent';
+import startupStyles from './archive/components/archive-showcase/ArchiveStartupOverlay.module.css';
 import { Button } from './button';
 import { EmptyState } from './empty-state';
-import { Skeleton } from './skeleton';
 
 export type { ArchiveDatasetInput, ArchiveRecord, ArchiveRecordInput } from './archive';
 
@@ -14,6 +18,7 @@ function createArchiveShowcaseLazy() {
 }
 
 export type ArchiveShowcaseProps = Omit<UpstreamArchiveShowcaseProps, 'onError'> & {
+  loading?: boolean;
   containerClassName?: string;
   emptyTitle?: string;
   emptyDescription?: string;
@@ -42,15 +47,20 @@ class ArchiveErrorBoundary extends Component<ArchiveErrorBoundaryProps, { failed
   }
 }
 
-function ArchiveLoadingFallback() {
+function ArchiveLoadingFallback({
+  stage,
+  reducedMotion = false,
+}: {
+  stage: ArchiveLoadingStage;
+  reducedMotion?: boolean;
+}) {
+  const classes = [startupStyles.loading, reducedMotion ? startupStyles.reduceMotion : '']
+    .filter(Boolean)
+    .join(' ');
+
   return (
-    <div
-      className="flex min-h-[480px] flex-col justify-center bg-[#f3eee5] p-6 text-[#171410]"
-      role="status"
-      aria-label="正在加载档案场景"
-    >
-      <p className="m-0 mb-3 text-sm text-[#5c5246]">正在加载档案场景…</p>
-      <Skeleton lines={6} lineHeight="h-14" />
+    <div className={classes} role="status" aria-label="正在加载档案场景" data-entry="loading">
+      <ArchiveLoadingContent stage={stage} />
     </div>
   );
 }
@@ -77,6 +87,7 @@ function ArchiveRuntimeFallback({ onRetry }: { onRetry: () => void }) {
 
 export function ArchiveShowcase({
   records,
+  loading = false,
   containerClassName = '',
   emptyTitle = '暂无作品',
   emptyDescription = '公开作品加载后会出现在这里。',
@@ -101,6 +112,16 @@ export function ArchiveShowcase({
     [onError],
   );
 
+  const wrapperClassName = `relative overflow-hidden ${containerClassName || 'min-h-[480px]'}`;
+
+  if (loading) {
+    return (
+      <div className={wrapperClassName}>
+        <ArchiveLoadingFallback stage="list" reducedMotion={Boolean(props.reducedMotion)} />
+      </div>
+    );
+  }
+
   if (records.length === 0) {
     return <EmptyState title={emptyTitle} description={emptyDescription} />;
   }
@@ -110,13 +131,17 @@ export function ArchiveShowcase({
   }
 
   return (
-    <div className={`relative overflow-hidden ${containerClassName}`}>
+    <div className={wrapperClassName}>
       <ArchiveErrorBoundary
         key={attempt}
         fallback={<ArchiveRuntimeFallback onRetry={retry} />}
         onError={handleSceneError}
       >
-        <Suspense fallback={<ArchiveLoadingFallback />}>
+        <Suspense
+          fallback={
+            <ArchiveLoadingFallback stage="bundle" reducedMotion={Boolean(props.reducedMotion)} />
+          }
+        >
           <LazyArchiveShowcase {...props} records={records} onError={handleSceneError} />
         </Suspense>
       </ArchiveErrorBoundary>

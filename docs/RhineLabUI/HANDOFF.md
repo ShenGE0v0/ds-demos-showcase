@@ -62,7 +62,7 @@
     │    ├─ getDemo(selectedSlug)
     │    └─ buildExploreArchiveDataset(summaries, accessibleDetails)
     └─ ArchiveShowcase wrapper
-         ├─ empty / Suspense / ErrorBoundary / retry
+         ├─ loading / empty / Suspense / ErrorBoundary / retry
          └─ dynamic import('./archive')
               ├─ React overlays, input and accessibility
               ├─ ArchiveScene
@@ -73,7 +73,7 @@
 ```
 
 `three` 只会在 `ArchiveShowcase` 实际挂载并动态导入 `./archive` 时进入加载
-链。wrapper 在空记录时只渲染主站 `EmptyState`，不创建 WebGL 场景。
+链。wrapper 在 `loading` 阶段（`01 / 03 · 正在获取公开作品目录`）和 Suspense 阶段（`02 / 03 · 正在载入三维渲染引擎`）均只渲染纯无底暖纸加载屏，在空记录时只渲染主站 `EmptyState`，均不创建 WebGL 场景；进入 `./archive` 后 `ArchiveStartupOverlay` 继续遮罩 `scene.load()`（`03 / 03 · 正在装载三维卡匣模型`）与 `warmUpOverview()`（`03 / 03 · 正在预热场景光影`），完成后在 `skipStartupGate` 模式下自动触发 820 ms 微蚀退场并播放 3.20 秒入场波浪。
 
 ## `/explore` 数据行为
 

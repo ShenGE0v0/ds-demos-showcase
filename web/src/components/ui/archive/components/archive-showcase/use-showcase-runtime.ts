@@ -9,8 +9,10 @@ import type { ArchiveNavigation } from '../../archive-loop';
 import type { ArchiveStore } from '../../data';
 import { enableGamepad } from '../../gamepad';
 import type { MotionKey, MotionPreferences } from '../../motion-preferences';
+import { MIST_HIDE_DURATION_MS } from '../../mist-etch-dissolve';
 import type { RenderQuality } from '../../render-quality';
 import { ArchiveScene } from '../../scene';
+import type { ArchiveLoadingStage } from './ArchiveLoadingContent';
 import type { ArchiveStartupOverlayProps } from './ArchiveStartupOverlay';
 import type { MobileDetailSheetHandle } from './MobileDetailSheet';
 import type { ModelVotesOverlayHandle } from './ModelVotesOverlay';
@@ -29,6 +31,7 @@ interface RuntimeSetters {
   setStartupFading: Dispatch<SetStateAction<boolean>>;
   setStartupOverlayVisible: Dispatch<SetStateAction<boolean>>;
   setStartupPhase: Dispatch<SetStateAction<StartupPhase>>;
+  setStartupStage: Dispatch<SetStateAction<ArchiveLoadingStage>>;
 }
 
 interface ShowcaseRuntimeOptions {
@@ -124,14 +127,16 @@ export function useShowcaseRuntime(options: ShowcaseRuntimeOptions) {
     setStartupFading,
     setStartupOverlayVisible,
     setStartupPhase,
+    setStartupStage,
   } = setters;
 
   const completeStartup = useCallback(() => {
     if (startedRef.current || !readyRef.current) return;
     startedRef.current = true;
     setStarted(true);
+    setStartupStage('ready');
     setStartupPhase('started');
-    const fade = motionActive('surfaceTransitions') ? 600 : 0;
+    const fade = motionActive('surfaceTransitions') ? MIST_HIDE_DURATION_MS : 0;
     setStartupFading(true);
     const initialMode = activeModeRef.current;
     if (stageRef.current) stageRef.current.dataset.mode = initialMode;
@@ -178,6 +183,7 @@ export function useShowcaseRuntime(options: ShowcaseRuntimeOptions) {
     setStartupFading,
     setStartupOverlayVisible,
     setStartupPhase,
+    setStartupStage,
     stageRef,
     startedRef,
     startupPortalTarget,
@@ -202,7 +208,8 @@ export function useShowcaseRuntime(options: ShowcaseRuntimeOptions) {
     setStarted(false);
     startedRef.current = false;
     setStartupPhase('loading');
-    setStartupOverlayVisible(!skipStartupGateRef.current);
+    setStartupStage('model');
+    setStartupOverlayVisible(true);
     setStartupFading(false);
     setStartupError(undefined);
 
@@ -387,6 +394,7 @@ export function useShowcaseRuntime(options: ShowcaseRuntimeOptions) {
         scene.setQuality(effectiveQualityRef.current);
         scene.select(selectedIndexRef.current);
         if (activeModeRef.current !== 'detail') {
+          setStartupStage('warmup');
           await scene.warmUpOverview();
         }
         if (cancelled) return;
@@ -399,6 +407,7 @@ export function useShowcaseRuntime(options: ShowcaseRuntimeOptions) {
         if (skipStartupGateRef.current) {
           completeStartup();
         } else {
+          setStartupStage('ready');
           setStartupPhase('waiting');
         }
         onReadyRef.current?.();
@@ -460,6 +469,7 @@ export function useShowcaseRuntime(options: ShowcaseRuntimeOptions) {
     setStartupFading,
     setStartupOverlayVisible,
     setStartupPhase,
+    setStartupStage,
     skipStartupGateRef,
     startedRef,
     stepColumn,

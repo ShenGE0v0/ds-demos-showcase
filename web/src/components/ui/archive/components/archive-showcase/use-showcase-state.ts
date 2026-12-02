@@ -8,6 +8,7 @@ import {
 import type { ModelVotePayload } from '../../model-votes-data';
 import type { ArchiveScene } from '../../scene';
 import type { ArchiveCoverPreviewHandle } from './ArchiveCoverPreview';
+import type { ArchiveLoadingStage } from './ArchiveLoadingContent';
 import type { StartupPhase } from './ArchiveStartupOverlay';
 import type { ArchiveTitleOverlayHandle } from './ArchiveTitleOverlay';
 import type { ArchiveToastHandle } from './ArchiveToast';
@@ -81,9 +82,8 @@ export function useShowcaseState({
   const [startupPhase, setStartupPhase] = useState<StartupPhase>(() =>
     rawRecords.length === 0 ? 'empty' : 'loading',
   );
-  const [startupOverlayVisible, setStartupOverlayVisible] = useState(
-    () => rawRecords.length === 0 || !skipStartupGate,
-  );
+  const [startupStage, setStartupStage] = useState<ArchiveLoadingStage>('model');
+  const [startupOverlayVisible, setStartupOverlayVisible] = useState(true);
   const [startupFading, setStartupFading] = useState(false);
   const [startupError, setStartupError] = useState<unknown>(undefined);
   const [started, setStarted] = useState(false);
@@ -218,6 +218,7 @@ export function useShowcaseState({
     setStartupFading,
     setStartupOverlayVisible,
     setStartupPhase,
+    setStartupStage,
     setStoreRevision,
     setUncontrolledMode,
     skipStartupGateRef,
@@ -229,6 +230,7 @@ export function useShowcaseState({
     startupOverlayVisible,
     startupPhase,
     startupPhaseRef,
+    startupStage,
     storeRef,
     storeRevision,
     suppressDetailCallbackRef,

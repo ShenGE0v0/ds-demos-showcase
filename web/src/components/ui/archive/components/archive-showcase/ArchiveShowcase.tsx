@@ -120,6 +120,7 @@ export const ArchiveShowcase = forwardRef<ArchiveShowcaseHandle, ArchiveShowcase
       setStartupFading,
       setStartupOverlayVisible,
       setStartupPhase,
+      setStartupStage,
       setStoreRevision,
       setUncontrolledMode,
       skipStartupGateRef,
@@ -131,6 +132,7 @@ export const ArchiveShowcase = forwardRef<ArchiveShowcaseHandle, ArchiveShowcase
       startupOverlayVisible,
       startupPhase,
       startupPhaseRef,
+      startupStage,
       storeRef,
       storeRevision,
       suppressDetailCallbackRef,
@@ -374,6 +376,7 @@ export const ArchiveShowcase = forwardRef<ArchiveShowcaseHandle, ArchiveShowcase
         setStartupFading,
         setStartupOverlayVisible,
         setStartupPhase,
+        setStartupStage,
       },
       motionActive,
       notify: navigation.notify,
@@ -551,10 +554,12 @@ export const ArchiveShowcase = forwardRef<ArchiveShowcaseHandle, ArchiveShowcase
         searchQuery={searchQuery}
         searchFilter={searchFilter}
         startupPhase={startupPhase}
+        startupStage={startupStage}
         startupOverlayVisible={startupOverlayVisible}
         startupFading={startupFading}
         startupError={startupError}
         hideStartupControls={!skipStartupGate && activeMode !== 'archive'}
+        showStartupControls={!skipStartupGate}
         effectiveReduced={effectiveReduced}
         startupPortalTarget={startupPortalTarget}
         reducedSurfaceTransitions={presentation.reducedSurfaceTransitions}
