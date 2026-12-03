@@ -62,6 +62,15 @@ function applyElementProjection(
   if (element.dataset.detailPresentation !== presentation) {
     element.dataset.detailPresentation = presentation;
   }
+  // 矩阵是按放大后的局部尺寸解出来的，图层的字号与自身尺寸必须同步放大同一倍数，
+  // 否则文字会溢出内框；两者一致时，屏幕上落点不变、文字按原生分辨率重排。
+  const requested = projection?.renderScale;
+  const renderScale =
+    typeof requested === 'number' && Number.isFinite(requested) && requested > 0 ? requested : 1;
+  const scaleValue = String(renderScale);
+  if (element.style.getPropertyValue('--detail-overlay-scale') !== scaleValue) {
+    element.style.setProperty('--detail-overlay-scale', scaleValue);
+  }
   element.style.transform = projection?.matrix3d ?? '';
   element.style.opacity = projection?.opacity.toFixed(3) ?? '';
   element.style.pointerEvents = projection

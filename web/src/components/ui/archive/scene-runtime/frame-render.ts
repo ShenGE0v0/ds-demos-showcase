@@ -12,6 +12,7 @@ import {
 } from '../detail-card-surface';
 import {
   DETAIL_DOM_HEIGHT,
+  DETAIL_DOM_RENDER_SCALE,
   DETAIL_DOM_WIDTH,
   computeQuadHomographyMatrix3d,
   type ProjectedCorner2D,
@@ -397,9 +398,12 @@ export const frameRenderSceneMethods = {
         projectCorner(innerHalfW, innerHalfH, _projTR);
         projectCorner(-innerHalfW, -innerHalfH, _projBL);
         projectCorner(innerHalfW, -innerHalfH, _projBR);
+        // 超采样：单应矩阵按放大后的局部尺寸求解，图层自己同步放大字号与内边距。
+        // 浏览器于是按 2 倍光栅化再透视缩放，斜视角下的近端不再被位图插值糊掉。
+        const renderScale = DETAIL_DOM_RENDER_SCALE;
         const matrix3d = computeQuadHomographyMatrix3d(
-          DETAIL_DOM_WIDTH,
-          DETAIL_DOM_HEIGHT,
+          DETAIL_DOM_WIDTH * renderScale,
+          DETAIL_DOM_HEIGHT * renderScale,
           _projTL,
           _projTR,
           _projBL,
@@ -416,7 +420,13 @@ export const frameRenderSceneMethods = {
           const key = `${matrix3d}|${opacity.toFixed(3)}|${interactive ? 1 : 0}`;
           if (key !== this.lastDetailProjectionKey) {
             this.lastDetailProjectionKey = key;
-            projectionCallback({ visible: opacity > 0.01, matrix3d, opacity, interactive });
+            projectionCallback({
+              visible: opacity > 0.01,
+              matrix3d,
+              opacity,
+              interactive,
+              renderScale,
+            });
           }
         }
       }

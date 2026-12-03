@@ -1,6 +1,16 @@
 export const DETAIL_DOM_WIDTH = 560;
 export const DETAIL_DOM_HEIGHT = 291;
 
+/**
+ * 图层的固定超采样倍率。
+ *
+ * 贴合到 3D 卡片内框后，图层在屏幕上通常比 560×291 更大（实测约 850 px 宽，即 1.5 倍）。
+ * 浏览器对 3D 变换的合成层只按布局尺寸光栅化，透视放大时位图被拉伸，斜视角下近端先糊。
+ * 把布局与矩阵同时放大 2 倍，等于给光栅化留出 2 倍余量；屏幕落点不变（矩阵同步补偿），
+ * 文字则按放大后的字号重排，不再经过位图插值。2 倍图层约 2.6 MB，代价可接受。
+ */
+export const DETAIL_DOM_RENDER_SCALE = 2;
+
 export interface ProjectedCorner2D {
   x: number;
   y: number;
@@ -11,6 +21,11 @@ export interface DetailCardProjectionState {
   matrix3d: string;
   opacity: number;
   interactive: boolean;
+  /**
+   * 图层的局部布局放大倍率。矩阵按 `DETAIL_DOM_WIDTH * renderScale × DETAIL_DOM_HEIGHT * renderScale`
+   * 求解，图层必须把字号、内边距与自身尺寸同步放大同一倍数，两边才对得上。
+   */
+  renderScale: number;
 }
 
 const fmt = (n: number) => (Math.abs(n) < 1e-12 ? '0' : n.toFixed(10).replace(/\.?0+$/, ''));
