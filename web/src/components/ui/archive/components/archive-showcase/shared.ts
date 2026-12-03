@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useRef } from 'react';
 import {
+  buildCoverWellEtchMaskBuckets,
   buildEtchMaskBuckets,
   MIST_ETCH_STRATA,
   type EtchMaskHandle,
@@ -41,11 +42,10 @@ export async function copyTextToClipboard(text: string): Promise<boolean> {
   return copied;
 }
 
-export function useEtchMaskHandle(id: string, cols: number, rows: number, seed: number) {
+function useEtchMaskBucketsHandle(id: string, buckets: string[]) {
   const maskRef = useRef<SVGMaskElement | null>(null);
   const pathRefs = useRef<(SVGPathElement | null)[]>([]);
   const opacitiesRef = useRef<Float32Array>(new Float32Array(MIST_ETCH_STRATA).fill(1));
-  const buckets = useMemo(() => buildEtchMaskBuckets(cols, rows, seed), [cols, rows, seed]);
 
   const getHandle = useCallback((): EtchMaskHandle | undefined => {
     const mask = maskRef.current;
@@ -65,4 +65,17 @@ export function useEtchMaskHandle(id: string, cols: number, rows: number, seed: 
   }, [id]);
 
   return useMemo(() => ({ id, buckets, maskRef, pathRefs, getHandle }), [id, buckets, getHandle]);
+}
+
+export function useEtchMaskHandle(id: string, cols: number, rows: number, seed: number) {
+  const buckets = useMemo(() => buildEtchMaskBuckets(cols, rows, seed), [cols, rows, seed]);
+  return useEtchMaskBucketsHandle(id, buckets);
+}
+
+/**
+ * 构建与封面片着色器一致的 28×16 八层微蚀遮罩句柄，供详情阅读层与 `EtchMaskDefs` 共用。
+ */
+export function useCoverWellEtchMaskHandle(id: string) {
+  const buckets = useMemo(() => buildCoverWellEtchMaskBuckets(), []);
+  return useEtchMaskBucketsHandle(id, buckets);
 }

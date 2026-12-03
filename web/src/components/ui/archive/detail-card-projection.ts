@@ -20,6 +20,12 @@ export interface DetailCardProjectionState {
   visible: boolean;
   matrix3d: string;
   opacity: number;
+  /**
+   * 封面片与详情内框的微蚀融换进度（0..1）。
+   * 处于 (0, 1) 时阅读层同步应用 28×16 八层对角微蚀遮罩与光学柔焦/微光；
+   * 落定到 1 后立即清除遮罩与滤镜，保留原生文字锐度。
+   */
+  dissolveProgress?: number;
   interactive: boolean;
   /**
    * 图层的局部布局放大倍率。矩阵按 `DETAIL_DOM_WIDTH * renderScale × DETAIL_DOM_HEIGHT * renderScale`

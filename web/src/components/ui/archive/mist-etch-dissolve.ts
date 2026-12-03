@@ -3,6 +3,9 @@ export const MIST_ETCH_STRATA = 8;
 export const MIST_HIDE_DURATION_MS = 820;
 export const MIST_RETURN_DURATION_MS = 720;
 export const MIST_SWITCH_DURATION_MS = 520;
+export const COVER_WELL_ETCH_COLS = 28;
+export const COVER_WELL_ETCH_ROWS = 16;
+export const COVER_WELL_ETCH_SEED = 317;
 
 export interface EtchMaskHandle {
   id: string;
@@ -68,6 +71,41 @@ export function buildEtchMaskBuckets(cols: number, rows: number, seed: number): 
       const nx = cols > 1 ? c / (cols - 1) : 0.5;
       const px = (minX + c * cellW).toFixed(4);
       const score = nx * 0.45 + ny * 0.15 + cellHash(c, r, seed) * 0.4;
+      const idx = Math.min(MIST_ETCH_STRATA - 1, Math.floor(score * MIST_ETCH_STRATA));
+      buckets[idx].push(`M${px} ${py}h${cw}v${ch}h-${cw}Z`);
+    }
+  }
+  return buckets.map((b) => b.join(''));
+}
+
+function coverWellCellHash(col: number, row: number): number {
+  const d = Math.fround((col + 1) * 127.1 + (row + 1) * 311.7 + COVER_WELL_ETCH_SEED * 74.7);
+  const raw = Math.sin(d) * 43758.5453123;
+  return raw - Math.floor(raw);
+}
+
+/**
+ * 构建与 `scene-detail-meshes.ts` 中 `buildDetailCoverMesh` 着色器同格网（28×16）
+ * 的八层对角微蚀 SVG 遮罩路径桶，使原生 DOM 阅读层与三维封面片同相融换。
+ */
+export function buildCoverWellEtchMaskBuckets(): string[] {
+  const minX = -0.08;
+  const minY = -0.1;
+  const totalW = 1.16;
+  const totalH = 1.2;
+  const cellW = totalW / COVER_WELL_ETCH_COLS;
+  const cellH = totalH / COVER_WELL_ETCH_ROWS;
+  const cw = (cellW + 0.002).toFixed(4);
+  const ch = (cellH + 0.002).toFixed(4);
+  const buckets: string[][] = Array.from({ length: MIST_ETCH_STRATA }, () => []);
+
+  for (let r = 0; r < COVER_WELL_ETCH_ROWS; r++) {
+    const ny = r / (COVER_WELL_ETCH_ROWS - 1);
+    const py = (minY + r * cellH).toFixed(4);
+    for (let c = 0; c < COVER_WELL_ETCH_COLS; c++) {
+      const nx = c / (COVER_WELL_ETCH_COLS - 1);
+      const px = (minX + c * cellW).toFixed(4);
+      const score = nx * 0.42 + ny * 0.24 + coverWellCellHash(c, r) * 0.34;
       const idx = Math.min(MIST_ETCH_STRATA - 1, Math.floor(score * MIST_ETCH_STRATA));
       buckets[idx].push(`M${px} ${py}h${cw}v${ch}h-${cw}Z`);
     }

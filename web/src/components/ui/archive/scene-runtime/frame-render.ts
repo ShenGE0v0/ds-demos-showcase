@@ -17,6 +17,7 @@ import {
   computeQuadHomographyMatrix3d,
   type ProjectedCorner2D,
 } from '../detail-card-projection';
+import { clamp01 } from '../mist-etch-dissolve';
 import { sameCell, fileAtCell, COLUMN_SPACING, ROW_SPACING } from '../archive-loop';
 import {
   HOVER_PREVIEW_LIFT,
@@ -369,7 +370,7 @@ export const frameRenderSceneMethods = {
         this.targetDetail > 0 &&
         !this.usePortraitDetailSheet() &&
         Boolean(this.detailCoverGroup?.visible) &&
-        progress > 0.02;
+        progress > 0.001;
       if (!showDom || !this.detailCoverGroup) {
         if (this.lastDetailProjectionKey !== '') {
           this.lastDetailProjectionKey = '';
@@ -415,15 +416,16 @@ export const frameRenderSceneMethods = {
             projectionCallback(null);
           }
         } else {
-          const opacity = THREE.MathUtils.smoothstep(progress, 0.08, 0.92);
+          const opacity = clamp01(progress * 1.35);
           const interactive = this.detailDrawerOpen && progress >= 0.85 && !this.dragging;
-          const key = `${matrix3d}|${opacity.toFixed(3)}|${interactive ? 1 : 0}`;
+          const key = `${matrix3d}|${progress.toFixed(4)}|${opacity.toFixed(3)}|${interactive ? 1 : 0}|${renderScale}`;
           if (key !== this.lastDetailProjectionKey) {
             this.lastDetailProjectionKey = key;
             projectionCallback({
-              visible: opacity > 0.01,
+              visible: progress > 0.001,
               matrix3d,
               opacity,
+              dissolveProgress: progress,
               interactive,
               renderScale,
             });

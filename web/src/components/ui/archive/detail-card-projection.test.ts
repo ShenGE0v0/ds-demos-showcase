@@ -5,6 +5,12 @@ import {
   computeQuadHomographyMatrix3d,
   type ProjectedCorner2D,
 } from './detail-card-projection';
+import {
+  COVER_WELL_ETCH_COLS,
+  COVER_WELL_ETCH_ROWS,
+  MIST_ETCH_STRATA,
+  buildCoverWellEtchMaskBuckets,
+} from './mist-etch-dissolve';
 
 function applyMatrix3d(matrix3d: string, x: number, y: number): ProjectedCorner2D {
   const nums = matrix3d
@@ -115,5 +121,22 @@ describe('computeQuadHomographyMatrix3d', () => {
         { x: 200, y: 100 },
       ),
     ).toBeNull();
+  });
+});
+
+describe('buildCoverWellEtchMaskBuckets', () => {
+  it('produces 8 deterministic non-empty strata covering all 28x16 cells', () => {
+    const first = buildCoverWellEtchMaskBuckets();
+    const second = buildCoverWellEtchMaskBuckets();
+
+    expect(first).toHaveLength(MIST_ETCH_STRATA);
+    expect(first).toEqual(second);
+
+    let totalCells = 0;
+    for (const bucket of first) {
+      expect(bucket.length).toBeGreaterThan(0);
+      totalCells += (bucket.match(/M/g) ?? []).length;
+    }
+    expect(totalCells).toBe(COVER_WELL_ETCH_COLS * COVER_WELL_ETCH_ROWS);
   });
 });

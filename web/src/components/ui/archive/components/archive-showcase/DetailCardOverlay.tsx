@@ -1,6 +1,7 @@
 import {
   forwardRef,
   useEffect,
+  useId,
   useImperativeHandle,
   useLayoutEffect,
   useRef,
@@ -12,8 +13,16 @@ import { resolveRecordPrompt, type ArchiveCardStats, type ArchiveRecord } from '
 import { formatArchiveCardStats } from '../../data-stats';
 import type { DetailCardProjectionState } from '../../detail-card-projection';
 import { resolveStickerCategory } from '../../detail-card-surface-text';
+import {
+  applyEtchMask,
+  bindEtchMask,
+  clamp01,
+  type EtchMaskHandle,
+} from '../../mist-etch-dissolve';
 import { sanitizeHttpUrl } from '../../url';
 import styles from './DetailCardOverlay.module.css';
+import { EtchMaskDefs } from './EtchMaskDefs';
+import { useCoverWellEtchMaskHandle } from './shared';
 
 export interface DetailCardOverlayHandle {
   applyProjection: (state: DetailCardProjectionState | null) => void;
@@ -40,12 +49,30 @@ function resolveHostLabel(source: string | undefined): string {
   }
 }
 
+function clearOverlayDissolve(element: HTMLDivElement, maskBoundRef: MutableRefObject<boolean>) {
+  if (
+    maskBoundRef.current ||
+    element.style.getPropertyValue('mask-image') ||
+    element.style.getPropertyValue('-webkit-mask-image')
+  ) {
+    element.style.removeProperty('mask-image');
+    element.style.removeProperty('-webkit-mask-image');
+    maskBoundRef.current = false;
+  }
+  element.style.removeProperty('filter');
+  if (element.dataset.detailDissolving !== 'false') {
+    element.dataset.detailDissolving = 'false';
+  }
+}
+
 function applyElementProjection(
   element: HTMLDivElement | null,
   state: DetailCardProjectionState | null,
   open: boolean,
   modalOpen: boolean,
   onReturnFocus: () => void,
+  maskHandle: EtchMaskHandle | undefined,
+  maskBoundRef: MutableRefObject<boolean>,
 ) {
   if (!element) return;
   const projection = state?.visible && !modalOpen ? state : null;
@@ -78,6 +105,28 @@ function applyElementProjection(
       ? 'auto'
       : 'none'
     : '';
+  const dissolveProgress = projection
+    ? clamp01(projection.dissolveProgress ?? projection.opacity)
+    : 0;
+  const dissolving = Boolean(
+    projection && maskHandle && dissolveProgress > 0 && dissolveProgress < 1,
+  );
+  if (dissolving && maskHandle) {
+    if (!maskBoundRef.current) {
+      bindEtchMask(element, maskHandle);
+      maskBoundRef.current = true;
+    }
+    applyEtchMask(maskHandle, dissolveProgress, false);
+    const remaining = 1 - dissolveProgress;
+    const blurPx = remaining * remaining * 5.5 * renderScale;
+    const bloom = 1 + Math.sin(dissolveProgress * Math.PI) * 0.15;
+    element.style.filter = `blur(${blurPx.toFixed(2)}px) brightness(${bloom.toFixed(3)})`;
+    if (element.dataset.detailDissolving !== 'true') {
+      element.dataset.detailDissolving = 'true';
+    }
+  } else {
+    clearOverlayDissolve(element, maskBoundRef);
+  }
   if (wasInert === accessible) element.toggleAttribute('inert', !accessible);
   const ariaHidden = String(!accessible);
   if (element.getAttribute('aria-hidden') !== ariaHidden) {
@@ -124,15 +173,26 @@ export const DetailCardOverlay = forwardRef<DetailCardOverlayHandle, DetailCardO
     const rootRef = useRef<HTMLDivElement | null>(null);
     const bodyRef = useRef<HTMLDivElement | null>(null);
     const lastStateRef: MutableRefObject<DetailCardProjectionState | null> = useRef(null);
+    const maskBoundRef = useRef(false);
     const copyTimerRef = useRef<number>(0);
     const [copied, setCopied] = useState(false);
+    const uid = useId().replace(/:/gu, '');
+    const etchMask = useCoverWellEtchMaskHandle(`detail-card-mist-${uid}`);
 
     useImperativeHandle(
       ref,
       () => ({
         applyProjection: (state) => {
           lastStateRef.current = state;
-          applyElementProjection(rootRef.current, state, open, modalOpen, onReturnFocus);
+          applyElementProjection(
+            rootRef.current,
+            state,
+            open,
+            modalOpen,
+            onReturnFocus,
+            etchMask.getHandle(),
+            maskBoundRef,
+          );
         },
         containsActiveElement: () => Boolean(rootRef.current?.contains(document.activeElement)),
         selectAllText: () => {
@@ -146,12 +206,20 @@ export const DetailCardOverlay = forwardRef<DetailCardOverlayHandle, DetailCardO
           return true;
         },
       }),
-      [modalOpen, onReturnFocus, open],
+      [etchMask, modalOpen, onReturnFocus, open],
     );
 
     useLayoutEffect(() => {
-      applyElementProjection(rootRef.current, lastStateRef.current, open, modalOpen, onReturnFocus);
-    }, [modalOpen, onReturnFocus, open]);
+      applyElementProjection(
+        rootRef.current,
+        lastStateRef.current,
+        open,
+        modalOpen,
+        onReturnFocus,
+        etchMask.getHandle(),
+        maskBoundRef,
+      );
+    }, [etchMask, modalOpen, onReturnFocus, open]);
 
     useEffect(() => {
       setCopied(false);
@@ -162,12 +230,13 @@ export const DetailCardOverlay = forwardRef<DetailCardOverlayHandle, DetailCardO
       if (bodyRef.current) bodyRef.current.scrollTop = 0;
     }, [record]);
 
-    useEffect(
-      () => () => {
+    useEffect(() => {
+      const root = rootRef.current;
+      return () => {
         if (copyTimerRef.current) window.clearTimeout(copyTimerRef.current);
-      },
-      [],
-    );
+        if (root) clearOverlayDissolve(root, maskBoundRef);
+      };
+    }, []);
 
     const category = resolveStickerCategory(record);
     const department =
@@ -199,122 +268,126 @@ export const DetailCardOverlay = forwardRef<DetailCardOverlayHandle, DetailCardO
     };
 
     return (
-      <div
-        ref={rootRef}
-        id={contentId}
-        role="region"
-        className={styles.detailOverlay}
-        data-detail-dom-overlay="true"
-        data-detail-presentation="hidden"
-        aria-hidden="true"
-        aria-labelledby={`${contentId}-title`}
-        onKeyDown={(event) => scrollDetailBody(event, bodyRef.current)}
-      >
-        <h2 id={`${contentId}-title`} className={styles.title}>
-          {record?.title ?? '档案正文'}
-        </h2>
-        <header className={styles.header}>
-          <div className={styles.metaList}>
-            <span>{record?.id || 'X-000'}</span>
-            {category ? (
-              <>
-                <span className={styles.metaSep} aria-hidden="true">
-                  ·
-                </span>
-                <span className={styles.categoryStamp}>
-                  <span className={styles.categoryMicro}>分类</span>
-                  <span className={styles.categoryValue}>{category}</span>
-                </span>
-              </>
-            ) : null}
-            <span className={styles.metaSep} aria-hidden="true">
-              ·
-            </span>
-            <span>{record?.date || '0000-00-00'}</span>
-            {record?.en ? <span className={styles.modelMeta}>模型：{record.en}</span> : null}
-            {department ? (
-              <>
-                <span className={styles.metaSep} aria-hidden="true">
-                  ·
-                </span>
-                <span>{department}</span>
-              </>
-            ) : null}
-            {lead ? (
-              <>
-                <span className={styles.metaSep} aria-hidden="true">
-                  ·
-                </span>
-                <span>作者：{lead}</span>
-              </>
-            ) : null}
-          </div>
-          {sourceUrl ? (
-            <a
-              className={styles.sourceLink}
-              href={sourceUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              打开原作品 ↗
-            </a>
-          ) : null}
-        </header>
-
+      <>
+        <EtchMaskDefs masks={[etchMask]} />
         <div
-          ref={bodyRef}
-          className={styles.bodyScroll}
-          tabIndex={0}
-          role="group"
-          aria-label="档案正文"
+          ref={rootRef}
+          id={contentId}
+          role="region"
+          className={styles.detailOverlay}
+          data-detail-dom-overlay="true"
+          data-detail-presentation="hidden"
+          data-detail-dissolving="false"
+          aria-hidden="true"
+          aria-labelledby={`${contentId}-title`}
+          onKeyDown={(event) => scrollDetailBody(event, bodyRef.current)}
         >
-          <section className={styles.section}>
-            <h3 className={styles.sectionTitle}>描述</h3>
-            <p className={styles.descText}>{descText}</p>
-          </section>
-
-          <section className={styles.section}>
-            <div className={styles.sectionHeader}>
-              <h3 className={styles.sectionTitle}>第一轮提示词</h3>
-              {promptText ? (
-                <button
-                  type="button"
-                  className={styles.copyBtn}
-                  data-copied={copied ? 'true' : undefined}
-                  onClick={handleCopy}
-                >
-                  {copied ? '已复制 ✓' : '复制提示词'}
-                </button>
+          <h2 id={`${contentId}-title`} className={styles.title}>
+            {record?.title ?? '档案正文'}
+          </h2>
+          <header className={styles.header}>
+            <div className={styles.metaList}>
+              <span>{record?.id || 'X-000'}</span>
+              {category ? (
+                <>
+                  <span className={styles.metaSep} aria-hidden="true">
+                    ·
+                  </span>
+                  <span className={styles.categoryStamp}>
+                    <span className={styles.categoryMicro}>分类</span>
+                    <span className={styles.categoryValue}>{category}</span>
+                  </span>
+                </>
+              ) : null}
+              <span className={styles.metaSep} aria-hidden="true">
+                ·
+              </span>
+              <span>{record?.date || '0000-00-00'}</span>
+              {record?.en ? <span className={styles.modelMeta}>模型：{record.en}</span> : null}
+              {department ? (
+                <>
+                  <span className={styles.metaSep} aria-hidden="true">
+                    ·
+                  </span>
+                  <span>{department}</span>
+                </>
+              ) : null}
+              {lead ? (
+                <>
+                  <span className={styles.metaSep} aria-hidden="true">
+                    ·
+                  </span>
+                  <span>作者：{lead}</span>
+                </>
               ) : null}
             </div>
-            <div className={styles.promptBox} data-empty={promptText ? undefined : 'true'}>
-              {promptText || '暂无首轮提示词。'}
-            </div>
-          </section>
+            {sourceUrl ? (
+              <a
+                className={styles.sourceLink}
+                href={sourceUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                打开原作品 ↗
+              </a>
+            ) : null}
+          </header>
 
-          <section className={styles.section}>
-            <h3 className={styles.sectionTitle}>档案记录</h3>
-            <ul className={styles.findingsList}>
-              {findings.map((item, idx) => (
-                <li key={idx} className={styles.findingsItem}>
+          <div
+            ref={bodyRef}
+            className={styles.bodyScroll}
+            tabIndex={0}
+            role="group"
+            aria-label="档案正文"
+          >
+            <section className={styles.section}>
+              <h3 className={styles.sectionTitle}>描述</h3>
+              <p className={styles.descText}>{descText}</p>
+            </section>
+
+            <section className={styles.section}>
+              <div className={styles.sectionHeader}>
+                <h3 className={styles.sectionTitle}>第一轮提示词</h3>
+                {promptText ? (
+                  <button
+                    type="button"
+                    className={styles.copyBtn}
+                    data-copied={copied ? 'true' : undefined}
+                    onClick={handleCopy}
+                  >
+                    {copied ? '已复制 ✓' : '复制提示词'}
+                  </button>
+                ) : null}
+              </div>
+              <div className={styles.promptBox} data-empty={promptText ? undefined : 'true'}>
+                {promptText || '暂无首轮提示词。'}
+              </div>
+            </section>
+
+            <section className={styles.section}>
+              <h3 className={styles.sectionTitle}>档案记录</h3>
+              <ul className={styles.findingsList}>
+                {findings.map((item, idx) => (
+                  <li key={idx} className={styles.findingsItem}>
+                    <span className={styles.bullet} aria-hidden="true">
+                      •
+                    </span>
+                    <span>{item}</span>
+                  </li>
+                ))}
+                <li className={styles.findingsItem}>
                   <span className={styles.bullet} aria-hidden="true">
                     •
                   </span>
-                  <span>{item}</span>
+                  <span>{statsText}</span>
                 </li>
-              ))}
-              <li className={styles.findingsItem}>
-                <span className={styles.bullet} aria-hidden="true">
-                  •
-                </span>
-                <span>{statsText}</span>
-              </li>
-            </ul>
-          </section>
-        </div>
+              </ul>
+            </section>
+          </div>
 
-        <footer className={styles.footer}>{resolveHostLabel(record?.source)}</footer>
-      </div>
+          <footer className={styles.footer}>{resolveHostLabel(record?.source)}</footer>
+        </div>
+      </>
     );
   },
 );

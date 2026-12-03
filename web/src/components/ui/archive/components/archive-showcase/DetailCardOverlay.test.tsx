@@ -92,3 +92,118 @@ test('键盘回退和投影共用一套正文，关闭时焦点返回开关', ()
   expect(screen.queryByRole('region', { name: '示例作品' })).not.toBeInTheDocument();
   expect(window.getSelection()?.toString()).toBe('');
 });
+
+test('展开与收起期间应用 28x16 微蚀遮罩与光学柔焦，落定或关闭后彻底清除', () => {
+  const overlayRef = createRef<DetailCardOverlayHandle>();
+  const matrix = 'matrix3d(1,0,0,0,0,1,0,0,0,0,1,0,12,24,0,1)';
+  const renderOverlay = (open: boolean, modalOpen = false) => (
+    <DetailCardOverlay
+      ref={overlayRef}
+      contentId="reader-etch"
+      open={open}
+      record={archive.records[0]}
+      stats={undefined}
+      modalOpen={modalOpen}
+      onCopyPrompt={async () => false}
+      onReturnFocus={vi.fn()}
+    />
+  );
+
+  const { container, rerender } = render(renderOverlay(true));
+  const reader = screen.getByRole('region', { name: '示例作品' });
+
+  // 1. 展开中段：应绑定兄弟节点的 8 层微蚀 mask、应用 blur/brightness 并保持 matrix3d
+  overlayRef.current?.applyProjection({
+    visible: true,
+    matrix3d: matrix,
+    opacity: 0.608,
+    dissolveProgress: 0.45,
+    interactive: false,
+    renderScale: 2,
+  });
+
+  expect(reader).toHaveAttribute('data-detail-dissolving', 'true');
+  expect(reader.style.transform).toBe(matrix);
+  expect(reader.style.filter).toContain('blur(');
+  expect(reader.style.filter).toContain('brightness(');
+
+  const maskImage =
+    reader.style.getPropertyValue('mask-image') ||
+    reader.style.getPropertyValue('-webkit-mask-image');
+  const maskMatch = /^url\(["']?#([^"')]+)["']?\)$/.exec(maskImage);
+  expect(maskMatch).not.toBeNull();
+
+  const maskEl = container.querySelector(`mask#${CSS.escape(maskMatch![1])}`);
+  expect(maskEl).not.toBeNull();
+  expect(reader.contains(maskEl)).toBe(false);
+
+  const paths = [...maskEl!.querySelectorAll('path')];
+  expect(paths).toHaveLength(8);
+  const stratum0 = Number(paths[0].getAttribute('fill-opacity'));
+  const stratum7 = Number(paths[7].getAttribute('fill-opacity'));
+  expect(stratum0).toBeGreaterThan(stratum7);
+
+  // 2. 中途反向：从 0.65 回退到 0.25，遮罩各层不透明度可逆回落且模糊增强
+  overlayRef.current?.applyProjection({
+    visible: true,
+    matrix3d: matrix,
+    opacity: 0.878,
+    dissolveProgress: 0.65,
+    interactive: false,
+    renderScale: 2,
+  });
+  const blurAt65 = Number(/blur\(([\d.]+)px\)/.exec(reader.style.filter)?.[1] ?? '0');
+  const midAt65 = Number(paths[3].getAttribute('fill-opacity'));
+
+  overlayRef.current?.applyProjection({
+    visible: true,
+    matrix3d: matrix,
+    opacity: 0.338,
+    dissolveProgress: 0.25,
+    interactive: false,
+    renderScale: 2,
+  });
+  const blurAt25 = Number(/blur\(([\d.]+)px\)/.exec(reader.style.filter)?.[1] ?? '0');
+  const midAt25 = Number(paths[3].getAttribute('fill-opacity'));
+  expect(midAt25).toBeLessThan(midAt65);
+  expect(blurAt25).toBeGreaterThan(blurAt65);
+
+  // 3. 落定态（dissolveProgress = 1）：清除遮罩与滤镜，保留原生文字锐度
+  overlayRef.current?.applyProjection({
+    visible: true,
+    matrix3d: matrix,
+    opacity: 1,
+    dissolveProgress: 1,
+    interactive: true,
+    renderScale: 2,
+  });
+  expect(reader).toHaveAttribute('data-detail-dissolving', 'false');
+  expect(reader.style.getPropertyValue('mask-image')).toBe('');
+  expect(reader.style.getPropertyValue('-webkit-mask-image')).toBe('');
+  expect(reader.style.getPropertyValue('filter')).toBe('');
+
+  // 4. 弹窗遮挡态（modalOpen = true）：回到溶解中再打开弹窗，必须清除遮罩与滤镜
+  overlayRef.current?.applyProjection({
+    visible: true,
+    matrix3d: matrix,
+    opacity: 0.5,
+    dissolveProgress: 0.4,
+    interactive: false,
+    renderScale: 2,
+  });
+  expect(reader).toHaveAttribute('data-detail-dissolving', 'true');
+
+  rerender(renderOverlay(true, true));
+  expect(reader).toHaveAttribute('data-detail-dissolving', 'false');
+  expect(reader.style.getPropertyValue('mask-image')).toBe('');
+  expect(reader.style.getPropertyValue('-webkit-mask-image')).toBe('');
+  expect(reader.style.getPropertyValue('filter')).toBe('');
+
+  // 5. 关闭态（applyProjection(null)）：保持清除
+  rerender(renderOverlay(false, false));
+  overlayRef.current?.applyProjection(null);
+  expect(reader).toHaveAttribute('data-detail-dissolving', 'false');
+  expect(reader.style.getPropertyValue('mask-image')).toBe('');
+  expect(reader.style.getPropertyValue('-webkit-mask-image')).toBe('');
+  expect(reader.style.getPropertyValue('filter')).toBe('');
+});
