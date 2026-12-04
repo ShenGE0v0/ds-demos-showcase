@@ -47,6 +47,7 @@ import {
   sampleArchiveField,
   snapSpring,
 } from '../scene-fields';
+import { OVERVIEW_HEADER_FRACTION } from '../scene-card-painting';
 import type { ArchiveSceneRuntime } from './runtime-types';
 import type { ArchiveFrameField } from './frame-types';
 
@@ -110,7 +111,9 @@ export const updateSceneMethods = {
         if (!this.rearrange.badgeCleared && this.rearrange.elapsed >= REARRANGE_BADGE_CLEAR_TIME) {
           this.rearrange.badgeCleared = true;
           this.overviewBadgeUniform.value = this.hoverBadgeFallback ?? this.overviewBadgeTexture;
-          this.overviewBadgeHeightFraction.value = 1;
+          this.overviewBadgeHeightFraction.value = this.hoverBadgeFallback
+            ? 1
+            : OVERVIEW_HEADER_FRACTION;
           if (this.detailStickerGroup) this.detailStickerGroup.visible = false;
           if (this.detailCoverGroup) this.detailCoverGroup.visible = false;
         }

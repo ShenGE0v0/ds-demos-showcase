@@ -10,6 +10,7 @@ import {
   LABEL_WIDTH,
   OVERVIEW_BADGE_SCALE,
   OVERVIEW_BADGE_WIDTH,
+  OVERVIEW_HEADER_FRACTION,
   OVERVIEW_HEADER_HEIGHT,
 } from '../scene-card-painting';
 import {
@@ -177,6 +178,7 @@ export const loaderSceneMethods = {
     this.overviewBadgeTexture.colorSpace = THREE.SRGBColorSpace;
     this.overviewBadgeTexture.anisotropy = this.renderer.capabilities.getMaxAnisotropy();
     this.overviewBadgeUniform.value = this.overviewBadgeTexture;
+    this.overviewBadgeHeightFraction.value = OVERVIEW_HEADER_FRACTION;
     const hoverFallbackCanvas = document.createElement('canvas');
     hoverFallbackCanvas.width = 4;
     hoverFallbackCanvas.height = 4;

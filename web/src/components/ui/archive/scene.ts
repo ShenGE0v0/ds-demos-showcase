@@ -40,6 +40,7 @@ import { assetUrl as publicAsset } from './asset-url';
 import { fullMotion, type MotionPreferences } from './motion-preferences';
 import { baselineSelectionWave } from './motion';
 import { MIST_RETURN_DURATION_MS } from './mist-etch-dissolve';
+import { OVERVIEW_HEADER_FRACTION } from './scene-card-painting';
 import {
   ARCHIVE_CANVAS_ARIA_LABEL,
   OVERVIEW_RECT_LIGHT_Y,
@@ -400,7 +401,7 @@ export class ArchiveScene extends ArchiveSceneState {
     value: undefined as THREE.Texture | undefined,
   };
   public readonly overviewBadgeHeadingEdge = { value: 1 };
-  public readonly overviewBadgeHeightFraction = { value: 1 };
+  public readonly overviewBadgeHeightFraction = { value: OVERVIEW_HEADER_FRACTION };
   public overviewBadgeFullHeadingEdge = 1;
   public overviewBadgeFullIndex = -1;
   public overviewBadgeFullDirty = true;
