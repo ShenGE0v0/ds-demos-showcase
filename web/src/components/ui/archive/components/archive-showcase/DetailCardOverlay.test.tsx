@@ -285,8 +285,8 @@ test('启动遮罩期间 stageInert 强制隐藏并禁用交互，异步复制�
   expect(reader.querySelector('footer')?.textContent).toBe('demo.example.com');
 });
 
-test('MobileControls 与 ArchiveToast 位于 #viewport 下且排在 DetailCardOverlay 之后，避免被跨层叠压盖', () => {
-  const { container } = render(
+test('MobileControls 与 ArchiveToast 位于 #viewport 下且排在 DetailCardOverlay 之后，弹窗打开时触屏控件立即隐藏', () => {
+  const renderStage = (modalOpen: boolean) => (
     <ShowcaseStage
       viewportRef={{ current: null }}
       stageRef={{ current: null }}
@@ -315,13 +315,13 @@ test('MobileControls 与 ArchiveToast 位于 #viewport 下且排在 DetailCardOv
       mobileSheetState="off"
       detailCardOpen
       detailAccessVisible
-      dockVisible={false}
+      dockVisible
       backVisible
       coarsePointer
       orientation="landscape"
-      modalOpen={false}
+      modalOpen={modalOpen}
       modalClosing={false}
-      modalSiblingsInert={false}
+      modalSiblingsInert={modalOpen}
       stageInert={false}
       searchRecords={archive.records}
       searchCategories={archive.categories}
@@ -358,20 +358,39 @@ test('MobileControls 与 ArchiveToast 位于 #viewport 下且排在 DetailCardOv
       onResetSearch={vi.fn()}
       onCloseSearch={vi.fn()}
       onCompleteStartup={vi.fn()}
-    />,
+    />
   );
+
+  const { container, rerender } = render(renderStage(false));
 
   const viewport = container.querySelector('#viewport') as HTMLDivElement;
   const stage = container.querySelector('#stage') as HTMLDivElement;
   const overlay = container.querySelector('[data-detail-dom-overlay="true"]') as HTMLDivElement;
+  const dock = container.querySelector('#mobile-dock') as HTMLElement;
   const backBtn = container.querySelector('#mobile-detail-back') as HTMLButtonElement;
   const toast = container.querySelector('.toast') as HTMLDivElement;
 
   expect(overlay.parentElement).toBe(viewport);
+  expect(dock.parentElement).toBe(viewport);
   expect(backBtn.parentElement).toBe(viewport);
   expect(toast.parentElement).toBe(viewport);
   expect(stage.contains(backBtn)).toBe(false);
   expect(stage.contains(toast)).toBe(false);
   expect(overlay.compareDocumentPosition(backBtn) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   expect(backBtn.compareDocumentPosition(toast) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(dock).not.toHaveAttribute('data-modal-hidden');
+  expect(backBtn).not.toHaveAttribute('data-modal-hidden');
+
+  rerender(renderStage(true));
+  expect(dock).toHaveAttribute('data-modal-hidden', 'true');
+  expect(dock).toHaveAttribute('aria-hidden', 'true');
+  expect(dock.inert).toBe(true);
+  expect(backBtn).toHaveAttribute('data-modal-hidden', 'true');
+  expect(backBtn).toHaveAttribute('aria-hidden', 'true');
+  expect(backBtn.inert).toBe(true);
+
+  rerender(renderStage(false));
+  expect(dock).not.toHaveAttribute('data-modal-hidden');
+  expect(backBtn).not.toHaveAttribute('data-modal-hidden');
+  expect(backBtn.inert).toBe(false);
 });

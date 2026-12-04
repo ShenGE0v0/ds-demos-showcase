@@ -110,6 +110,17 @@
   pointer-events: none;
 }
 
+/* SearchModal 位于 #stage 内部层叠上下文，弹窗打开时立即隐藏外置触屏控件防止浮在弹窗之上 */
+.showcaseViewport[data-touch='true']
+  > :global(:is(.mobile-dock, .mobile-detail-back)[data-modal-hidden='true']),
+.showcaseViewport
+  :global(
+    #stage[data-touch='true'] > :is(.mobile-dock, .mobile-detail-back)[data-modal-hidden='true']
+  ) {
+  visibility: hidden;
+  pointer-events: none;
+}
+
 .showcaseViewport[data-touch='true'][data-orientation='portrait'] > :global(.mobile-dock),
 .showcaseViewport :global(#stage[data-touch='true'][data-orientation='portrait'] > .mobile-dock) {
   right: var(--edge);
