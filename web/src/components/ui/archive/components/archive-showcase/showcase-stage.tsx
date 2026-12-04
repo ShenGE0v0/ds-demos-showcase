@@ -57,6 +57,7 @@ interface ShowcaseStageProps {
   modalOpen: boolean;
   modalClosing: boolean;
   modalSiblingsInert: boolean;
+  stageInert: boolean;
   searchRecords: readonly ArchiveStore['records'][number][];
   searchCategories: readonly string[];
   searchQuery: string;
@@ -133,6 +134,7 @@ export function ShowcaseStage({
   modalOpen,
   modalClosing,
   modalSiblingsInert,
+  stageInert,
   searchRecords,
   searchCategories,
   searchQuery,
@@ -215,18 +217,6 @@ export function ShowcaseStage({
           shouldAnimate={onShouldAnimate}
           onSelectModel={onSelectModel}
         />
-        <MobileControls
-          ref={mobileControlsRef}
-          dockVisible={dockVisible}
-          backVisible={backVisible}
-          animated={!reducedSurfaceTransitions}
-          coarse={coarsePointer}
-          modalOpen={modalOpen}
-          modalSiblingsInert={modalSiblingsInert}
-          onOpenSearch={onOpenSearch}
-          onBackToArchive={onBackToArchive}
-          onReturnFocusToScene={onReturnFocusToScene}
-        />
         <DetailAccessRegion
           ref={detailAccessRef}
           visible={detailAccessVisible}
@@ -268,8 +258,8 @@ export function ShowcaseStage({
             onClose={onCloseSearch}
           />
         </div>
-        <ArchiveToast ref={toastRef} shouldAnimate={onShouldAnimate} />
       </div>
+      {/* 以下浮层与 DetailCardOverlay 同在 #viewport 层叠上下文，保证 Toast / 触屏控件稳居阅读层之上 */}
       <DetailCardOverlay
         ref={detailCardOverlayRef}
         contentId={detailContentId}
@@ -277,9 +267,23 @@ export function ShowcaseStage({
         record={currentSelectedRecord}
         stats={currentSelectedRecord?.stats}
         modalOpen={modalOpen}
+        stageInert={stageInert}
         onCopyPrompt={onCopyDetailPrompt}
         onReturnFocus={returnFocusFromDetail}
       />
+      <MobileControls
+        ref={mobileControlsRef}
+        dockVisible={dockVisible}
+        backVisible={backVisible}
+        animated={!reducedSurfaceTransitions}
+        coarse={coarsePointer}
+        modalOpen={modalOpen}
+        modalSiblingsInert={modalSiblingsInert}
+        onOpenSearch={onOpenSearch}
+        onBackToArchive={onBackToArchive}
+        onReturnFocusToScene={onReturnFocusToScene}
+      />
+      <ArchiveToast ref={toastRef} shouldAnimate={onShouldAnimate} />
       <ArchiveStartupOverlay
         phase={startupPhase}
         stage={startupStage}

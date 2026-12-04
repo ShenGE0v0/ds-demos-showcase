@@ -48,11 +48,13 @@ export const MobileControls = forwardRef<MobileControlsHandle, MobileControlsPro
     useLayoutEffect(() => {
       if (dockRef.current && dockRef.current.dataset.visibility === undefined) {
         dockRef.current.dataset.visibility = 'hidden';
+        dockRef.current.inert = !dockVisible;
       }
       if (backRef.current && backRef.current.dataset.visibility === undefined) {
         backRef.current.dataset.visibility = 'hidden';
+        backRef.current.inert = !backVisible;
       }
-    }, []);
+    }, [backVisible, dockVisible]);
 
     useEffect(() => {
       const dockEl = dockRef.current;

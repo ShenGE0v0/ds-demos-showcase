@@ -569,6 +569,7 @@ export const ArchiveShowcase = forwardRef<ArchiveShowcaseHandle, ArchiveShowcase
         modalOpen={modalOpen}
         modalClosing={modalClosing}
         modalSiblingsInert={presentation.modalSiblingsInert}
+        stageInert={presentation.stageInert}
         searchRecords={presentation.currentRecords}
         searchCategories={presentation.currentCategories}
         searchQuery={searchQuery}

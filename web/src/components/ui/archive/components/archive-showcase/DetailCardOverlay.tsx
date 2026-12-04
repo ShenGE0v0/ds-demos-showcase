@@ -36,6 +36,7 @@ export interface DetailCardOverlayProps {
   record: ArchiveRecord | undefined;
   stats: ArchiveCardStats | undefined;
   modalOpen: boolean;
+  stageInert?: boolean;
   onCopyPrompt: () => Promise<boolean>;
   onReturnFocus: () => void;
 }
@@ -69,20 +70,20 @@ function applyElementProjection(
   element: HTMLDivElement | null,
   state: DetailCardProjectionState | null,
   open: boolean,
-  modalOpen: boolean,
+  suppressed: boolean,
   onReturnFocus: () => void,
   maskHandle: EtchMaskHandle | undefined,
   maskBoundRef: MutableRefObject<boolean>,
 ) {
   if (!element) return;
-  const projection = state?.visible && !modalOpen ? state : null;
-  const accessible = open && !modalOpen;
+  const projection = state?.visible && !suppressed ? state : null;
+  const accessible = open && !suppressed;
   const wasInert = element.hasAttribute('inert');
   if (!accessible && !wasInert) {
     const selection = window.getSelection();
     if (selection?.anchorNode && element.contains(selection.anchorNode))
       selection.removeAllRanges();
-    if (!modalOpen && element.contains(document.activeElement)) onReturnFocus();
+    if (!suppressed && element.contains(document.activeElement)) onReturnFocus();
   }
   let presentation = accessible ? 'fallback' : 'hidden';
   if (projection) presentation = 'projected';
@@ -167,7 +168,7 @@ function scrollDetailBody(event: KeyboardEvent, body: HTMLDivElement | null) {
  */
 export const DetailCardOverlay = forwardRef<DetailCardOverlayHandle, DetailCardOverlayProps>(
   function DetailCardOverlay(
-    { contentId, open, record, stats, modalOpen, onCopyPrompt, onReturnFocus },
+    { contentId, open, record, stats, modalOpen, stageInert = false, onCopyPrompt, onReturnFocus },
     ref,
   ) {
     const rootRef = useRef<HTMLDivElement | null>(null);
@@ -175,9 +176,13 @@ export const DetailCardOverlay = forwardRef<DetailCardOverlayHandle, DetailCardO
     const lastStateRef: MutableRefObject<DetailCardProjectionState | null> = useRef(null);
     const maskBoundRef = useRef(false);
     const copyTimerRef = useRef<number>(0);
+    const mountedRef = useRef(true);
+    const recordRef = useRef(record);
+    recordRef.current = record;
     const [copied, setCopied] = useState(false);
     const uid = useId().replace(/:/gu, '');
     const etchMask = useCoverWellEtchMaskHandle(`detail-card-mist-${uid}`);
+    const suppressed = modalOpen || stageInert;
 
     useImperativeHandle(
       ref,
@@ -188,7 +193,7 @@ export const DetailCardOverlay = forwardRef<DetailCardOverlayHandle, DetailCardO
             rootRef.current,
             state,
             open,
-            modalOpen,
+            suppressed,
             onReturnFocus,
             etchMask.getHandle(),
             maskBoundRef,
@@ -198,7 +203,7 @@ export const DetailCardOverlay = forwardRef<DetailCardOverlayHandle, DetailCardO
         selectAllText: () => {
           const selection = window.getSelection();
           const body = bodyRef.current;
-          if (!selection || !body || !open || modalOpen) return false;
+          if (!selection || !body || !open || suppressed) return false;
           const range = document.createRange();
           range.selectNodeContents(body);
           selection.removeAllRanges();
@@ -206,7 +211,7 @@ export const DetailCardOverlay = forwardRef<DetailCardOverlayHandle, DetailCardO
           return true;
         },
       }),
-      [etchMask, modalOpen, onReturnFocus, open],
+      [etchMask, onReturnFocus, open, suppressed],
     );
 
     useLayoutEffect(() => {
@@ -214,12 +219,12 @@ export const DetailCardOverlay = forwardRef<DetailCardOverlayHandle, DetailCardO
         rootRef.current,
         lastStateRef.current,
         open,
-        modalOpen,
+        suppressed,
         onReturnFocus,
         etchMask.getHandle(),
         maskBoundRef,
       );
-    }, [etchMask, modalOpen, onReturnFocus, open]);
+    }, [etchMask, onReturnFocus, open, suppressed]);
 
     useEffect(() => {
       setCopied(false);
@@ -231,9 +236,14 @@ export const DetailCardOverlay = forwardRef<DetailCardOverlayHandle, DetailCardO
     }, [record]);
 
     useEffect(() => {
+      mountedRef.current = true;
       const root = rootRef.current;
       return () => {
-        if (copyTimerRef.current) window.clearTimeout(copyTimerRef.current);
+        mountedRef.current = false;
+        if (copyTimerRef.current) {
+          window.clearTimeout(copyTimerRef.current);
+          copyTimerRef.current = 0;
+        }
         if (root) clearOverlayDissolve(root, maskBoundRef);
       };
     }, []);
@@ -256,13 +266,14 @@ export const DetailCardOverlay = forwardRef<DetailCardOverlayHandle, DetailCardO
 
     const handleCopy = () => {
       if (!promptText) return;
+      const targetRecord = record;
       void onCopyPrompt().then((ok) => {
-        if (!ok) return;
+        if (!ok || !mountedRef.current || recordRef.current !== targetRecord) return;
         setCopied(true);
         if (copyTimerRef.current) window.clearTimeout(copyTimerRef.current);
         copyTimerRef.current = window.setTimeout(() => {
           copyTimerRef.current = 0;
-          setCopied(false);
+          if (mountedRef.current) setCopied(false);
         }, 1800);
       });
     };
@@ -385,7 +396,7 @@ export const DetailCardOverlay = forwardRef<DetailCardOverlayHandle, DetailCardO
             </section>
           </div>
 
-          <footer className={styles.footer}>{resolveHostLabel(record?.source)}</footer>
+          <footer className={styles.footer}>{resolveHostLabel(sourceUrl)}</footer>
         </div>
       </>
     );

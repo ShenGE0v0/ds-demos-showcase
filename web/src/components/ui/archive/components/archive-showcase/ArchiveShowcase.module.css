@@ -15,6 +15,7 @@
     sans-serif;
   font-synthesis: none;
   box-sizing: border-box;
+  --edge: 59px;
 }
 
 .showcaseViewport *,

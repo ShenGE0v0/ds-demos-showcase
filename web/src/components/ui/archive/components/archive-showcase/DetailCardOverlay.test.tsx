@@ -1,9 +1,10 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { createRef } from 'react';
 import { expect, test, vi } from 'vitest';
-import { createArchiveStore } from '../../data';
+import { createArchiveStore, type ArchiveRecord } from '../../data';
 import { DetailAccessRegion, type DetailAccessRegionHandle } from './DetailAccessRegion';
 import { DetailCardOverlay, type DetailCardOverlayHandle } from './DetailCardOverlay';
+import { ShowcaseStage } from './showcase-stage';
 
 const archive = createArchiveStore([
   {
@@ -206,4 +207,171 @@ test('展开与收起期间应用 28x16 微蚀遮罩与光学柔焦，落定或�
   expect(reader.style.getPropertyValue('mask-image')).toBe('');
   expect(reader.style.getPropertyValue('-webkit-mask-image')).toBe('');
   expect(reader.style.getPropertyValue('filter')).toBe('');
+});
+
+test('启动遮罩期间 stageInert 强制隐藏并禁用交互，异步复制切档后不串状态且页脚净化非法协议', async () => {
+  const overlayRef = createRef<DetailCardOverlayHandle>();
+  const returnFocus = vi.fn();
+  const unsafeRecord: ArchiveRecord = {
+    ...archive.records[0],
+    title: '记录 A',
+    prompt: '第一轮提示词 A',
+    source: 'javascript:alert(1)',
+  };
+  const nextRecord: ArchiveRecord = {
+    ...archive.records[0],
+    title: '记录 B',
+    prompt: '第一轮提示词 B',
+    source: 'https://demo.example.com/path',
+  };
+  let resolveCopy: (ok: boolean) => void = () => {};
+  const onCopyPrompt = vi.fn(
+    () =>
+      new Promise<boolean>((resolve) => {
+        resolveCopy = resolve;
+      }),
+  );
+
+  const renderOverlay = (record: ArchiveRecord, stageInert: boolean) => (
+    <DetailCardOverlay
+      ref={overlayRef}
+      contentId="reader-startup"
+      open
+      record={record}
+      stats={undefined}
+      modalOpen={false}
+      stageInert={stageInert}
+      onCopyPrompt={onCopyPrompt}
+      onReturnFocus={returnFocus}
+    />
+  );
+
+  const { container, rerender } = render(renderOverlay(unsafeRecord, true));
+  const reader = container.querySelector('[data-detail-dom-overlay="true"]') as HTMLDivElement;
+  expect(reader).not.toBeNull();
+
+  // 启动遮罩期即使收到投影也必须保持隐藏与 inert，不能被键盘穿透
+  overlayRef.current?.applyProjection({
+    visible: true,
+    matrix3d: 'matrix3d(1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1)',
+    opacity: 1,
+    dissolveProgress: 1,
+    interactive: true,
+    renderScale: 2,
+  });
+  expect(reader).toHaveAttribute('data-detail-presentation', 'hidden');
+  expect(reader).toHaveAttribute('aria-hidden', 'true');
+  expect(reader.hasAttribute('inert')).toBe(true);
+  expect(overlayRef.current?.selectAllText()).toBe(false);
+  expect(returnFocus).not.toHaveBeenCalled();
+
+  // 非法协议不会原样进入页脚
+  expect(reader.querySelector('footer')?.textContent).toBe('DEEPDEMOS ARCHIVE RECORD');
+
+  // 解除启动遮罩后恢复可访问与投影
+  rerender(renderOverlay(unsafeRecord, false));
+  expect(reader).toHaveAttribute('data-detail-presentation', 'projected');
+  expect(reader).toHaveAttribute('aria-hidden', 'false');
+  expect(reader.hasAttribute('inert')).toBe(false);
+
+  // 复制 Promise 未返回前切到记录 B，旧回调返回后不得把记录 B 标为已复制
+  fireEvent.click(screen.getByRole('button', { name: '复制提示词' }));
+  rerender(renderOverlay(nextRecord, false));
+  await act(async () => {
+    resolveCopy(true);
+    await Promise.resolve();
+  });
+  expect(screen.getByRole('button', { name: '复制提示词' })).toBeInTheDocument();
+  expect(reader.querySelector('footer')?.textContent).toBe('demo.example.com');
+});
+
+test('MobileControls 与 ArchiveToast 位于 #viewport 下且排在 DetailCardOverlay 之后，避免被跨层叠压盖', () => {
+  const { container } = render(
+    <ShowcaseStage
+      viewportRef={{ current: null }}
+      stageRef={{ current: null }}
+      sceneContainerRef={{ current: null }}
+      atmosphereRef={{ current: null }}
+      titleOverlayRef={{ current: null }}
+      coverPreviewRef={{ current: null }}
+      modelVotesRef={{ current: null }}
+      mobileControlsRef={{ current: null }}
+      mobileSheetRef={{ current: null }}
+      detailAccessRef={{ current: null }}
+      detailCardOverlayRef={{ current: null }}
+      searchModalRef={{ current: null }}
+      toastRef={{ current: null }}
+      viewportClassName="viewport"
+      activeMode="detail"
+      introActive={false}
+      displayTitle="示例作品"
+      displayRecord={archive.records[0]}
+      currentSelectedRecord={archive.records[0]}
+      promptText=""
+      resolvedCoverUrl={null}
+      coverVisible={false}
+      modelVotes={[]}
+      activeSortId={null}
+      mobileSheetState="off"
+      detailCardOpen
+      detailAccessVisible
+      dockVisible={false}
+      backVisible
+      coarsePointer
+      orientation="landscape"
+      modalOpen={false}
+      modalClosing={false}
+      modalSiblingsInert={false}
+      stageInert={false}
+      searchRecords={archive.records}
+      searchCategories={archive.categories}
+      searchQuery=""
+      searchFilter="全部作品"
+      startupPhase="started"
+      startupStage="ready"
+      startupOverlayVisible={false}
+      startupFading={false}
+      startupError={null}
+      hideStartupControls={false}
+      showStartupControls={false}
+      effectiveReduced
+      reducedSurfaceTransitions
+      animatedTitles={false}
+      animatedCover={false}
+      touchCoverInteractive={false}
+      onResolveProviderUrl={() => ''}
+      onResolveAssetUrl={(path) => path}
+      onTouchOpen={vi.fn()}
+      onReturnFocusToScene={vi.fn()}
+      onShouldAnimate={() => false}
+      onSelectModel={vi.fn()}
+      onOpenSearch={vi.fn()}
+      onBackToArchive={vi.fn()}
+      onToggleDetail={vi.fn()}
+      onCopyDetailPrompt={async () => false}
+      onDetailFocusIn={vi.fn()}
+      onToggleMobileSheet={vi.fn()}
+      onMobileSheetDomChange={vi.fn()}
+      onSearchQueryChange={vi.fn()}
+      onSearchFilterChange={vi.fn()}
+      onSelectSearchRecord={vi.fn()}
+      onResetSearch={vi.fn()}
+      onCloseSearch={vi.fn()}
+      onCompleteStartup={vi.fn()}
+    />,
+  );
+
+  const viewport = container.querySelector('#viewport') as HTMLDivElement;
+  const stage = container.querySelector('#stage') as HTMLDivElement;
+  const overlay = container.querySelector('[data-detail-dom-overlay="true"]') as HTMLDivElement;
+  const backBtn = container.querySelector('#mobile-detail-back') as HTMLButtonElement;
+  const toast = container.querySelector('.toast') as HTMLDivElement;
+
+  expect(overlay.parentElement).toBe(viewport);
+  expect(backBtn.parentElement).toBe(viewport);
+  expect(toast.parentElement).toBe(viewport);
+  expect(stage.contains(backBtn)).toBe(false);
+  expect(stage.contains(toast)).toBe(false);
+  expect(overlay.compareDocumentPosition(backBtn) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(backBtn.compareDocumentPosition(toast) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 });
