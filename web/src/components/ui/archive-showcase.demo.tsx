@@ -14,7 +14,7 @@ const EXAMPLE_RECORDS: readonly ArchiveRecordInput[] = [
     category: '演示分类',
     department: '演示分类',
     date: '2026-12-02',
-    lead: 'anonymous',
+    lead: '示例作者',
     clearance: '公开',
     abstract: '用于 Dev Room 验证作品展示控件的占位内容。',
     prompt: null,

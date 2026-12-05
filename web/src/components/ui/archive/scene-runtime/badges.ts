@@ -61,11 +61,11 @@ export const badgesSceneMethods = {
     } else {
       this.overviewHeaderCache.delete(index);
     }
-    const c = entry.canvas.getContext('2d');
+    const c = entry.canvas.getContext('2d', { willReadFrequently: true });
     if (!c) {
       if (this.overviewBadgeUniform.value === entry.texture) {
         this.overviewBadgeUniform.value = this.overviewBadgeTexture;
-        this.overviewBadgeHeightFraction.value = OVERVIEW_HEADER_FRACTION;
+        this.overviewBadgeHeightFraction.value = 1;
       }
       entry.texture.dispose();
       return;
@@ -147,7 +147,7 @@ export const badgesSceneMethods = {
     if (headingEdgeNormalized === null) {
       if (this.overviewBadgeUniform.value === entry.texture) {
         this.overviewBadgeUniform.value = this.overviewBadgeTexture;
-        this.overviewBadgeHeightFraction.value = OVERVIEW_HEADER_FRACTION;
+        this.overviewBadgeHeightFraction.value = 1;
       }
       entry.texture.dispose();
       return;
@@ -168,7 +168,7 @@ export const badgesSceneMethods = {
       this.overviewBadgeTexture
     ) {
       this.overviewBadgeUniform.value = this.overviewBadgeTexture;
-      this.overviewBadgeHeightFraction.value = OVERVIEW_HEADER_FRACTION;
+      this.overviewBadgeHeightFraction.value = 1;
       this.overviewBadgeHeadingEdge.value = this.overviewBadgeFullHeadingEdge;
       return;
     }
@@ -239,11 +239,10 @@ export const badgesSceneMethods = {
   drawFullOverviewBadge(this: ArchiveSceneRuntime, index: number) {
     if (!this.overviewBadgeTexture) return;
     if (index === this.selectedIndex) this.pendingOverviewBadgeRefresh = false;
-    const scale = this.overviewBadgeCanvas.width / OVERVIEW_BADGE_WIDTH || OVERVIEW_BADGE_SCALE;
     const headingEdgeNormalized = this.renderFullBadgeCanvas(
       this.overviewBadgeCanvas,
       index,
-      scale,
+      OVERVIEW_BADGE_SCALE,
     );
     if (headingEdgeNormalized === null) return;
     this.overviewBadgeFullHeadingEdge = headingEdgeNormalized;
@@ -251,7 +250,7 @@ export const badgesSceneMethods = {
     this.overviewBadgeFullIndex = index;
     this.overviewBadgeFullDirty = false;
     this.overviewBadgeUniform.value = this.overviewBadgeTexture;
-    this.overviewBadgeHeightFraction.value = OVERVIEW_HEADER_FRACTION;
+    this.overviewBadgeHeightFraction.value = 1;
     this.overviewBadgeTexture.needsUpdate = true;
   },
   ensureInstanceCapacity(this: ArchiveSceneRuntime, required: number) {

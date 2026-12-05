@@ -47,7 +47,6 @@ import {
   sampleArchiveField,
   snapSpring,
 } from '../scene-fields';
-import { OVERVIEW_HEADER_FRACTION } from '../scene-card-painting';
 import type { ArchiveSceneRuntime } from './runtime-types';
 import type { ArchiveFrameField } from './frame-types';
 
@@ -72,10 +71,6 @@ export const updateSceneMethods = {
     }
     this.flushOverviewBadge();
     this.flushDetailCover();
-    if (this.detailUnderlayDirty) {
-      this.detailUnderlayDirty = false;
-      this.redrawDetailUnderlayCard();
-    }
     this.slotUnderlights.update(dt, !this.motion.selectionTransition);
     if (this.introRelease) {
       this.introRelease.age += dt;
@@ -111,9 +106,7 @@ export const updateSceneMethods = {
         if (!this.rearrange.badgeCleared && this.rearrange.elapsed >= REARRANGE_BADGE_CLEAR_TIME) {
           this.rearrange.badgeCleared = true;
           this.overviewBadgeUniform.value = this.hoverBadgeFallback ?? this.overviewBadgeTexture;
-          this.overviewBadgeHeightFraction.value = this.hoverBadgeFallback
-            ? 1
-            : OVERVIEW_HEADER_FRACTION;
+          this.overviewBadgeHeightFraction.value = 1;
           if (this.detailStickerGroup) this.detailStickerGroup.visible = false;
           if (this.detailCoverGroup) this.detailCoverGroup.visible = false;
         }
@@ -228,8 +221,7 @@ export const updateSceneMethods = {
       else if (target > 0 && Math.abs(next - target) < 0.0005) this.hoverLifts.set(key, target);
       else this.hoverLifts.set(key, next);
     }
-    const hoverLift = (cell: ArchiveCell) =>
-      this.hoverLifts.size === 0 ? 0 : (this.hoverLifts.get(cellKey(cell)) ?? 0);
+    const hoverLift = (cell: ArchiveCell) => this.hoverLifts.get(cellKey(cell)) ?? 0;
     if (this.canBrowse() && !this.intro && !this.rearrange && this.loaded) {
       if (this.hoverCell && !sameCell(this.hoverCell, this.selectedCell)) {
         this.hoverStickerCell = { ...this.hoverCell };
@@ -326,8 +318,7 @@ export const updateSceneMethods = {
     const chosen = this.cellPosition(this.selectedCell);
     const selectedRow = this.selectedCell.row;
     const selectedLane = this.selectedCell.lane;
-    const fieldCache = this.frameFieldCache;
-    fieldCache.clear();
+    const fieldCache = new Map<number, Map<number, number>>();
     const introFieldState = this.intro ?? this.introRelease;
     const introOrigin = this.introRelease?.cell ?? this.selectedCell;
     const introRelease = this.introRelease
@@ -432,11 +423,15 @@ export const updateSceneMethods = {
       return overviewSettling * columnWave + breathing * planeTransition + pulseHeight;
     };
     const field = (row: number, lane: number): number => {
-      const key = (lane + 16384) * 65536 + (row + 16384);
-      const previous = fieldCache.get(key);
+      let values = fieldCache.get(lane);
+      if (!values) {
+        values = new Map();
+        fieldCache.set(lane, values);
+      }
+      const previous = values.get(row);
       if (previous !== undefined) return previous;
       const value = calculateField(row, lane);
-      fieldCache.set(key, value);
+      values.set(row, value);
       return value;
     };
     const selectedBase = chosen.y + field(selectedRow, selectedLane);

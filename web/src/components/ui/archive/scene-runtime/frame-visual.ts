@@ -63,14 +63,6 @@ import type {
   ArchiveSceneHoverLift,
 } from './frame-types';
 
-const _overviewAim = new THREE.Vector3();
-const _overviewViewDir = new THREE.Vector3();
-const _overviewUpAxis = new THREE.Vector3(0, 1, 0);
-const _overviewRight = new THREE.Vector3();
-const _overviewUp = new THREE.Vector3();
-const _overviewPreviewAim = new THREE.Vector3();
-const _overviewCamPos = new THREE.Vector3();
-
 export const frameVisualSceneMethods = {
   updateVisualRig(
     this: ArchiveSceneRuntime,
@@ -196,7 +188,6 @@ export const frameVisualSceneMethods = {
             ? 1
             : THREE.MathUtils.smoothstep(this.lift.value, 0.12, OVERVIEW_LIFT * 0.72);
         if (this.detailCoverFrontMat) {
-          const paperT = this.detailCoverDissolveProgress.value;
           this.detailCoverFrontMat.color
             .copy(HOVER_STICKER_SHADED_COLOR)
             .lerp(COVER_LIT_COLOR, coverLight);
@@ -204,9 +195,6 @@ export const frameVisualSceneMethods = {
             .copy(HOVER_STICKER_SHADED_EMISSIVE)
             .lerp(COVER_LIT_EMISSIVE, coverLight);
           this.detailCoverFrontMat.emissiveIntensity = THREE.MathUtils.lerp(0.1, 0.48, coverLight);
-          this.detailCoverFrontMat.roughness = THREE.MathUtils.lerp(0.78, 0.92, paperT);
-          this.detailCoverFrontMat.clearcoat = THREE.MathUtils.lerp(0.08, 0, paperT);
-          this.detailCoverFrontMat.specularIntensity = THREE.MathUtils.lerp(0.5, 0.14, paperT);
           this.detailCoverFrontMat.opacity = liftAlpha;
         }
         if (this.detailCoverBackMat) {
@@ -461,24 +449,24 @@ export const frameVisualSceneMethods = {
       // ordinary overview pose here rather than duplicating its construction.
       const span = 6.3;
       const distance = 55;
-      const cameraAim = _overviewAim.set(-0.62, -0.13, 0.43);
-      const viewDirection = _overviewViewDir
-        .set(
-          -Math.sin(OVERVIEW_AZIMUTH) * Math.cos(OVERVIEW_ELEVATION),
-          Math.sin(OVERVIEW_ELEVATION),
-          Math.cos(OVERVIEW_AZIMUTH) * Math.cos(OVERVIEW_ELEVATION),
-        )
-        .normalize();
+      const cameraAim = new THREE.Vector3(-0.62, -0.13, 0.43);
+      const viewDirection = new THREE.Vector3(
+        -Math.sin(OVERVIEW_AZIMUTH) * Math.cos(OVERVIEW_ELEVATION),
+        Math.sin(OVERVIEW_ELEVATION),
+        Math.cos(OVERVIEW_AZIMUTH) * Math.cos(OVERVIEW_ELEVATION),
+      ).normalize();
       const framing = archiveFraming(this.container.clientWidth, this.container.clientHeight, span);
-      const right = _overviewRight.crossVectors(_overviewUpAxis, viewDirection).normalize();
-      const up = _overviewUp.crossVectors(viewDirection, right).normalize();
+      const right = new THREE.Vector3()
+        .crossVectors(new THREE.Vector3(0, 1, 0), viewDirection)
+        .normalize();
+      const up = new THREE.Vector3().crossVectors(viewDirection, right).normalize();
       const width = this.container.clientWidth,
         height = this.container.clientHeight;
       const pixelScale = height / framing.span;
       if (framing.portrait) {
         // Keep the preview camera independent of the live lift, wave and rail.
         // Following model.position here would visually cancel those motions.
-        const previewAim = _overviewPreviewAim.set(
+        const previewAim = new THREE.Vector3(
           0,
           -4.6 + settlingWave(0, 26.56) + OVERVIEW_LIFT + 1.85,
           SELECTED_ROW_ANCHOR_Z,
@@ -489,9 +477,7 @@ export const frameVisualSceneMethods = {
         cameraAim.addScaledVector(right, -Math.min((0.024 * width) / pixelScale, 0.48));
         cameraAim.addScaledVector(up, 0.037 * framing.span);
       }
-      const cameraPosition = _overviewCamPos
-        .copy(cameraAim)
-        .addScaledVector(viewDirection, distance);
+      const cameraPosition = cameraAim.clone().addScaledVector(viewDirection, distance);
       if (this.motion.pointerParallax) {
         cameraPosition.x += this.pointer.x * 0.12;
         cameraPosition.y -= this.pointer.y * 0.12;

@@ -15,7 +15,7 @@ import {
   type RearrangeOverrides,
 } from '../scene-fields';
 import { STICKER_REST_CORNER } from '../scene-detail-meshes';
-import { OVERVIEW_BADGE_SETTLE_SECONDS, OVERVIEW_HEADER_FRACTION } from '../scene-card-painting';
+import { OVERVIEW_BADGE_SETTLE_SECONDS } from '../scene-card-painting';
 import type { ArchiveSceneRuntime } from './runtime-types';
 
 export const browseSceneMethods = {
@@ -246,7 +246,7 @@ export const browseSceneMethods = {
   },
   disposeReloadCaches(this: ArchiveSceneRuntime) {
     this.overviewBadgeUniform.value = this.hoverBadgeFallback ?? this.overviewBadgeTexture;
-    this.overviewBadgeHeightFraction.value = this.hoverBadgeFallback ? 1 : OVERVIEW_HEADER_FRACTION;
+    this.overviewBadgeHeightFraction.value = 1;
     for (const entry of this.overviewHeaderCache.values()) {
       entry.texture.dispose();
     }

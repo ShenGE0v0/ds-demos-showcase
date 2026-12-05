@@ -1,10 +1,4 @@
 import {
-  COVER_CANVAS_H,
-  COVER_CANVAS_W,
-  COVER_DIE_CUT_INSET,
-  COVER_INNER_RADIUS,
-  COVER_OUTER_RADIUS,
-  COVER_PAD,
   FACE_NOTE_RECT,
   FACE_TOGGLE_BTN_RECT,
   TOGGLE_BADGE_H,
@@ -122,89 +116,5 @@ export function drawStandaloneDetailToggle(
     const tw = c.measureText(toggleLabel).width;
     c.fillRect(toggleRight - tw, toggleBaselineY + 8, tw, 2.5);
   }
-  c.restore();
-}
-
-/**
- * 绘制展开详情页背面的纯棉纸底框（无位图文字），文字正文由上层原生 DOM 透视叠层承担。
- */
-export function drawDetailUnderlayPaperWell(canvas: HTMLCanvasElement) {
-  const c = canvas.getContext('2d');
-  if (!c) return;
-  const w = COVER_CANVAS_W;
-  const h = COVER_CANVAS_H;
-  const innerX = COVER_PAD;
-  const innerY = COVER_PAD;
-  const innerW = w - COVER_PAD * 2;
-  const innerH = h - COVER_PAD * 2;
-  const scale = canvas.width > 0 ? canvas.width / COVER_CANVAS_W : 1;
-
-  c.save();
-  c.setTransform(scale, 0, 0, scale, 0, 0);
-
-  c.fillStyle = '#fcfaf5';
-  c.fillRect(0, 0, w, h);
-
-  const grain = getPaperGrainCanvas();
-  const grainPattern = grain ? c.createPattern(grain, 'repeat') : null;
-  if (grainPattern) {
-    c.save();
-    c.globalAlpha = 0.72;
-    c.fillStyle = grainPattern;
-    c.fillRect(0, 0, w, h);
-    c.restore();
-  }
-
-  const edge = COVER_DIE_CUT_INSET + 1;
-  roundedRectPath(c, edge, edge, w - edge * 2, h - edge * 2, COVER_OUTER_RADIUS - 1);
-  c.strokeStyle = 'rgba(88, 76, 62, 0.28)';
-  c.lineWidth = 1.6;
-  c.stroke();
-
-  roundedRectPath(
-    c,
-    edge + 1.5,
-    edge + 1.5,
-    w - (edge + 1.5) * 2,
-    h - (edge + 1.5) * 2,
-    COVER_OUTER_RADIUS - 2.5,
-  );
-  c.strokeStyle = 'rgba(255, 255, 255, 0.90)';
-  c.lineWidth = 1.25;
-  c.stroke();
-
-  c.save();
-  roundedRectPath(c, innerX, innerY, innerW, innerH, COVER_INNER_RADIUS);
-  c.clip();
-  c.fillStyle = '#fbf8f1';
-  c.fillRect(innerX, innerY, innerW, innerH);
-  if (grainPattern) {
-    c.save();
-    c.globalAlpha = 0.48;
-    c.fillStyle = grainPattern;
-    c.fillRect(innerX, innerY, innerW, innerH);
-    c.restore();
-  }
-  c.restore();
-
-  roundedRectPath(c, innerX, innerY, innerW, innerH, COVER_INNER_RADIUS);
-  c.strokeStyle = 'rgba(82, 68, 52, 0.22)';
-  c.lineWidth = 1.5;
-  c.stroke();
-
-  c.save();
-  c.globalCompositeOperation = 'destination-in';
-  roundedRectPath(
-    c,
-    COVER_DIE_CUT_INSET,
-    COVER_DIE_CUT_INSET,
-    w - COVER_DIE_CUT_INSET * 2,
-    h - COVER_DIE_CUT_INSET * 2,
-    COVER_OUTER_RADIUS,
-  );
-  c.fillStyle = '#000000';
-  c.fill();
-  c.restore();
-
   c.restore();
 }

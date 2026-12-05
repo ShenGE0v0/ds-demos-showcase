@@ -1,9 +1,5 @@
-import { Component, lazy, Suspense, useCallback, useRef, useState, type ReactNode } from 'react';
+import { Component, lazy, Suspense, useCallback, useState, type ReactNode } from 'react';
 import type { ArchiveShowcaseProps as UpstreamArchiveShowcaseProps } from './archive';
-import {
-  ArchiveLoadingContent,
-  type ArchiveLoadingStage,
-} from './archive/components/archive-showcase/ArchiveLoadingContent';
 import startupStyles from './archive/components/archive-showcase/ArchiveStartupOverlay.module.css';
 import { Button } from './button';
 import { EmptyState } from './empty-state';
@@ -47,39 +43,22 @@ class ArchiveErrorBoundary extends Component<ArchiveErrorBoundaryProps, { failed
   }
 }
 
-function ArchiveLoadingOverlay({
-  stage,
-  fading = false,
-  reducedMotion = false,
-  onHideComplete,
-}: {
-  stage: ArchiveLoadingStage;
-  fading?: boolean;
-  reducedMotion?: boolean;
-  onHideComplete?: () => void;
-}) {
-  const classes = [
-    startupStyles.loading,
-    fading ? startupStyles.loaded : '',
-    fading ? 'loaded' : '',
-    reducedMotion ? startupStyles.reduceMotion : '',
-  ]
+function ArchiveLoadingFallback({ reducedMotion = false }: { reducedMotion?: boolean }) {
+  const classes = [startupStyles.loading, reducedMotion ? startupStyles.reduceMotion : '']
     .filter(Boolean)
     .join(' ');
-
   return (
-    <div
-      className={classes}
-      role="status"
-      aria-label="正在加载档案场景"
-      data-entry={fading ? 'started' : 'loading'}
-    >
-      <ArchiveLoadingContent
-        stage={stage}
-        hiding={fading}
-        reducedMotion={reducedMotion}
-        onHideComplete={onHideComplete}
-      />
+    <div className={classes} role="status" aria-label="正在加载档案场景" data-entry="loading">
+      <div
+        className={`loading-mark ${startupStyles.loadingMark}`}
+        role="img"
+        aria-label="DeepDemos — AI Demo Archive"
+      >
+        <span className={`loading-wordmark ${startupStyles.loadingWordmark}`}>DEEPDEMOS</span>
+        <span className={`loading-subtitle ${startupStyles.loadingSubtitle}`}>AI DEMO ARCHIVE</span>
+      </div>
+      <span className={startupStyles.loadingLabel}>CONNECTING TO DEEPDEMOS</span>
+      <i className={startupStyles.loadingBar} aria-hidden="true" />
     </div>
   );
 }
@@ -111,27 +90,15 @@ export function ArchiveShowcase({
   emptyTitle = '暂无作品',
   emptyDescription = '公开作品加载后会出现在这里。',
   onError,
-  onReady,
   ...props
 }: ArchiveShowcaseProps) {
   const [LazyArchiveShowcase, setLazyArchiveShowcase] = useState(createArchiveShowcaseLazy);
   const [runtimeFailed, setRuntimeFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const [sceneStage, setSceneStage] = useState<Exclude<ArchiveLoadingStage, 'list'>>('bundle');
-  const [hidingOverlay, setHidingOverlay] = useState(false);
-  const [overlayDone, setOverlayDone] = useState(false);
-  const loadingStartedAtRef = useRef(performance.now());
-
-  const autoEnter = props.skipStartupGate !== false;
-  const reducedMotion = Boolean(props.reducedMotion);
 
   const retry = useCallback(() => {
-    loadingStartedAtRef.current = performance.now();
     setLazyArchiveShowcase(() => createArchiveShowcaseLazy());
     setRuntimeFailed(false);
-    setSceneStage('bundle');
-    setHidingOverlay(false);
-    setOverlayDone(false);
     setAttempt((value) => value + 1);
   }, []);
 
@@ -143,26 +110,6 @@ export function ArchiveShowcase({
     [onError],
   );
 
-  const handleStartupStageChange = useCallback((nextStage: ArchiveLoadingStage) => {
-    if (nextStage === 'list') return;
-    setSceneStage(nextStage);
-  }, []);
-
-  const handleStartupExit = useCallback(() => {
-    setSceneStage('ready');
-    setHidingOverlay(true);
-  }, []);
-
-  const handleReady = useCallback(() => {
-    onReady?.();
-  }, [onReady]);
-
-  const handleHideComplete = useCallback(() => {
-    setOverlayDone(true);
-  }, []);
-
-  const wrapperClassName = `relative overflow-hidden ${containerClassName || 'min-h-[480px]'}`;
-
   if (runtimeFailed) {
     return <ArchiveRuntimeFallback onRetry={retry} />;
   }
@@ -171,46 +118,28 @@ export function ArchiveShowcase({
     return <EmptyState title={emptyTitle} description={emptyDescription} />;
   }
 
-  const activeStage: ArchiveLoadingStage = loading ? 'list' : sceneStage;
-  const showPersistentOverlay = autoEnter && (!overlayDone || loading);
+  const reducedMotion = Boolean(props.reducedMotion);
+  const wrapperClassName = `relative overflow-hidden ${containerClassName || 'min-h-[480px]'}`;
+
+  if (loading) {
+    return (
+      <div className={wrapperClassName}>
+        <ArchiveLoadingFallback reducedMotion={reducedMotion} />
+      </div>
+    );
+  }
 
   return (
     <div className={wrapperClassName}>
-      {!loading ? (
-        <ArchiveErrorBoundary
-          key={attempt}
-          fallback={<ArchiveRuntimeFallback onRetry={retry} />}
-          onError={handleSceneError}
-        >
-          <Suspense
-            fallback={
-              autoEnter ? null : (
-                <ArchiveLoadingOverlay stage="bundle" reducedMotion={reducedMotion} />
-              )
-            }
-          >
-            <LazyArchiveShowcase
-              {...props}
-              records={records}
-              suppressAutoStartupOverlay={autoEnter}
-              loadingStartedAt={loadingStartedAtRef.current}
-              onStartupStageChange={autoEnter ? handleStartupStageChange : undefined}
-              onStartupExit={autoEnter ? handleStartupExit : undefined}
-              onReady={handleReady}
-              onError={handleSceneError}
-            />
-          </Suspense>
-        </ArchiveErrorBoundary>
-      ) : null}
-
-      {showPersistentOverlay ? (
-        <ArchiveLoadingOverlay
-          stage={activeStage}
-          fading={!loading && hidingOverlay}
-          reducedMotion={reducedMotion}
-          onHideComplete={handleHideComplete}
-        />
-      ) : null}
+      <ArchiveErrorBoundary
+        key={attempt}
+        fallback={<ArchiveRuntimeFallback onRetry={retry} />}
+        onError={handleSceneError}
+      >
+        <Suspense fallback={<ArchiveLoadingFallback reducedMotion={reducedMotion} />}>
+          <LazyArchiveShowcase {...props} records={records} onError={handleSceneError} />
+        </Suspense>
+      </ArchiveErrorBoundary>
     </div>
   );
 }

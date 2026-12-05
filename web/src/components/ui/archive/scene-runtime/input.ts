@@ -26,7 +26,6 @@ export const inputSceneMethods = {
   },
   resize(this: ArchiveSceneRuntime) {
     this.cachedCanvasRect = null;
-    this.cachedViewportRect = null;
     this.renderState.invalidate();
     const w = Math.max(1, this.container.clientWidth),
       h = Math.max(1, this.container.clientHeight);
@@ -257,7 +256,6 @@ export const inputSceneMethods = {
       },
       clearCachedCanvasRect: () => {
         this.cachedCanvasRect = null;
-        this.cachedViewportRect = null;
       },
       canBrowse: () => this.canBrowse(),
       canvasRect: () => this.canvasRect(),

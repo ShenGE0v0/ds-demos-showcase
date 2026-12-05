@@ -1,24 +1,7 @@
 import * as THREE from 'three';
 import { InstanceUpdates } from '../instance-updates';
-import {
-  COVER_CANVAS_H,
-  COVER_CANVAS_W,
-  COVER_H,
-  COVER_PAD,
-  COVER_W,
-  STICKER_LOCAL_X,
-  STICKER_LOCAL_Y,
-  STICKER_TILT_Z,
-} from '../detail-card-surface';
-import {
-  DETAIL_DOM_HEIGHT,
-  DETAIL_DOM_RENDER_SCALE,
-  DETAIL_DOM_WIDTH,
-  computeQuadHomographyMatrix3d,
-  type ProjectedCorner2D,
-} from '../detail-card-projection';
-import { clamp01 } from '../mist-etch-dissolve';
-import { sameCell, fileAtCell, COLUMN_SPACING, ROW_SPACING } from '../archive-loop';
+import { STICKER_LOCAL_X, STICKER_LOCAL_Y, STICKER_TILT_Z } from '../detail-card-surface';
+import { cellKey, sameCell, fileAtCell, COLUMN_SPACING, ROW_SPACING } from '../archive-loop';
 import {
   HOVER_PREVIEW_LIFT,
   LIGHT_OVERVIEW_APERTURE_DELTA,
@@ -42,12 +25,6 @@ import type {
   ArchiveSceneHoverLift,
 } from './frame-types';
 
-const _projCornerVec = new THREE.Vector3();
-const _projTL: ProjectedCorner2D = { x: 0, y: 0 };
-const _projTR: ProjectedCorner2D = { x: 0, y: 0 };
-const _projBL: ProjectedCorner2D = { x: 0, y: 0 };
-const _projBR: ProjectedCorner2D = { x: 0, y: 0 };
-
 export const frameRenderSceneMethods = {
   renderFrame(
     this: ArchiveSceneRuntime,
@@ -70,8 +47,9 @@ export const frameRenderSceneMethods = {
       entryZ + this.rail.value,
       Boolean(this.rearrange || this.rearrangeRelease),
     );
-    const selectedCell = this.selectedCell;
-    const outgoing = this.outgoing;
+    this.hiddenCellKeys.clear();
+    for (const o of this.outgoing) this.hiddenCellKeys.add(cellKey(o.cell));
+    this.hiddenCellKeys.add(cellKey(this.selectedCell));
     this.drawnCells.length = 0;
     this.hoverBadgeInstance.value = -1;
     this.drawCoverage.update(this.camera, fog.far + 1.5);
@@ -97,16 +75,7 @@ export const frameRenderSceneMethods = {
     if (useRearrangeOffsets) this.rearrangeRowOffsets.clear();
     for (const cell of this.cells) {
       const { row, lane } = cell;
-      if (row === selectedCell.row && lane === selectedCell.lane) continue;
-      let isOutgoing = false;
-      for (let oIdx = 0; oIdx < outgoing.length; oIdx++) {
-        const oCell = outgoing[oIdx].cell;
-        if (row === oCell.row && lane === oCell.lane) {
-          isOutgoing = true;
-          break;
-        }
-      }
-      if (isOutgoing) continue;
+      if (this.hiddenCellKeys.has(cellKey(cell))) continue;
       let shiftX = 0;
       if (useRearrangeOffsets) {
         let cached = this.rearrangeRowOffsets.get(row);
@@ -309,11 +278,6 @@ export const frameRenderSceneMethods = {
       });
       this.renderState.invalidate();
     }
-    const nextBloomEnabled = !(this.detail >= 0.99 && this.targetDetail > 0);
-    if (this.bloom.enabled !== nextBloomEnabled) {
-      this.bloom.enabled = nextBloomEnabled;
-      this.renderState.invalidate();
-    }
     const renderResult = executeSceneRenderPass({
       scene: this.scene,
       camera: this.camera,
@@ -335,7 +299,6 @@ export const frameRenderSceneMethods = {
       light: this.light,
       fillLight: this.fillLight,
       bokehEnabled: this.bokeh.enabled,
-      bloomEnabled: this.bloom.enabled,
       bokehFocus: bokehUniforms.focus.value,
       bokehAperture: bokehUniforms.aperture.value,
       introElapsed: this.intro?.elapsed ?? -1,
@@ -358,81 +321,10 @@ export const frameRenderSceneMethods = {
     if (!renderResult.rendered) {
       this.reusedFrames++;
       this.consecutiveReusedFrames++;
-    } else {
-      this.consecutiveReusedFrames = 0;
-      this.renderedFrames++;
+      return;
     }
-
-    const projectionCallback = this.onDetailCardProjection;
-    if (projectionCallback) {
-      const progress = this.detailCoverDissolveProgress.value;
-      const showDom =
-        this.targetDetail > 0 &&
-        !this.usePortraitDetailSheet() &&
-        Boolean(this.detailCoverGroup?.visible) &&
-        progress > 0.001;
-      if (!showDom || !this.detailCoverGroup) {
-        if (this.lastDetailProjectionKey !== '') {
-          this.lastDetailProjectionKey = '';
-          projectionCallback(null);
-        }
-      } else {
-        this.camera.updateMatrixWorld();
-        this.detailCoverGroup.updateMatrixWorld();
-        const innerHalfW = COVER_W / 2 - (COVER_PAD / COVER_CANVAS_W) * COVER_W;
-        const innerHalfH = COVER_H / 2 - (COVER_PAD / COVER_CANVAS_H) * COVER_H;
-        const canvasRect = this.canvasRect();
-        if (!this.cachedViewportRect || this.cachedViewportRect.width <= 0) {
-          const viewportEl = this.container.parentElement?.parentElement;
-          this.cachedViewportRect = viewportEl ? viewportEl.getBoundingClientRect() : canvasRect;
-        }
-        const viewportRect = this.cachedViewportRect;
-        const offsetX = canvasRect.left - viewportRect.left;
-        const offsetY = canvasRect.top - viewportRect.top;
-        const mw = this.detailCoverGroup.matrixWorld;
-        const projectCorner = (lx: number, ly: number, out: ProjectedCorner2D) => {
-          _projCornerVec.set(lx, ly, 0).applyMatrix4(mw).project(this.camera);
-          out.x = (_projCornerVec.x * 0.5 + 0.5) * canvasRect.width + offsetX;
-          out.y = (-_projCornerVec.y * 0.5 + 0.5) * canvasRect.height + offsetY;
-        };
-        projectCorner(-innerHalfW, innerHalfH, _projTL);
-        projectCorner(innerHalfW, innerHalfH, _projTR);
-        projectCorner(-innerHalfW, -innerHalfH, _projBL);
-        projectCorner(innerHalfW, -innerHalfH, _projBR);
-        // 超采样：单应矩阵按放大后的局部尺寸求解，图层自己同步放大字号与内边距。
-        // 浏览器于是按 2 倍光栅化再透视缩放，斜视角下的近端不再被位图插值糊掉。
-        const renderScale = DETAIL_DOM_RENDER_SCALE;
-        const matrix3d = computeQuadHomographyMatrix3d(
-          DETAIL_DOM_WIDTH * renderScale,
-          DETAIL_DOM_HEIGHT * renderScale,
-          _projTL,
-          _projTR,
-          _projBL,
-          _projBR,
-        );
-        if (!matrix3d) {
-          if (this.lastDetailProjectionKey !== '') {
-            this.lastDetailProjectionKey = '';
-            projectionCallback(null);
-          }
-        } else {
-          const opacity = clamp01(progress * 1.35);
-          const interactive = this.detailDrawerOpen && progress >= 0.85 && !this.dragging;
-          const key = `${matrix3d}|${progress.toFixed(4)}|${opacity.toFixed(3)}|${interactive ? 1 : 0}|${renderScale}`;
-          if (key !== this.lastDetailProjectionKey) {
-            this.lastDetailProjectionKey = key;
-            projectionCallback({
-              visible: progress > 0.001,
-              matrix3d,
-              opacity,
-              dissolveProgress: progress,
-              interactive,
-              renderScale,
-            });
-          }
-        }
-      }
-    }
+    this.consecutiveReusedFrames = 0;
+    this.renderedFrames++;
   },
 };
 

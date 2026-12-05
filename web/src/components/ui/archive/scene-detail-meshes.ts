@@ -19,7 +19,6 @@ import {
   TOGGLE_PLANE_W,
   drawCoverBackMask,
   drawCoverContactShadow,
-  drawDetailUnderlayPaperWell,
   drawStickerBackMask,
   drawStickerContactShadow,
 } from './detail-card-surface';
@@ -130,11 +129,9 @@ export function buildDetailStickerMesh(
   canvas: HTMLCanvasElement,
   anisotropy: number,
   shadowPeelUniform: { value: THREE.Vector4 },
-  maxTextureSize = 4096,
 ) {
-  const stickerScale = maxTextureSize >= STICKER_CANVAS_W * 2 ? 2 : 1;
-  canvas.width = STICKER_CANVAS_W * stickerScale;
-  canvas.height = STICKER_CANVAS_H * stickerScale;
+  canvas.width = STICKER_CANVAS_W;
+  canvas.height = STICKER_CANVAS_H;
   const stickerTex = createDetailSurfaceTexture(canvas);
   stickerTex.colorSpace = THREE.SRGBColorSpace;
   stickerTex.anisotropy = anisotropy;
@@ -242,11 +239,10 @@ void main() {`,
     emissive: '#f7f4ec',
     emissiveMap: stickerTex,
     emissiveIntensity: 0.46,
-    roughness: 0.84,
+    roughness: 0.72,
     metalness: 0,
-    clearcoat: 0.02,
-    clearcoatRoughness: 0.6,
-    specularIntensity: 0.25,
+    clearcoat: 0.14,
+    clearcoatRoughness: 0.36,
     transmission: 0,
     thickness: 0,
     transparent: true,
@@ -351,13 +347,11 @@ export function buildDetailCoverMesh(
   coverTex.colorSpace = THREE.SRGBColorSpace;
   coverTex.anisotropy = anisotropy;
 
-  underlayCanvas.width = Math.round(COVER_CANVAS_W * 0.5);
-  underlayCanvas.height = Math.round(COVER_CANVAS_H * 0.5);
-  drawDetailUnderlayPaperWell(underlayCanvas);
+  underlayCanvas.width = COVER_CANVAS_W;
+  underlayCanvas.height = COVER_CANVAS_H;
   const underlayTex = createDetailSurfaceTexture(underlayCanvas);
   underlayTex.colorSpace = THREE.SRGBColorSpace;
   underlayTex.anisotropy = anisotropy;
-  underlayTex.needsUpdate = true;
 
   const backCanvas = document.createElement('canvas');
   drawCoverBackMask(backCanvas);
@@ -405,7 +399,6 @@ export function buildDetailCoverMesh(
     metalness: 0,
     clearcoat: 0.08,
     clearcoatRoughness: 0.44,
-    specularIntensity: 0.5,
     transmission: 0,
     thickness: 0,
     transparent: true,

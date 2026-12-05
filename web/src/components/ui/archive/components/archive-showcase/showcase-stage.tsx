@@ -1,14 +1,12 @@
-import { useCallback, useId, type CSSProperties, type MutableRefObject } from 'react';
+import type { CSSProperties, MutableRefObject } from 'react';
 import type { ArchiveStore } from '../../data';
 import type { ModelProvider } from '../../model-provider';
 import type { ModelVoteEntry } from '../../model-votes-data';
 import { ArchiveCoverPreview, type ArchiveCoverPreviewHandle } from './ArchiveCoverPreview';
-import type { ArchiveLoadingStage } from './ArchiveLoadingContent';
 import { ArchiveStartupOverlay, type StartupPhase } from './ArchiveStartupOverlay';
 import { ArchiveTitleOverlay, type ArchiveTitleOverlayHandle } from './ArchiveTitleOverlay';
 import { ArchiveToast, type ArchiveToastHandle } from './ArchiveToast';
 import { DetailAccessRegion, type DetailAccessRegionHandle } from './DetailAccessRegion';
-import { DetailCardOverlay, type DetailCardOverlayHandle } from './DetailCardOverlay';
 import { MobileControls, type MobileControlsHandle } from './MobileControls';
 import {
   MobileDetailSheet,
@@ -30,7 +28,6 @@ interface ShowcaseStageProps {
   mobileControlsRef: MutableRefObject<MobileControlsHandle | null>;
   mobileSheetRef: MutableRefObject<MobileDetailSheetHandle | null>;
   detailAccessRef: MutableRefObject<DetailAccessRegionHandle | null>;
-  detailCardOverlayRef: MutableRefObject<DetailCardOverlayHandle | null>;
   searchModalRef: MutableRefObject<SearchModalHandle | null>;
   toastRef: MutableRefObject<ArchiveToastHandle | null>;
   viewportClassName: string;
@@ -57,18 +54,15 @@ interface ShowcaseStageProps {
   modalOpen: boolean;
   modalClosing: boolean;
   modalSiblingsInert: boolean;
-  stageInert: boolean;
   searchRecords: readonly ArchiveStore['records'][number][];
   searchCategories: readonly string[];
   searchQuery: string;
   searchFilter: string;
   startupPhase: StartupPhase;
-  startupStage: ArchiveLoadingStage;
   startupOverlayVisible: boolean;
   startupFading: boolean;
   startupError: unknown;
   hideStartupControls: boolean;
-  showStartupControls: boolean;
   effectiveReduced: boolean;
   startupPortalTarget?: HTMLElement | null;
   reducedSurfaceTransitions: boolean;
@@ -84,7 +78,7 @@ interface ShowcaseStageProps {
   onOpenSearch: () => void;
   onBackToArchive: () => void;
   onToggleDetail: () => void;
-  onCopyDetailPrompt: () => Promise<boolean>;
+  onCopyDetailPrompt: () => void;
   onDetailFocusIn: () => void;
   onToggleMobileSheet: () => void;
   onMobileSheetDomChange: (state: string) => void;
@@ -107,7 +101,6 @@ export function ShowcaseStage({
   mobileControlsRef,
   mobileSheetRef,
   detailAccessRef,
-  detailCardOverlayRef,
   searchModalRef,
   toastRef,
   viewportClassName,
@@ -134,18 +127,15 @@ export function ShowcaseStage({
   modalOpen,
   modalClosing,
   modalSiblingsInert,
-  stageInert,
   searchRecords,
   searchCategories,
   searchQuery,
   searchFilter,
   startupPhase,
-  startupStage,
   startupOverlayVisible,
   startupFading,
   startupError,
   hideStartupControls,
-  showStartupControls,
   effectiveReduced,
   startupPortalTarget,
   reducedSurfaceTransitions,
@@ -172,12 +162,6 @@ export function ShowcaseStage({
   onCloseSearch,
   onCompleteStartup,
 }: ShowcaseStageProps) {
-  const detailContentId = useId();
-  const returnFocusFromDetail = useCallback(() => {
-    if (detailAccessVisible) detailAccessRef.current?.focusToggle();
-    else onReturnFocusToScene();
-  }, [detailAccessRef, detailAccessVisible, onReturnFocusToScene]);
-
   return (
     <div id="viewport" ref={viewportRef} className={viewportClassName} style={style}>
       <div
@@ -217,12 +201,26 @@ export function ShowcaseStage({
           shouldAnimate={onShouldAnimate}
           onSelectModel={onSelectModel}
         />
+        <MobileControls
+          ref={mobileControlsRef}
+          dockVisible={dockVisible}
+          backVisible={backVisible}
+          animated={!reducedSurfaceTransitions}
+          coarse={coarsePointer}
+          modalOpen={modalOpen}
+          modalSiblingsInert={modalSiblingsInert}
+          onOpenSearch={onOpenSearch}
+          onBackToArchive={onBackToArchive}
+          onReturnFocusToScene={onReturnFocusToScene}
+        />
         <DetailAccessRegion
           ref={detailAccessRef}
           visible={detailAccessVisible}
           open={detailCardOpen}
-          contentId={detailContentId}
+          record={currentSelectedRecord}
+          promptText={promptText}
           onToggle={onToggleDetail}
+          onCopyPrompt={onCopyDetailPrompt}
           onFocusIn={onDetailFocusIn}
         />
         <MobileDetailSheet
@@ -258,39 +256,13 @@ export function ShowcaseStage({
             onClose={onCloseSearch}
           />
         </div>
+        <ArchiveToast ref={toastRef} shouldAnimate={onShouldAnimate} />
       </div>
-      {/* 以下浮层与 DetailCardOverlay 同在 #viewport 层叠上下文，保证 Toast / 触屏控件稳居阅读层之上 */}
-      <DetailCardOverlay
-        ref={detailCardOverlayRef}
-        contentId={detailContentId}
-        open={detailAccessVisible && detailCardOpen}
-        record={currentSelectedRecord}
-        stats={currentSelectedRecord?.stats}
-        modalOpen={modalOpen}
-        stageInert={stageInert}
-        onCopyPrompt={onCopyDetailPrompt}
-        onReturnFocus={returnFocusFromDetail}
-      />
-      <MobileControls
-        ref={mobileControlsRef}
-        dockVisible={dockVisible}
-        backVisible={backVisible}
-        animated={!reducedSurfaceTransitions}
-        coarse={coarsePointer}
-        modalOpen={modalOpen}
-        modalSiblingsInert={modalSiblingsInert}
-        onOpenSearch={onOpenSearch}
-        onBackToArchive={onBackToArchive}
-        onReturnFocusToScene={onReturnFocusToScene}
-      />
-      <ArchiveToast ref={toastRef} shouldAnimate={onShouldAnimate} />
       <ArchiveStartupOverlay
         phase={startupPhase}
-        stage={startupStage}
         visible={startupOverlayVisible}
         fading={startupFading}
         hideControls={hideStartupControls}
-        showControls={showStartupControls}
         reducedMotion={effectiveReduced}
         error={startupError}
         onEnter={onCompleteStartup}

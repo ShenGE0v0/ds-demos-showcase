@@ -8,12 +8,10 @@ import {
 import type { ModelVotePayload } from '../../model-votes-data';
 import type { ArchiveScene } from '../../scene';
 import type { ArchiveCoverPreviewHandle } from './ArchiveCoverPreview';
-import type { ArchiveLoadingStage } from './ArchiveLoadingContent';
 import type { StartupPhase } from './ArchiveStartupOverlay';
 import type { ArchiveTitleOverlayHandle } from './ArchiveTitleOverlay';
 import type { ArchiveToastHandle } from './ArchiveToast';
 import type { DetailAccessRegionHandle } from './DetailAccessRegion';
-import type { DetailCardOverlayHandle } from './DetailCardOverlay';
 import type { MobileControlsHandle } from './MobileControls';
 import type { MobileDetailSheetHandle } from './MobileDetailSheet';
 import type { ModelVotesOverlayHandle } from './ModelVotesOverlay';
@@ -31,10 +29,6 @@ interface ShowcaseStateOptions {
   exposeWindowDebugApi: boolean;
   resolveAssetUrl: (path: string) => string;
   onReady?: () => void;
-  onStartupStageChange?: (stage: ArchiveLoadingStage) => void;
-  loadingStartedAt?: number;
-  onStartupExit?: () => void;
-  suppressAutoStartupOverlay: boolean;
   onError?: (error: unknown) => void;
   onModeChange?: (mode: ShowcaseMode) => void;
   onSelectRecord?: (record: ArchiveRecord, index: number) => void;
@@ -54,10 +48,6 @@ export function useShowcaseState({
   exposeWindowDebugApi,
   resolveAssetUrl,
   onReady,
-  onStartupStageChange,
-  loadingStartedAt,
-  onStartupExit,
-  suppressAutoStartupOverlay,
   onError,
   onModeChange,
   onSelectRecord,
@@ -75,7 +65,6 @@ export function useShowcaseState({
   const mobileControlsRef = useRef<MobileControlsHandle | null>(null);
   const mobileSheetRef = useRef<MobileDetailSheetHandle | null>(null);
   const detailAccessRef = useRef<DetailAccessRegionHandle | null>(null);
-  const detailCardOverlayRef = useRef<DetailCardOverlayHandle | null>(null);
   const searchModalRef = useRef<SearchModalHandle | null>(null);
   const toastRef = useRef<ArchiveToastHandle | null>(null);
 
@@ -92,9 +81,8 @@ export function useShowcaseState({
   const [startupPhase, setStartupPhase] = useState<StartupPhase>(() =>
     rawRecords.length === 0 ? 'empty' : 'loading',
   );
-  const [startupStage, setStartupStage] = useState<ArchiveLoadingStage>('model');
   const [startupOverlayVisible, setStartupOverlayVisible] = useState(
-    () => rawRecords.length === 0 || !skipStartupGate || !suppressAutoStartupOverlay,
+    () => rawRecords.length === 0 || !skipStartupGate,
   );
   const [startupFading, setStartupFading] = useState(false);
   const [startupError, setStartupError] = useState<unknown>(undefined);
@@ -150,16 +138,6 @@ export function useShowcaseState({
   const suppressDetailCallbackRef = useRef(false);
   const onReadyRef = useRef(onReady);
   onReadyRef.current = onReady;
-  const onStartupStageChangeRef = useRef(onStartupStageChange);
-  onStartupStageChangeRef.current = onStartupStageChange;
-  const loadingStartedAtRef = useRef(loadingStartedAt ?? performance.now());
-  if (loadingStartedAt !== undefined) {
-    loadingStartedAtRef.current = loadingStartedAt;
-  }
-  const onStartupExitRef = useRef(onStartupExit);
-  onStartupExitRef.current = onStartupExit;
-  const suppressAutoStartupOverlayRef = useRef(suppressAutoStartupOverlay);
-  suppressAutoStartupOverlayRef.current = suppressAutoStartupOverlay;
   const onErrorRef = useRef(onError);
   onErrorRef.current = onError;
   const onModeChangeRef = useRef(onModeChange);
@@ -188,14 +166,12 @@ export function useShowcaseState({
     coverPreviewRef,
     detailAccessRef,
     detailCardOpen,
-    detailCardOverlayRef,
     exposeWindowDebugApiRef,
     focusRafRef,
     fpsRef,
     hoveredIndex,
     introActive,
     loadRequestRef,
-    loadingStartedAtRef,
     mobileControlsRef,
     mobileSheetRef,
     modalClosing,
@@ -210,8 +186,6 @@ export function useShowcaseState({
     onModelSortChangeRef,
     onReadyRef,
     onSelectRecordRef,
-    onStartupExitRef,
-    onStartupStageChangeRef,
     pendingDetailFocusRef,
     previousFocusRef,
     ready,
@@ -244,7 +218,6 @@ export function useShowcaseState({
     setStartupFading,
     setStartupOverlayVisible,
     setStartupPhase,
-    setStartupStage,
     setStoreRevision,
     setUncontrolledMode,
     skipStartupGateRef,
@@ -256,10 +229,8 @@ export function useShowcaseState({
     startupOverlayVisible,
     startupPhase,
     startupPhaseRef,
-    startupStage,
     storeRef,
     storeRevision,
-    suppressAutoStartupOverlayRef,
     suppressDetailCallbackRef,
     titleOverlayRef,
     toastRef,

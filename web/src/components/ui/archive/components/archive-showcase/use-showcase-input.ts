@@ -2,7 +2,6 @@ import { useEffect, type MutableRefObject } from 'react';
 import type { ArchiveStore } from '../../data';
 import type { ArchiveScene } from '../../scene';
 import type { DetailAccessRegionHandle } from './DetailAccessRegion';
-import type { DetailCardOverlayHandle } from './DetailCardOverlay';
 import type { MobileDetailSheetHandle } from './MobileDetailSheet';
 import type { ShowcaseMode } from './types';
 import { readPointerCoarse } from './use-showcase-viewport';
@@ -13,7 +12,6 @@ interface ShowcaseInputOptions {
   sceneRef: MutableRefObject<ArchiveScene | null>;
   mobileSheetRef: MutableRefObject<MobileDetailSheetHandle | null>;
   detailAccessRef: MutableRefObject<DetailAccessRegionHandle | null>;
-  detailCardOverlayRef: MutableRefObject<DetailCardOverlayHandle | null>;
   storeRef: MutableRefObject<ArchiveStore>;
   selectedIndexRef: MutableRefObject<number>;
   activeModeRef: MutableRefObject<ShowcaseMode>;
@@ -39,7 +37,6 @@ export function useShowcaseInput(options: ShowcaseInputOptions) {
     sceneRef,
     mobileSheetRef,
     detailAccessRef,
-    detailCardOverlayRef,
     storeRef,
     selectedIndexRef,
     activeModeRef,
@@ -125,6 +122,12 @@ export function useShowcaseInput(options: ShowcaseInputOptions) {
       }
       const mobileSheetElement = viewportRef.current?.querySelector('#mobile-detail-sheet');
       if (
+        detailAccessRef.current?.containsActiveElement() ||
+        Boolean(mobileSheetElement?.contains(document.activeElement))
+      ) {
+        return;
+      }
+      if (
         (event.ctrlKey || event.metaKey) &&
         !event.altKey &&
         !event.shiftKey &&
@@ -132,16 +135,9 @@ export function useShowcaseInput(options: ShowcaseInputOptions) {
         activeModeRef.current === 'detail' &&
         sceneRef.current?.isDetailCardOpen
       ) {
-        if (detailCardOverlayRef.current?.selectAllText()) {
+        if (sceneRef.current.selectAllDetailText()) {
           event.preventDefault();
         }
-        return;
-      }
-      if (
-        detailAccessRef.current?.containsActiveElement() ||
-        detailCardOverlayRef.current?.containsActiveElement() ||
-        Boolean(mobileSheetElement?.contains(document.activeElement))
-      ) {
         return;
       }
       if (hasModifier) return;
@@ -239,7 +235,6 @@ export function useShowcaseInput(options: ShowcaseInputOptions) {
     closeModal,
     controlledDetailOpenRef,
     detailAccessRef,
-    detailCardOverlayRef,
     mobileSheetRef,
     modalClosingRef,
     modalOpenRef,

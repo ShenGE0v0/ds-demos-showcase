@@ -15,7 +15,6 @@
     sans-serif;
   font-synthesis: none;
   box-sizing: border-box;
-  --edge: 59px;
 }
 
 .showcaseViewport *,
@@ -276,11 +275,25 @@
   opacity: 0.15;
 }
 
-.showcaseViewport :global(.detail-access button) {
+.showcaseViewport :global(.detail-access button),
+.showcaseViewport :global(.detail-access a) {
   color: inherit;
   text-decoration: underline;
   text-underline-offset: 0.25em;
   min-height: 2rem;
+}
+
+.showcaseViewport :global(.detail-access section) {
+  margin-top: 0.75rem;
+  max-height: min(72vh, 32rem);
+  overflow: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+}
+
+.showcaseViewport :global(.detail-access p) {
+  white-space: pre-wrap;
+  line-height: 1.5;
 }
 
 .showcaseViewport :global([data-mode='archive'] > .clean-archive-title),

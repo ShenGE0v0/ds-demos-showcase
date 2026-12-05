@@ -16,7 +16,6 @@ import {
   shiftArchiveField,
   type ArchiveFieldSnapshot,
 } from '../scene-fields';
-import { OVERVIEW_HEADER_FRACTION } from '../scene-card-painting';
 import type { ArchiveSceneRuntime } from './runtime-types';
 
 export const dataSceneMethods = {
@@ -270,7 +269,7 @@ export const dataSceneMethods = {
     if (!cachedFull) return;
     if (this.overviewBadgeUniform.value === cachedFull.texture) {
       this.overviewBadgeUniform.value = this.overviewBadgeTexture;
-      this.overviewBadgeHeightFraction.value = OVERVIEW_HEADER_FRACTION;
+      this.overviewBadgeHeightFraction.value = 1;
     }
     cachedFull.texture.dispose();
     this.overviewFullCache.delete(index);
@@ -294,7 +293,7 @@ export const dataSceneMethods = {
     if (cachedHeader) {
       if (this.overviewBadgeUniform.value === cachedHeader.texture) {
         this.overviewBadgeUniform.value = this.overviewBadgeTexture;
-        this.overviewBadgeHeightFraction.value = OVERVIEW_HEADER_FRACTION;
+        this.overviewBadgeHeightFraction.value = 1;
       }
       cachedHeader.texture.dispose();
       this.overviewHeaderCache.delete(index);

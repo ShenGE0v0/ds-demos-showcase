@@ -154,7 +154,6 @@ export function useShowcasePresentation({
     reducedSurfaceTransitions: !motionActive('surfaceTransitions'),
     resolvedCoverUrl,
     stageClassName: stageClassName || undefined,
-    stageInert,
     viewportClassName,
   };
 }

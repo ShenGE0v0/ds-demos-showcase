@@ -49,10 +49,6 @@ export const ArchiveShowcase = forwardRef<ArchiveShowcaseHandle, ArchiveShowcase
       className,
       style,
       onReady,
-      onStartupStageChange,
-      loadingStartedAt,
-      onStartupExit,
-      suppressAutoStartupOverlay = false,
       onError,
       onCopyPrompt,
       exposeWindowDebugApi = false,
@@ -72,14 +68,12 @@ export const ArchiveShowcase = forwardRef<ArchiveShowcaseHandle, ArchiveShowcase
       coverPreviewRef,
       detailAccessRef,
       detailCardOpen,
-      detailCardOverlayRef,
       exposeWindowDebugApiRef,
       focusRafRef,
       fpsRef,
       hoveredIndex,
       introActive,
       loadRequestRef,
-      loadingStartedAtRef,
       mobileControlsRef,
       mobileSheetRef,
       modalClosing,
@@ -94,8 +88,6 @@ export const ArchiveShowcase = forwardRef<ArchiveShowcaseHandle, ArchiveShowcase
       onModelSortChangeRef,
       onReadyRef,
       onSelectRecordRef,
-      onStartupExitRef,
-      onStartupStageChangeRef,
       pendingDetailFocusRef,
       previousFocusRef,
       ready,
@@ -128,7 +120,6 @@ export const ArchiveShowcase = forwardRef<ArchiveShowcaseHandle, ArchiveShowcase
       setStartupFading,
       setStartupOverlayVisible,
       setStartupPhase,
-      setStartupStage,
       setStoreRevision,
       setUncontrolledMode,
       skipStartupGateRef,
@@ -140,10 +131,8 @@ export const ArchiveShowcase = forwardRef<ArchiveShowcaseHandle, ArchiveShowcase
       startupOverlayVisible,
       startupPhase,
       startupPhaseRef,
-      startupStage,
       storeRef,
       storeRevision,
-      suppressAutoStartupOverlayRef,
       suppressDetailCallbackRef,
       titleOverlayRef,
       toastRef,
@@ -159,10 +148,6 @@ export const ArchiveShowcase = forwardRef<ArchiveShowcaseHandle, ArchiveShowcase
       exposeWindowDebugApi,
       resolveAssetUrl,
       onReady,
-      onStartupStageChange,
-      loadingStartedAt,
-      onStartupExit,
-      suppressAutoStartupOverlay,
       onError,
       onModeChange,
       onSelectRecord,
@@ -359,7 +344,6 @@ export const ArchiveShowcase = forwardRef<ArchiveShowcaseHandle, ArchiveShowcase
       sceneContainerRef,
       sceneRef,
       storeRef,
-      detailCardOverlayRef,
       modelVotesRef,
       mobileSheetRef,
       activeModeRef,
@@ -368,8 +352,6 @@ export const ArchiveShowcase = forwardRef<ArchiveShowcaseHandle, ArchiveShowcase
       readyRef,
       modalOpenRef,
       skipStartupGateRef,
-      suppressAutoStartupOverlayRef,
-      loadingStartedAtRef,
       controlledDetailOpenRef,
       pendingDetailFocusRef,
       suppressDetailCallbackRef,
@@ -379,8 +361,6 @@ export const ArchiveShowcase = forwardRef<ArchiveShowcaseHandle, ArchiveShowcase
       motionPrefsRef,
       resolveAssetUrlRef,
       onReadyRef,
-      onStartupStageChangeRef,
-      onStartupExitRef,
       onErrorRef,
       onDetailOpenChangeRef,
       onCopyPromptRef,
@@ -394,7 +374,6 @@ export const ArchiveShowcase = forwardRef<ArchiveShowcaseHandle, ArchiveShowcase
         setStartupFading,
         setStartupOverlayVisible,
         setStartupPhase,
-        setStartupStage,
       },
       motionActive,
       notify: navigation.notify,
@@ -413,7 +392,6 @@ export const ArchiveShowcase = forwardRef<ArchiveShowcaseHandle, ArchiveShowcase
       sceneRef,
       mobileSheetRef,
       detailAccessRef,
-      detailCardOverlayRef,
       storeRef,
       selectedIndexRef,
       activeModeRef,
@@ -540,7 +518,6 @@ export const ArchiveShowcase = forwardRef<ArchiveShowcaseHandle, ArchiveShowcase
         mobileControlsRef={mobileControlsRef}
         mobileSheetRef={mobileSheetRef}
         detailAccessRef={detailAccessRef}
-        detailCardOverlayRef={detailCardOverlayRef}
         searchModalRef={searchModalRef}
         toastRef={toastRef}
         viewportClassName={presentation.viewportClassName}
@@ -569,18 +546,15 @@ export const ArchiveShowcase = forwardRef<ArchiveShowcaseHandle, ArchiveShowcase
         modalOpen={modalOpen}
         modalClosing={modalClosing}
         modalSiblingsInert={presentation.modalSiblingsInert}
-        stageInert={presentation.stageInert}
         searchRecords={presentation.currentRecords}
         searchCategories={presentation.currentCategories}
         searchQuery={searchQuery}
         searchFilter={searchFilter}
         startupPhase={startupPhase}
-        startupStage={startupStage}
         startupOverlayVisible={startupOverlayVisible}
         startupFading={startupFading}
         startupError={startupError}
         hideStartupControls={!skipStartupGate && activeMode !== 'archive'}
-        showStartupControls={!skipStartupGate}
         effectiveReduced={effectiveReduced}
         startupPortalTarget={startupPortalTarget}
         reducedSurfaceTransitions={presentation.reducedSurfaceTransitions}
@@ -627,7 +601,7 @@ export const ArchiveShowcase = forwardRef<ArchiveShowcaseHandle, ArchiveShowcase
             sceneRef.current.setDetailCardOpen(!sceneRef.current.isDetailCardOpen);
           }
         }}
-        onCopyDetailPrompt={() => sceneRef.current?.copyDetailPrompt() ?? Promise.resolve(false)}
+        onCopyDetailPrompt={() => void sceneRef.current?.copyDetailPrompt()}
         onDetailFocusIn={() => {
           pendingDetailFocusRef.current = false;
         }}

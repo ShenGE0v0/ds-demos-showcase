@@ -8,20 +8,16 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { Button } from '../ui';
-import { ArchiveLoadingContent, type ArchiveLoadingStage } from './ArchiveLoadingContent';
 import styles from './ArchiveStartupOverlay.module.css';
 
 export type StartupPhase = 'empty' | 'loading' | 'waiting' | 'started' | 'error';
 
 export interface ArchiveStartupOverlayProps {
   phase: StartupPhase;
-  stage?: ArchiveLoadingStage;
   visible: boolean;
   fading: boolean;
   hideControls: boolean;
-  showControls?: boolean;
   reducedMotion: boolean;
-  animateOnMount?: boolean;
   error?: unknown;
   onEnter: () => void;
   onReconnect?: () => void;
@@ -30,13 +26,10 @@ export interface ArchiveStartupOverlayProps {
 
 export function ArchiveStartupOverlay({
   phase,
-  stage,
   visible,
   fading,
   hideControls,
-  showControls = true,
   reducedMotion,
-  animateOnMount = true,
   error,
   onEnter,
   onReconnect,
@@ -46,25 +39,13 @@ export function ArchiveStartupOverlay({
   const rootRef = useRef<HTMLElement | null>(null);
   rootRef.current = portalTarget ?? inlineRef.current;
 
-  const resolvedStage: ArchiveLoadingStage =
-    stage ?? (phase === 'waiting' || phase === 'started' ? 'ready' : 'model');
-
   useLayoutEffect(() => {
     const el = portalTarget;
     if (!el) return;
     el.hidden = !visible;
     el.inert = fading || !visible;
     if (!visible) return;
-    const dataEntry =
-      phase === 'empty'
-        ? 'empty'
-        : phase === 'error'
-          ? 'error'
-          : phase === 'waiting'
-            ? 'waiting'
-            : phase === 'started'
-              ? 'started'
-              : 'loading';
+    const waiting = phase === 'waiting';
     const classes = [
       styles.loading,
       fading ? styles.loaded : '',
@@ -74,38 +55,29 @@ export function ArchiveStartupOverlay({
       .filter(Boolean)
       .join(' ');
     el.className = classes;
-    el.dataset.entry = dataEntry;
+    el.dataset.entry =
+      phase === 'empty' ? 'empty' : phase === 'error' ? 'error' : waiting ? 'waiting' : 'loading';
+    el.setAttribute('role', 'dialog');
     if (phase === 'empty') {
-      el.setAttribute('role', 'dialog');
       el.setAttribute('aria-modal', 'false');
       el.setAttribute('aria-labelledby', 'empty-archive-title');
       el.removeAttribute('aria-describedby');
       el.removeAttribute('aria-label');
     } else if (phase === 'error') {
-      el.setAttribute('role', 'dialog');
       el.setAttribute('aria-modal', 'true');
       el.setAttribute('aria-labelledby', 'startup-error-title');
       el.setAttribute('aria-describedby', 'startup-error-help');
       el.removeAttribute('aria-label');
-    } else if (showControls) {
-      el.setAttribute('role', 'dialog');
+    } else {
       el.setAttribute('aria-modal', 'true');
       el.setAttribute('aria-label', '进入 DeepDemos 档案终端');
       el.removeAttribute('aria-labelledby');
       el.removeAttribute('aria-describedby');
-    } else {
-      el.setAttribute('role', 'status');
-      el.removeAttribute('aria-modal');
-      el.setAttribute('aria-label', '正在加载档案场景');
-      el.removeAttribute('aria-labelledby');
-      el.removeAttribute('aria-describedby');
     }
-  }, [portalTarget, phase, visible, fading, reducedMotion, showControls]);
+  }, [portalTarget, phase, visible, fading, reducedMotion]);
 
   useEffect(() => {
-    if (!portalTarget || !visible || !showControls || phase === 'empty' || phase === 'error') {
-      return;
-    }
+    if (!portalTarget || !visible) return;
     const waiting = phase === 'waiting';
     const onClick = (e: globalThis.MouseEvent) => {
       e.stopPropagation();
@@ -132,7 +104,7 @@ export function ArchiveStartupOverlay({
       portalTarget.removeEventListener('click', onClick);
       portalTarget.removeEventListener('keydown', onKeyDown);
     };
-  }, [portalTarget, visible, phase, onEnter, showControls]);
+  }, [portalTarget, visible, phase, onEnter]);
 
   useEffect(() => {
     const root = inlineRef.current;
@@ -144,7 +116,7 @@ export function ArchiveStartupOverlay({
     if (!visible) return;
     const root = portalTarget ?? inlineRef.current;
     if (!root) return;
-    if (showControls && phase === 'waiting' && !fading) {
+    if (phase === 'waiting' && !fading) {
       root.querySelector<HTMLButtonElement>('.entry-start')?.focus({
         preventScroll: true,
       });
@@ -153,7 +125,7 @@ export function ArchiveStartupOverlay({
         preventScroll: true,
       });
     }
-  }, [portalTarget, phase, fading, visible, showControls]);
+  }, [portalTarget, phase, fading, visible]);
 
   if (!visible) return null;
 
@@ -169,53 +141,61 @@ export function ArchiveStartupOverlay({
     const reason =
       error instanceof Error && error.message ? error.message : String(error ?? '未知错误');
     body = (
-      <div className={`error-state ${styles.errorState}`}>
-        <strong id="startup-error-title">CONNECTION INTERRUPTED</strong>
-        <p id="startup-error-help">
-          档案终端未能载入。请检查网络和浏览器硬件加速设置，然后重新连接。
-        </p>
-        <p className={`error-detail ${styles.errorDetail}`}>{reason}</p>
-        <Button
-          className={`entry-start ${styles.errorReconnect}`}
-          onClick={() => {
-            if (onReconnect) onReconnect();
-            else location.reload();
-          }}
-        >
-          RECONNECT →
-        </Button>
-      </div>
+      <>
+        <i className={styles.loadingBar} hidden aria-hidden="true" />
+        <div className={`error-state ${styles.errorState}`}>
+          <strong id="startup-error-title">CONNECTION INTERRUPTED</strong>
+          <p id="startup-error-help">
+            档案终端未能载入。请检查网络和浏览器硬件加速设置，然后重新连接。
+          </p>
+          <p className={`error-detail ${styles.errorDetail}`}>{reason}</p>
+          <Button
+            className={`entry-start ${styles.errorReconnect}`}
+            onClick={() => {
+              if (onReconnect) onReconnect();
+              else location.reload();
+            }}
+          >
+            RECONNECT →
+          </Button>
+        </div>
+      </>
     );
   } else {
     const waiting = phase === 'waiting';
     body = (
-      <ArchiveLoadingContent
-        stage={resolvedStage}
-        hiding={fading}
-        reducedMotion={reducedMotion}
-        animateOnMount={animateOnMount}
-      >
-        {showControls ? (
-          <div
-            className={`entry-controls ${styles.entryControls}`}
-            style={hideControls ? { visibility: 'hidden' } : undefined}
+      <>
+        <div
+          className={`loading-mark ${styles.loadingMark}`}
+          role="img"
+          aria-label="DeepDemos — AI Demo Archive"
+        >
+          <span className={`loading-wordmark ${styles.loadingWordmark}`}>DEEPDEMOS</span>
+          <span className={`loading-subtitle ${styles.loadingSubtitle}`}>AI DEMO ARCHIVE</span>
+        </div>
+        <span className={styles.loadingLabel}>
+          {waiting ? 'DEEPDEMOS / READY' : 'CONNECTING TO DEEPDEMOS'}
+        </span>
+        <i className={styles.loadingBar} aria-hidden="true" />
+        <div
+          className={`entry-controls ${styles.entryControls}`}
+          style={hideControls ? { visibility: 'hidden' } : undefined}
+        >
+          <Button
+            className={`entry-start ${styles.entryStart}`}
+            disabled={!waiting}
+            onClick={(e) => {
+              e.stopPropagation();
+              if (waiting) onEnter();
+            }}
           >
-            <Button
-              className={`entry-start ${styles.entryStart}`}
-              disabled={!waiting}
-              onClick={(e) => {
-                e.stopPropagation();
-                if (waiting) onEnter();
-              }}
-            >
-              {waiting ? '点击进入 →' : '正在准备终端…'}
-            </Button>
-            <p className={`entry-status ${styles.entryStatus}`} role="status">
-              {waiting ? '轻触屏幕或按 Enter 开始' : '资源就绪后即可进入'}
-            </p>
-          </div>
-        ) : null}
-      </ArchiveLoadingContent>
+            {waiting ? '点击进入 →' : '正在准备终端…'}
+          </Button>
+          <p className={`entry-status ${styles.entryStatus}`} role="status">
+            {waiting ? '轻触屏幕或按 Enter 开始' : '资源就绪后即可进入'}
+          </p>
+        </div>
+      </>
     );
   }
 
@@ -224,16 +204,6 @@ export function ArchiveStartupOverlay({
   }
 
   const waiting = phase === 'waiting';
-  const dataEntry =
-    phase === 'empty'
-      ? 'empty'
-      : phase === 'error'
-        ? 'error'
-        : phase === 'waiting'
-          ? 'waiting'
-          : phase === 'started'
-            ? 'started'
-            : 'loading';
   const classes = [
     styles.loading,
     fading ? styles.loaded : '',
@@ -274,21 +244,6 @@ export function ArchiveStartupOverlay({
     );
   }
 
-  if (!showControls) {
-    return (
-      <div
-        id="loading"
-        ref={inlineRef}
-        className={classes}
-        role="status"
-        aria-label="正在加载档案场景"
-        data-entry={dataEntry}
-      >
-        {body}
-      </div>
-    );
-  }
-
   return (
     <div
       id="loading"
@@ -297,7 +252,7 @@ export function ArchiveStartupOverlay({
       role="dialog"
       aria-modal="true"
       aria-label="进入 DeepDemos 档案终端"
-      data-entry={dataEntry}
+      data-entry={waiting ? 'waiting' : 'loading'}
       onClick={(e: MouseEvent<HTMLDivElement>) => {
         e.stopPropagation();
         if (waiting) onEnter();

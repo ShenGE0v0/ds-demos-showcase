@@ -2,7 +2,6 @@ import type { CSSProperties } from 'react';
 import type { ArchiveCoverResolver, ArchiveRecord, ArchiveRecordInput } from '../../data';
 import type { ModelVotePayload } from '../../model-votes-data';
 import type { RenderQuality } from '../../render-quality';
-import type { ArchiveLoadingStage } from './ArchiveLoadingContent';
 
 export type ShowcaseMode = 'archive' | 'detail';
 
@@ -30,10 +29,6 @@ export interface ArchiveShowcaseProps {
   className?: string;
   style?: CSSProperties;
   onReady?: () => void;
-  onStartupStageChange?: (stage: ArchiveLoadingStage) => void;
-  loadingStartedAt?: number;
-  onStartupExit?: () => void;
-  suppressAutoStartupOverlay?: boolean;
   onError?: (error: unknown) => void;
   onCopyPrompt?: (text: string, record: ArchiveRecord) => Promise<boolean> | boolean | void;
   exposeWindowDebugApi?: boolean;

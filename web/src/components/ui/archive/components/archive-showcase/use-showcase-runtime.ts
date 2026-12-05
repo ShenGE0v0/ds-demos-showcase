@@ -9,13 +9,9 @@ import type { ArchiveNavigation } from '../../archive-loop';
 import type { ArchiveStore } from '../../data';
 import { enableGamepad } from '../../gamepad';
 import type { MotionKey, MotionPreferences } from '../../motion-preferences';
-import { MIST_HIDE_DURATION_MS } from '../../mist-etch-dissolve';
 import type { RenderQuality } from '../../render-quality';
 import { ArchiveScene } from '../../scene';
-import type { ArchiveLoadingStage } from './ArchiveLoadingContent';
 import type { ArchiveStartupOverlayProps } from './ArchiveStartupOverlay';
-import type { DetailCardOverlayHandle } from './DetailCardOverlay';
-import { MIN_LOADING_DISPLAY_MS, MIN_READY_HOLD_MS } from './use-archive-loading-dissolve';
 import type { MobileDetailSheetHandle } from './MobileDetailSheet';
 import type { ModelVotesOverlayHandle } from './ModelVotesOverlay';
 import { copyTextToClipboard } from './shared';
@@ -33,7 +29,6 @@ interface RuntimeSetters {
   setStartupFading: Dispatch<SetStateAction<boolean>>;
   setStartupOverlayVisible: Dispatch<SetStateAction<boolean>>;
   setStartupPhase: Dispatch<SetStateAction<StartupPhase>>;
-  setStartupStage: Dispatch<SetStateAction<ArchiveLoadingStage>>;
 }
 
 interface ShowcaseRuntimeOptions {
@@ -44,7 +39,6 @@ interface ShowcaseRuntimeOptions {
   sceneContainerRef: MutableRefObject<HTMLDivElement | null>;
   sceneRef: MutableRefObject<ArchiveScene | null>;
   storeRef: MutableRefObject<ArchiveStore>;
-  detailCardOverlayRef: MutableRefObject<DetailCardOverlayHandle | null>;
   modelVotesRef: MutableRefObject<ModelVotesOverlayHandle | null>;
   mobileSheetRef: MutableRefObject<MobileDetailSheetHandle | null>;
   activeModeRef: MutableRefObject<ShowcaseMode>;
@@ -53,8 +47,6 @@ interface ShowcaseRuntimeOptions {
   readyRef: MutableRefObject<boolean>;
   modalOpenRef: MutableRefObject<boolean>;
   skipStartupGateRef: MutableRefObject<boolean>;
-  suppressAutoStartupOverlayRef: MutableRefObject<boolean>;
-  loadingStartedAtRef: MutableRefObject<number>;
   controlledDetailOpenRef: MutableRefObject<boolean | undefined>;
   pendingDetailFocusRef: MutableRefObject<boolean>;
   suppressDetailCallbackRef: MutableRefObject<boolean>;
@@ -64,8 +56,6 @@ interface ShowcaseRuntimeOptions {
   motionPrefsRef: MutableRefObject<MotionPreferences>;
   resolveAssetUrlRef: MutableRefObject<(path: string) => string>;
   onReadyRef: MutableRefObject<(() => void) | undefined>;
-  onStartupStageChangeRef: MutableRefObject<((stage: ArchiveLoadingStage) => void) | undefined>;
-  onStartupExitRef: MutableRefObject<(() => void) | undefined>;
   onErrorRef: MutableRefObject<((error: unknown) => void) | undefined>;
   onDetailOpenChangeRef: MutableRefObject<((open: boolean) => void) | undefined>;
   onCopyPromptRef: MutableRefObject<
@@ -93,7 +83,6 @@ export function useShowcaseRuntime(options: ShowcaseRuntimeOptions) {
     sceneContainerRef,
     sceneRef,
     storeRef,
-    detailCardOverlayRef,
     modelVotesRef,
     mobileSheetRef,
     activeModeRef,
@@ -102,8 +91,6 @@ export function useShowcaseRuntime(options: ShowcaseRuntimeOptions) {
     readyRef,
     modalOpenRef,
     skipStartupGateRef,
-    suppressAutoStartupOverlayRef,
-    loadingStartedAtRef,
     controlledDetailOpenRef,
     pendingDetailFocusRef,
     suppressDetailCallbackRef,
@@ -113,8 +100,6 @@ export function useShowcaseRuntime(options: ShowcaseRuntimeOptions) {
     motionPrefsRef,
     resolveAssetUrlRef,
     onReadyRef,
-    onStartupStageChangeRef,
-    onStartupExitRef,
     onErrorRef,
     onDetailOpenChangeRef,
     onCopyPromptRef,
@@ -139,19 +124,15 @@ export function useShowcaseRuntime(options: ShowcaseRuntimeOptions) {
     setStartupFading,
     setStartupOverlayVisible,
     setStartupPhase,
-    setStartupStage,
   } = setters;
 
   const completeStartup = useCallback(() => {
     if (startedRef.current || !readyRef.current) return;
     startedRef.current = true;
     setStarted(true);
-    setStartupStage('ready');
-    onStartupStageChangeRef.current?.('ready');
     setStartupPhase('started');
-    const fade = motionActive('surfaceTransitions') ? MIST_HIDE_DURATION_MS : 0;
+    const fade = motionActive('surfaceTransitions') ? 600 : 0;
     setStartupFading(true);
-    onStartupExitRef.current?.();
     const initialMode = activeModeRef.current;
     if (stageRef.current) stageRef.current.dataset.mode = initialMode;
     sceneRef.current?.setMode(initialMode);
@@ -188,8 +169,6 @@ export function useShowcaseRuntime(options: ShowcaseRuntimeOptions) {
     controlledDetailOpenRef,
     modelVotesRef,
     motionActive,
-    onStartupExitRef,
-    onStartupStageChangeRef,
     prewarmDatasetProviders,
     readyRef,
     returnFocusToScene,
@@ -199,7 +178,6 @@ export function useShowcaseRuntime(options: ShowcaseRuntimeOptions) {
     setStartupFading,
     setStartupOverlayVisible,
     setStartupPhase,
-    setStartupStage,
     stageRef,
     startedRef,
     startupPortalTarget,
@@ -224,9 +202,7 @@ export function useShowcaseRuntime(options: ShowcaseRuntimeOptions) {
     setStarted(false);
     startedRef.current = false;
     setStartupPhase('loading');
-    setStartupStage('model');
-    onStartupStageChangeRef.current?.('model');
-    setStartupOverlayVisible(!skipStartupGateRef.current || !suppressAutoStartupOverlayRef.current);
+    setStartupOverlayVisible(!skipStartupGateRef.current);
     setStartupFading(false);
     setStartupError(undefined);
 
@@ -327,9 +303,6 @@ export function useShowcaseRuntime(options: ShowcaseRuntimeOptions) {
       notify(copied ? '已复制选中文本' : '复制失败，请检查浏览器剪贴板权限');
       return copied;
     };
-    scene.onDetailCardProjection = (projection) => {
-      detailCardOverlayRef.current?.applyProjection(projection);
-    };
 
     const frameInterval = () => {
       const cap = effectiveQualityRef.current.frameRate;
@@ -338,15 +311,8 @@ export function useShowcaseRuntime(options: ShowcaseRuntimeOptions) {
       if (!focused && !document.hidden) {
         return 1000 / Math.min(cap, 20);
       }
-      if (!document.hidden) {
-        if (scene.isSettled && !scene.isIdle) {
-          return 1000 / Math.min(cap, 10);
-        }
-        if (scene.isIdle) {
-          return 1000 / Math.min(cap, 15);
-        }
-      }
-      return 1000 / cap;
+      const settled = !document.hidden && (scene.isIdle || scene.isSettled);
+      return 1000 / (settled ? Math.min(cap, 15) : cap);
     };
 
     const frame = (milliseconds: number) => {
@@ -401,8 +367,7 @@ export function useShowcaseRuntime(options: ShowcaseRuntimeOptions) {
     };
 
     const wakeScene = () => scene.wake();
-    container.addEventListener('pointermove', wakeScene, { passive: true });
-    const wakeEvents = ['pointerdown', 'keydown', 'wheel'] as const;
+    const wakeEvents = ['pointermove', 'pointerdown', 'keydown', 'wheel'] as const;
     for (const type of wakeEvents) {
       document.addEventListener(type, wakeScene, {
         passive: true,
@@ -422,8 +387,6 @@ export function useShowcaseRuntime(options: ShowcaseRuntimeOptions) {
         scene.setQuality(effectiveQualityRef.current);
         scene.select(selectedIndexRef.current);
         if (activeModeRef.current !== 'detail') {
-          setStartupStage('warmup');
-          onStartupStageChangeRef.current?.('warmup');
           await scene.warmUpOverview();
         }
         if (cancelled) return;
@@ -434,23 +397,8 @@ export function useShowcaseRuntime(options: ShowcaseRuntimeOptions) {
         lastRenderedAt = -Infinity;
         rafId = requestAnimationFrame(frame);
         if (skipStartupGateRef.current) {
-          const shouldHold = motionActive('surfaceTransitions') && !document.hidden;
-          const elapsed = performance.now() - loadingStartedAtRef.current;
-          const holdMs = shouldHold
-            ? Math.max(MIN_LOADING_DISPLAY_MS - elapsed, MIN_READY_HOLD_MS)
-            : 0;
-          if (holdMs > 0) {
-            setStartupStage('ready');
-            onStartupStageChangeRef.current?.('ready');
-            scheduleTimeout(() => {
-              if (!cancelled) completeStartup();
-            }, holdMs);
-          } else {
-            completeStartup();
-          }
+          completeStartup();
         } else {
-          setStartupStage('ready');
-          onStartupStageChangeRef.current?.('ready');
           setStartupPhase('waiting');
         }
         onReadyRef.current?.();
@@ -467,9 +415,7 @@ export function useShowcaseRuntime(options: ShowcaseRuntimeOptions) {
     return () => {
       cancelled = true;
       if (rafId) cancelAnimationFrame(rafId);
-      scene.onDetailCardProjection?.(null);
       cleanupGamepad();
-      container.removeEventListener('pointermove', wakeScene);
       for (const type of wakeEvents) {
         document.removeEventListener(type, wakeScene, {
           capture: true,
@@ -486,7 +432,6 @@ export function useShowcaseRuntime(options: ShowcaseRuntimeOptions) {
     effectiveQualityRef,
     fpsRef,
     hasRecords,
-    loadingStartedAtRef,
     modalOpenRef,
     modelVotesRef,
     mobileSheetRef,
@@ -497,8 +442,6 @@ export function useShowcaseRuntime(options: ShowcaseRuntimeOptions) {
     onDetailOpenChangeRef,
     onErrorRef,
     onReadyRef,
-    onStartupExitRef,
-    onStartupStageChangeRef,
     openFile,
     pendingDetailFocusRef,
     readyRef,
@@ -517,17 +460,14 @@ export function useShowcaseRuntime(options: ShowcaseRuntimeOptions) {
     setStartupFading,
     setStartupOverlayVisible,
     setStartupPhase,
-    setStartupStage,
     skipStartupGateRef,
     startedRef,
     stepColumn,
     stepFile,
     storeRef,
     superPerformanceRef,
-    suppressAutoStartupOverlayRef,
     suppressDetailCallbackRef,
     controlledDetailOpenRef,
-    detailCardOverlayRef,
   ]);
 
   return { completeStartup };

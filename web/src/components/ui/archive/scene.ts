@@ -25,7 +25,6 @@ import {
   type PulloutCardLayout,
   type ShowcaseStatRects,
 } from './detail-card-surface';
-import type { DetailCardProjectionState } from './detail-card-projection';
 import { type DetailTextSelection } from './detail-card-selection';
 import { type ModelProvider } from './model-provider';
 import {
@@ -40,7 +39,6 @@ import { assetUrl as publicAsset } from './asset-url';
 import { fullMotion, type MotionPreferences } from './motion-preferences';
 import { baselineSelectionWave } from './motion';
 import { MIST_RETURN_DURATION_MS } from './mist-etch-dissolve';
-import { OVERVIEW_HEADER_FRACTION } from './scene-card-painting';
 import {
   ARCHIVE_CANVAS_ARIA_LABEL,
   OVERVIEW_RECT_LIGHT_Y,
@@ -131,7 +129,6 @@ export class ArchiveScene extends ArchiveSceneState {
   declare redrawDetailSticker: DetailMeshesSceneMethods['redrawDetailSticker'];
   declare currentDetailSurfaceState: DetailCardSceneMethods['currentDetailSurfaceState'];
   declare clearDetailTextSelectionState: DetailCardSceneMethods['clearDetailTextSelectionState'];
-  declare scheduleDetailUnderlayRedraw: DetailCardSceneMethods['scheduleDetailUnderlayRedraw'];
   declare redrawDetailUnderlayCard: DetailCardSceneMethods['redrawDetailUnderlayCard'];
   declare scrollDetailCard: DetailCardSceneMethods['scrollDetailCard'];
   declare setDetailHover: DetailCardSceneMethods['setDetailHover'];
@@ -240,7 +237,6 @@ export class ArchiveScene extends ArchiveSceneState {
   readonly camera = new THREE.PerspectiveCamera(34, 16 / 9, 5, 300);
   public composer: EffectComposer;
   public bokeh: BokehPass;
-  public bloom: UnrealBloomPass;
   public instances: THREE.InstancedMesh[] = [];
   public outgoingPrewarm: THREE.Group[] = [];
   public outgoingPool: THREE.Group[] = [];
@@ -401,7 +397,7 @@ export class ArchiveScene extends ArchiveSceneState {
     value: undefined as THREE.Texture | undefined,
   };
   public readonly overviewBadgeHeadingEdge = { value: 1 };
-  public readonly overviewBadgeHeightFraction = { value: OVERVIEW_HEADER_FRACTION };
+  public readonly overviewBadgeHeightFraction = { value: 1 };
   public overviewBadgeFullHeadingEdge = 1;
   public overviewBadgeFullIndex = -1;
   public overviewBadgeFullDirty = true;
@@ -558,7 +554,6 @@ export class ArchiveScene extends ArchiveSceneState {
   onCopyPrompt?: (text: string) => Promise<boolean>;
   onCopySelection?: (text: string) => Promise<boolean>;
   onDetailCardOpenChange?: () => void;
-  onDetailCardProjection?: (state: DetailCardProjectionState | null) => void;
   constructor(
     public container: HTMLElement,
     public readonly selectionPulse = baselineSelectionWave,
@@ -703,8 +698,7 @@ export class ArchiveScene extends ArchiveSceneState {
     this.composer.addPass(this.bokeh);
     this.smaa.enabled = false;
     this.composer.addPass(this.smaa);
-    this.bloom = new UnrealBloomPass(new THREE.Vector2(initW, initH), 0.18, 0.5, 0.98);
-    this.composer.addPass(this.bloom);
+    this.composer.addPass(new UnrealBloomPass(new THREE.Vector2(initW, initH), 0.18, 0.5, 0.88));
     this.composer.addPass(new OutputPass());
     this.bindPointer();
   }

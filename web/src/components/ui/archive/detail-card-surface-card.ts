@@ -48,7 +48,7 @@ export function drawDetailUnderlayCard(
   stats: ArchiveCardStats | null | undefined,
   state: DetailSurfaceState,
 ): PulloutCardLayout {
-  const c = canvas.getContext('2d');
+  const c = canvas.getContext('2d', { willReadFrequently: true });
   const w = COVER_CANVAS_W;
   const h = COVER_CANVAS_H;
   const innerX = COVER_PAD;
@@ -56,8 +56,8 @@ export function drawDetailUnderlayCard(
   const innerW = w - COVER_PAD * 2;
   const innerH = h - COVER_PAD * 2;
   const padX = COVER_PAD + 54;
-  const headerBottomY = COVER_PAD + 94;
-  const footerTopY = h - COVER_PAD - 62;
+  const headerBottomY = COVER_PAD + 90;
+  const footerTopY = h - COVER_PAD - 56;
   const contentW = w - padX * 2;
   const bodyRect: RectBox = {
     x: padX,
@@ -77,9 +77,8 @@ export function drawDetailUnderlayCard(
   };
   if (!c) return fallback;
 
-  const scale = canvas.width > 0 ? canvas.width / COVER_CANVAS_W : 1;
   c.save();
-  c.setTransform(scale, 0, 0, scale, 0, 0);
+  c.setTransform(1, 0, 0, 1, 0, 0);
 
   // Outer warm ivory die-cut border matching paintCoverStickerCanvas pixel-for-pixel
   c.fillStyle = '#fcfaf5';
@@ -122,7 +121,7 @@ export function drawDetailUnderlayCard(
   c.fillRect(innerX, innerY, innerW, innerH);
   if (grainPattern) {
     c.save();
-    c.globalAlpha = 0.55;
+    c.globalAlpha = 0.85;
     c.fillStyle = grainPattern;
     c.fillRect(innerX, innerY, innerW, innerH);
     c.restore();
@@ -131,16 +130,16 @@ export function drawDetailUnderlayCard(
   // Top metadata strip (no duplicated big title — cassette header already shows it)
   c.textAlign = 'left';
   c.textBaseline = 'alphabetic';
-  const metaBaselineY = COVER_PAD + 60;
+  const metaBaselineY = COVER_PAD + 58;
   const openLabel = '打开原作品 ↗';
   // Reserve the right-hand source link before the meta run starts painting.
-  c.font = `600 32px ${ARCHIVE_FONT_FAMILY}`;
+  c.font = `600 29px ${ARCHIVE_FONT_FAMILY}`;
   const openReserve = record?.source ? c.measureText(openLabel).width + 44 : 0;
   const metaLimitX = w - padX - openReserve;
   const metaSep = '   ·   ';
-  const metaFont = `600 30px ${ARCHIVE_FONT_FAMILY}`;
-  const metaSepInk = 'rgba(76, 64, 50, 0.42)';
-  const metaInk = '#473e34';
+  const metaFont = `600 27px ${ARCHIVE_FONT_FAMILY}`;
+  const metaSepInk = 'rgba(92, 78, 62, 0.45)';
+  const metaInk = '#5c5246';
   interface MetaRun {
     text: string;
     font: string;
@@ -200,7 +199,7 @@ export function drawDetailUnderlayCard(
     { text: metaSep, font: metaFont, color: metaSepInk },
     { text: record?.date || '0000-00-00', font: metaFont, color: metaInk },
   ]);
-  if (record?.department && record.department !== '未标注' && record.department !== categoryText) {
+  if (record?.department && record.department !== '未标注') {
     collectMetaGroup([
       { text: metaSep, font: metaFont, color: metaSepInk },
       { text: record.department, font: metaFont, color: metaInk },
@@ -214,13 +213,13 @@ export function drawDetailUnderlayCard(
   }
 
   // Measure body sections for exact scroll bounds, hit testing, and text selection
-  const descTitleFont = `700 30px ${ARCHIVE_FONT_FAMILY}`;
-  const descBodyFont = `500 40px ${ARCHIVE_FONT_FAMILY}`;
-  const promptTitleFont = `700 30px ${ARCHIVE_FONT_FAMILY}`;
-  const promptBodyFont = `500 35px ${ARCHIVE_FONT_FAMILY}`;
-  const findingsTitleFont = `700 30px ${ARCHIVE_FONT_FAMILY}`;
-  const findingsBodyFont = `500 34px ${ARCHIVE_FONT_FAMILY}`;
-  const hostFont = '600 26px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+  const descTitleFont = `700 27px ${ARCHIVE_FONT_FAMILY}`;
+  const descBodyFont = `500 35px ${ARCHIVE_FONT_FAMILY}`;
+  const promptTitleFont = `700 27px ${ARCHIVE_FONT_FAMILY}`;
+  const promptBodyFont = `500 31px ${ARCHIVE_FONT_FAMILY}`;
+  const findingsTitleFont = `700 27px ${ARCHIVE_FONT_FAMILY}`;
+  const findingsBodyFont = `500 29px ${ARCHIVE_FONT_FAMILY}`;
+  const hostFont = '500 22px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
 
   c.font = descBodyFont;
   const descText = record?.abstract?.trim() || '暂无作品简介。';
@@ -233,18 +232,14 @@ export function drawDetailUnderlayCard(
   const findingsList = record?.findings && record.findings.length ? [...record.findings] : [];
   const statsLine = formatArchiveCardStats(stats);
 
-  const descTitleH = 48;
-  const descLineH = 58;
-  const descBodyH = descLines.length * descLineH;
-  const gap1 = 30;
-  const promptTitleH = 48;
-  const promptBoxPad = 24;
-  const promptLineH = 50;
-  const promptFirstBaselineOffset = promptBoxPad + 32;
-  const promptBoxH = promptBoxPad * 2 + promptLines.length * promptLineH;
-  const gap2 = 32;
-  const findingsTitleH = 46;
-  const findingsLineH = 50;
+  const descTitleH = 44;
+  const descBodyH = descLines.length * 50;
+  const gap1 = 32;
+  const promptTitleH = 44;
+  const promptBoxPad = 22;
+  const promptBoxH = promptBoxPad * 2 + promptLines.length * 44;
+  const gap2 = 34;
+  const findingsTitleH = 42;
   c.font = findingsBodyFont;
   const findingsEntries: WrappedLineDetail[][] = [];
   let findingsCount = 0;
@@ -256,7 +251,7 @@ export function drawDetailUnderlayCard(
   const statsWrapped = wrapTextLinesDetailed(c, `•  ${statsLine}`, contentW);
   findingsEntries.push(statsWrapped);
   findingsCount += statsWrapped.length;
-  const findingsBodyH = findingsCount * findingsLineH;
+  const findingsBodyH = findingsCount * 44;
 
   const totalContentH =
     18 +
@@ -307,15 +302,15 @@ export function drawDetailUnderlayCard(
     font: metaFont,
     x: padX,
     baselineY: metaBaselineY,
-    ascent: 30,
-    descent: 9,
+    ascent: 27,
+    descent: 8,
     width: Math.max(0, metaX - padX),
     scrollable: false,
     paragraphId: paragraphSeq++,
     runs: metaSelectableRuns,
   });
 
-  let layoutY = bodyRect.y + 38;
+  let layoutY = bodyRect.y + 34;
   const descTitleLineIdx = lines.length;
   lines.push({
     text: '描述',
@@ -323,8 +318,8 @@ export function drawDetailUnderlayCard(
     font: descTitleFont,
     x: padX,
     baselineY: layoutY,
-    ascent: 30,
-    descent: 9,
+    ascent: 27,
+    descent: 8,
     width: (() => {
       c.font = descTitleFont;
       return c.measureText('描述').width;
@@ -346,13 +341,13 @@ export function drawDetailUnderlayCard(
       font: descBodyFont,
       x: padX,
       baselineY: layoutY,
-      ascent: 40,
-      descent: 12,
+      ascent: 35,
+      descent: 11,
       width: c.measureText(dl.text).width,
       scrollable: true,
       paragraphId: descParaBase + dl.paragraphOffset,
     });
-    layoutY += descLineH;
+    layoutY += 50;
   }
   paragraphSeq = descParaBase + (descLines[descLines.length - 1]?.paragraphOffset ?? 0) + 1;
   layoutY += gap1;
@@ -364,8 +359,8 @@ export function drawDetailUnderlayCard(
     font: promptTitleFont,
     x: padX,
     baselineY: layoutY,
-    ascent: 30,
-    descent: 9,
+    ascent: 27,
+    descent: 8,
     width: (() => {
       c.font = promptTitleFont;
       return c.measureText('第一轮提示词').width;
@@ -377,7 +372,7 @@ export function drawDetailUnderlayCard(
 
   const promptParaBase = paragraphSeq;
   const promptLineIndices: number[] = [];
-  let promptLayoutY = layoutY + promptFirstBaselineOffset;
+  let promptLayoutY = layoutY + promptBoxPad + 27;
   c.font = promptBodyFont;
   for (const pl of promptLines) {
     const idx = lines.length;
@@ -388,13 +383,13 @@ export function drawDetailUnderlayCard(
       font: promptBodyFont,
       x: padX + 24,
       baselineY: promptLayoutY,
-      ascent: 35,
-      descent: 11,
+      ascent: 31,
+      descent: 10,
       width: c.measureText(pl.text).width,
       scrollable: true,
       paragraphId: promptParaBase + pl.paragraphOffset,
     });
-    promptLayoutY += promptLineH;
+    promptLayoutY += 44;
   }
   paragraphSeq = promptParaBase + (promptLines[promptLines.length - 1]?.paragraphOffset ?? 0) + 1;
   layoutY += promptBoxH + gap2;
@@ -406,8 +401,8 @@ export function drawDetailUnderlayCard(
     font: findingsTitleFont,
     x: padX,
     baselineY: layoutY,
-    ascent: 30,
-    descent: 9,
+    ascent: 27,
+    descent: 8,
     width: (() => {
       c.font = findingsTitleFont;
       return c.measureText('档案记录').width;
@@ -430,19 +425,19 @@ export function drawDetailUnderlayCard(
         font: findingsBodyFont,
         x: padX,
         baselineY: layoutY,
-        ascent: 34,
-        descent: 11,
+        ascent: 29,
+        descent: 10,
         width: c.measureText(fl.text).width,
         scrollable: true,
         paragraphId: entryParaBase + fl.paragraphOffset,
       });
-      layoutY += findingsLineH;
+      layoutY += 44;
     }
     paragraphSeq = entryParaBase + (entryLines[entryLines.length - 1]?.paragraphOffset ?? 0) + 1;
   }
 
   const hostLineIdx = lines.length;
-  const hostBaselineY = h - COVER_PAD - 21;
+  const hostBaselineY = h - COVER_PAD - 20;
   c.font = hostFont;
   lines.push({
     text: hostText,
@@ -450,8 +445,8 @@ export function drawDetailUnderlayCard(
     font: hostFont,
     x: padX,
     baselineY: hostBaselineY,
-    ascent: 26,
-    descent: 8,
+    ascent: 22,
+    descent: 7,
     width: c.measureText(hostText).width,
     scrollable: false,
     paragraphId: paragraphSeq,
@@ -487,18 +482,18 @@ export function drawDetailUnderlayCard(
   if (record?.source) {
     const hoverOpen = state.hovered === 'card-open-source';
     c.textAlign = 'right';
-    c.fillStyle = hoverOpen ? '#120f0c' : '#2a231c';
-    c.font = hoverOpen ? `700 32px ${ARCHIVE_FONT_FAMILY}` : `600 32px ${ARCHIVE_FONT_FAMILY}`;
+    c.fillStyle = hoverOpen ? '#171410' : '#3d352c';
+    c.font = hoverOpen ? `700 29px ${ARCHIVE_FONT_FAMILY}` : `600 29px ${ARCHIVE_FONT_FAMILY}`;
     const ow = c.measureText(openLabel).width;
     c.fillText(openLabel, w - padX, metaBaselineY);
     if (hoverOpen) {
-      c.fillRect(w - padX - ow, metaBaselineY + 7, ow, 2.5);
+      c.fillRect(w - padX - ow, COVER_PAD + 65, ow, 2.5);
     }
     openSourceRect = {
       x: w - padX - ow - 14,
-      y: COVER_PAD + 22,
+      y: COVER_PAD + 24,
       w: ow + 28,
-      h: 52,
+      h: 48,
     };
   }
 
@@ -517,28 +512,28 @@ export function drawDetailUnderlayCard(
   c.rect(padX - 4, bodyRect.y, contentW + 8, bodyRect.h);
   c.clip();
 
-  let cursorY = bodyRect.y + 38 - clampedScroll;
+  let cursorY = bodyRect.y + 34 - clampedScroll;
 
   // Section 1: 描述
   c.textAlign = 'left';
   paintLineHighlight(descTitleLineIdx);
-  c.fillStyle = '#4d4236';
+  c.fillStyle = '#5a4e41';
   c.font = descTitleFont;
   c.fillText('描述', padX, cursorY);
   cursorY += descTitleH;
 
   for (const idx of descLineIndices) {
     paintLineHighlight(idx);
-    c.fillStyle = '#12100c';
+    c.fillStyle = '#171410';
     c.font = descBodyFont;
     c.fillText(lines[idx].text, padX, cursorY);
-    cursorY += descLineH;
+    cursorY += 50;
   }
   cursorY += gap1;
 
   // Section 2: 第一轮提示词
   paintLineHighlight(promptTitleLineIdx);
-  c.fillStyle = '#4d4236';
+  c.fillStyle = '#5a4e41';
   c.font = promptTitleFont;
   c.fillText('第一轮提示词', padX, cursorY);
 
@@ -549,14 +544,14 @@ export function drawDetailUnderlayCard(
     c.fillStyle = state.copied ? '#2f523c' : hoverCardCopy ? '#171410' : '#3d352c';
     c.font =
       hoverCardCopy || state.copied
-        ? `700 30px ${ARCHIVE_FONT_FAMILY}`
-        : `600 30px ${ARCHIVE_FONT_FAMILY}`;
+        ? `700 27px ${ARCHIVE_FONT_FAMILY}`
+        : `600 27px ${ARCHIVE_FONT_FAMILY}`;
     const cwText = c.measureText(cardCopyLabel).width;
     c.fillText(cardCopyLabel, w - padX, cursorY);
     if (hoverCardCopy && !state.copied) {
       c.fillRect(w - padX - cwText, cursorY + 6, cwText, 2.5);
     }
-    const buttonTop = Math.max(cursorY - 34, bodyRect.y);
+    const buttonTop = Math.max(cursorY - 32, bodyRect.y);
     const buttonBottom = Math.min(cursorY + 12, bodyRect.y + bodyRect.h);
     if (buttonTop < buttonBottom) {
       copyPromptRect = {
@@ -573,36 +568,35 @@ export function drawDetailUnderlayCard(
   // Subtle recessed warm-paper prompt container
   c.textAlign = 'left';
   roundedRectPath(c, padX, cursorY, contentW, promptBoxH, 8);
-  c.fillStyle = hoverCardCopy ? '#fffaf0' : '#f4eee2';
+  c.fillStyle = hoverCardCopy ? '#fffaf0' : '#f3ede1';
   c.fill();
-  c.strokeStyle = hoverCardCopy ? 'rgba(23, 20, 16, 0.44)' : 'rgba(82, 68, 52, 0.26)';
+  c.strokeStyle = hoverCardCopy ? 'rgba(23, 20, 16, 0.42)' : 'rgba(92, 78, 62, 0.22)';
   c.lineWidth = 1.6;
   c.stroke();
 
-  let pyLine = cursorY + promptFirstBaselineOffset;
-  const promptBodyInk = promptText ? '#14110d' : '#6b6054';
+  let pyLine = cursorY + promptBoxPad + 27;
   for (const idx of promptLineIndices) {
     paintLineHighlight(idx);
-    c.fillStyle = promptBodyInk;
+    c.fillStyle = '#171410';
     c.font = promptBodyFont;
     c.fillText(lines[idx].text, padX + 24, pyLine);
-    pyLine += promptLineH;
+    pyLine += 44;
   }
   cursorY += promptBoxH + gap2;
 
   // Section 3: 档案记录
   paintLineHighlight(findingsTitleLineIdx);
-  c.fillStyle = '#4d4236';
+  c.fillStyle = '#5a4e41';
   c.font = findingsTitleFont;
   c.fillText('档案记录', padX, cursorY);
   cursorY += findingsTitleH;
 
   for (const idx of findingsLineIndices) {
     paintLineHighlight(idx);
-    c.fillStyle = '#1f1b16';
+    c.fillStyle = '#2b2823';
     c.font = findingsBodyFont;
     c.fillText(lines[idx].text, padX, cursorY);
-    cursorY += findingsLineH;
+    cursorY += 44;
   }
 
   c.restore();
@@ -629,7 +623,7 @@ export function drawDetailUnderlayCard(
 
   c.textAlign = 'left';
   paintLineHighlight(hostLineIdx);
-  c.fillStyle = '#594e42';
+  c.fillStyle = 'rgba(92, 82, 70, 0.78)';
   c.font = hostFont;
   c.fillText(hostText, padX, hostBaselineY);
 
@@ -641,8 +635,8 @@ export function drawDetailUnderlayCard(
     c.fillStyle = state.selectionCopied ? '#2f523c' : hoverCopySelection ? '#171410' : '#3d352c';
     c.font =
       hoverCopySelection || state.selectionCopied
-        ? `700 28px ${ARCHIVE_FONT_FAMILY}`
-        : `600 28px ${ARCHIVE_FONT_FAMILY}`;
+        ? `700 24px ${ARCHIVE_FONT_FAMILY}`
+        : `600 24px ${ARCHIVE_FONT_FAMILY}`;
     const sw = c.measureText(selectionLabel).width;
     c.fillText(selectionLabel, w - padX, hostBaselineY);
     if (hoverCopySelection && !state.selectionCopied) {

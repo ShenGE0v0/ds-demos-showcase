@@ -6,7 +6,6 @@ import { RenderState } from '../render-state';
 import { type LightingLook } from '../archive-lighting';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { BokehPass } from 'three/addons/postprocessing/BokehPass.js';
-import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import { type RenderQuality } from '../render-quality';
 import { CardAppearance } from '../appearance';
@@ -19,7 +18,6 @@ import {
   type PulloutCardLayout,
   type ShowcaseStatRects,
 } from '../detail-card-surface';
-import type { DetailCardProjectionState } from '../detail-card-projection';
 import { type DetailTextSelection } from '../detail-card-selection';
 import { type ArchiveCell, type ArchiveNavigation } from '../archive-loop';
 import {
@@ -92,11 +90,6 @@ export interface ArchiveSceneRuntime {
   readonly camera: THREE.PerspectiveCamera;
   composer: EffectComposer;
   bokeh: BokehPass;
-  bloom: UnrealBloomPass;
-  readonly frameFieldCache: Map<number, number>;
-  detailUnderlayDirty: boolean;
-  cachedViewportRect: DOMRect | null;
-  lastDetailProjectionKey: string;
   readonly overviewBottomLight: { value: number };
   readonly overviewSelectedSlotProximity: { value: number };
   readonly arrayBottomLight: { value: number };
@@ -442,7 +435,6 @@ export interface ArchiveSceneRuntime {
   onCopyPrompt?: ((text: string) => Promise<boolean>) | undefined;
   onCopySelection?: ((text: string) => Promise<boolean>) | undefined;
   onDetailCardOpenChange?: (() => void) | undefined;
-  onDetailCardProjection?: ((state: DetailCardProjectionState | null) => void) | undefined;
   container: HTMLElement;
   readonly selectionPulse: (distance: number, age: number) => number;
   readonly deferSelectionPulse: boolean;
@@ -474,14 +466,13 @@ export interface ArchiveSceneRuntime {
   redrawDetailSticker(): void;
   currentDetailSurfaceState(interactive: boolean): DetailSurfaceState;
   clearDetailTextSelectionState(redraw?: boolean): void;
-  scheduleDetailUnderlayRedraw(): void;
   redrawDetailUnderlayCard(): void;
   scrollDetailCard(delta: number): void;
   setDetailHover(next: DetailHotspot | null): void;
   readonly isDetailCardOpen: boolean;
   readonly detailHover: DetailHotspot | null;
   setDetailCardOpen(open: boolean): void;
-  copyDetailPrompt(): Promise<boolean>;
+  copyDetailPrompt(): Promise<void>;
   handleDetailHotspotClick(hit: DetailHotspot | null): void;
   pickDetailCardCanvasPoint(
     clientX: number,

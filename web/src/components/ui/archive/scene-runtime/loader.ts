@@ -8,10 +8,9 @@ import {
   LABEL_HEIGHT,
   LABEL_SCALE,
   LABEL_WIDTH,
+  OVERVIEW_BADGE_HEIGHT,
   OVERVIEW_BADGE_SCALE,
   OVERVIEW_BADGE_WIDTH,
-  OVERVIEW_HEADER_FRACTION,
-  OVERVIEW_HEADER_HEIGHT,
 } from '../scene-card-painting';
 import {
   configureArraySurfaceMaterial,
@@ -167,18 +166,13 @@ export const loaderSceneMethods = {
     this.labelTexture = new THREE.CanvasTexture(this.labelCanvas);
     this.labelTexture.colorSpace = THREE.SRGBColorSpace;
     this.labelTexture.anisotropy = this.renderer.capabilities.getMaxAnisotropy();
-    const badgeScale =
-      this.renderer.capabilities.maxTextureSize >= OVERVIEW_BADGE_WIDTH * 2
-        ? 2
-        : OVERVIEW_BADGE_SCALE;
-    this.overviewBadgeCanvas.width = OVERVIEW_BADGE_WIDTH * badgeScale;
-    this.overviewBadgeCanvas.height = OVERVIEW_HEADER_HEIGHT * badgeScale;
+    this.overviewBadgeCanvas.width = OVERVIEW_BADGE_WIDTH * OVERVIEW_BADGE_SCALE;
+    this.overviewBadgeCanvas.height = OVERVIEW_BADGE_HEIGHT * OVERVIEW_BADGE_SCALE;
     this.overviewBadgeTexture = new THREE.CanvasTexture(this.overviewBadgeCanvas);
     // Hardware sRGB decoding keeps badge filtering in linear light.
     this.overviewBadgeTexture.colorSpace = THREE.SRGBColorSpace;
     this.overviewBadgeTexture.anisotropy = this.renderer.capabilities.getMaxAnisotropy();
     this.overviewBadgeUniform.value = this.overviewBadgeTexture;
-    this.overviewBadgeHeightFraction.value = OVERVIEW_HEADER_FRACTION;
     const hoverFallbackCanvas = document.createElement('canvas');
     hoverFallbackCanvas.width = 4;
     hoverFallbackCanvas.height = 4;

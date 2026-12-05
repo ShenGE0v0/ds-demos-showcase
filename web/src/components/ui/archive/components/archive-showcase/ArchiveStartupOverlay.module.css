@@ -12,7 +12,7 @@
   color: #171410;
   position: absolute;
   inset: 0;
-  background-color: #f3eee5;
+  background: #f3eee5;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -20,15 +20,8 @@
   z-index: 50;
   padding: env(safe-area-inset-top) max(20px, env(safe-area-inset-right))
     env(safe-area-inset-bottom) max(20px, env(safe-area-inset-left));
-  transition: background-color 640ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.loading :global(.clean-dissolve-defs) {
-  position: absolute;
-  width: 0;
-  height: 0;
-  overflow: hidden;
-  pointer-events: none;
+  will-change: opacity;
+  transition: opacity 0.6s;
 }
 
 .loading[hidden] {
@@ -36,127 +29,97 @@
 }
 
 .loading.loaded {
-  background-color: rgba(243, 238, 229, 0);
+  opacity: 0;
   pointer-events: none;
 }
 
-.reduceMotion.loaded {
-  transition: none;
-  opacity: 0;
-}
-
-.stageBody {
-  position: absolute;
-  top: max(clamp(44px, 7.5vh, 84px), env(safe-area-inset-top));
-  left: max(clamp(24px, 4.5vw, 59px), env(safe-area-inset-left));
+.loadingMark {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  text-align: left;
-  max-width: calc(100% - 48px);
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 44px;
+  text-align: center;
+  color: #171410;
   user-select: none;
 }
 
-.stageBody[data-dissolving='true'] .titlePrimary {
-  will-change: transform, opacity, filter;
+.loadingWordmark {
+  font-size: 40px;
+  font-weight: 700;
+  letter-spacing: 0.24em;
+  padding-left: 0.24em;
+  line-height: 1;
 }
 
-.titlePrimary {
-  font-size: clamp(26px, 2.8vw, 34px);
-  font-weight: 750;
-  letter-spacing: 0.14em;
-  line-height: 1.2;
-  color: #171410;
-  white-space: nowrap;
-}
-
-.breathLine {
-  position: relative;
-  width: 72px;
-  height: 1px;
-  margin-top: 22px;
-  background: rgba(130, 121, 106, 0.28);
-  overflow: hidden;
-  transition: opacity 320ms ease;
-}
-
-.breathLineHidden {
-  opacity: 0;
-}
-
-.breathGlint {
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 36px;
-  background: linear-gradient(90deg, transparent, #d89038 50%, transparent);
-  animation: rhineBreathDrift 1.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
-}
-
-.breathLineHidden .breathGlint,
-.reduceMotion .breathGlint {
-  animation: none;
-  opacity: 0;
-}
-
-.statusText {
-  margin-top: 18px;
-  font-size: 13px;
+.loadingSubtitle {
+  font-size: 11px;
   font-weight: 500;
-  letter-spacing: 0.2em;
-  line-height: 1.5;
-  color: #7c7263;
-  white-space: nowrap;
-  transition:
-    opacity 320ms ease,
-    color 240ms ease;
+  letter-spacing: 0.36em;
+  padding-left: 0.36em;
+  line-height: 1;
+  color: #7a7265;
 }
 
-.statusReady {
-  color: #5c5246;
+.loadingLabel {
+  font-size: 11px;
+  letter-spacing: 2px;
+  color: #888277;
 }
 
-.statusHidden {
-  opacity: 0;
+.loadingBar {
+  width: 180px;
+  height: 1px;
+  background: #bab3a5;
+  position: relative;
+  margin-top: 20px;
+  overflow: hidden;
 }
 
-.reduceMotion .breathLine,
-.reduceMotion .statusText {
-  transition: none;
+.loadingBar::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 60px;
+  background: #414639;
+  animation: rhineLoadingSweep 1.3s ease-in-out infinite;
+}
+
+.loading[data-entry='waiting'] > .loadingBar::after {
+  animation: none;
+  width: 100%;
+}
+
+.loading[data-entry='error'] > .loadingBar {
+  display: none;
+}
+
+.reduceMotion > .loadingBar::after {
+  animation: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .loading,
-  .breathLine,
-  .statusText {
-    transition: none;
-  }
-
-  .loading.loaded {
-    opacity: 0;
-  }
-
-  .breathGlint {
+  .loadingBar::after {
     animation: none;
-    opacity: 0;
   }
 }
 
-@keyframes rhineBreathDrift {
+@keyframes rhineLoadingSweep {
   from {
-    transform: translateX(-110%);
+    transform: translateX(-60px);
   }
   to {
-    transform: translateX(220%);
+    transform: translateX(180px);
   }
 }
 
 .entryControls {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   flex-direction: column;
-  margin-top: 30px;
-  max-width: 100%;
-  text-align: left;
+  margin-top: 32px;
+  max-width: calc(100vw - 40px);
+  text-align: center;
 }
 
 .entryStart:global(.entry-start) {
@@ -226,13 +189,12 @@
 }
 
 .errorState strong {
-  font-size: 26px;
-  letter-spacing: 0.08em;
+  font-size: 29px;
 }
 
 .errorState p {
-  font-size: 16px;
-  line-height: 1.9;
+  font-size: 18px;
+  line-height: 2;
   color: #7c7568;
 }
 
@@ -245,10 +207,9 @@
 }
 
 .errorReconnect:global(.entry-start) {
-  margin-top: 28px;
+  margin-top: 30px;
   font: inherit;
-  font-size: 15px;
-  letter-spacing: 0.12em;
+  font-size: 16px;
   border: 0;
   border-radius: 0;
   box-shadow: none;
@@ -271,27 +232,28 @@
   box-shadow: none;
 }
 
-@media (max-width: 560px) {
-  .stageBody {
-    top: max(28px, env(safe-area-inset-top));
-    left: max(20px, env(safe-area-inset-left));
-    max-width: calc(100% - 40px);
+@media (max-width: 600px), (max-height: 500px) {
+  .loadingMark {
+    gap: 9px;
+    margin-bottom: 32px;
   }
-
-  .breathLine {
-    margin-top: 18px;
+  .loadingWordmark {
+    font-size: clamp(24px, 7.5vw, 32px);
+    letter-spacing: 0.2em;
+    padding-left: 0.2em;
   }
-
-  .statusText {
-    margin-top: 14px;
-    font-size: 12px;
-    letter-spacing: 0.16em;
+  .loadingSubtitle {
+    font-size: 9.5px;
+    letter-spacing: 0.28em;
+    padding-left: 0.28em;
   }
-
+  .loadingLabel {
+    font-size: 9px;
+    letter-spacing: 1.3px;
+  }
   .errorState strong {
     font-size: 20px;
   }
-
   .errorState p {
     font-size: 14px;
     line-height: 1.7;
@@ -299,27 +261,23 @@
 }
 
 @media (max-height: 500px) {
-  .stageBody {
-    top: max(24px, env(safe-area-inset-top));
+  .loadingMark {
+    gap: 6px;
+    margin-bottom: 20px;
   }
-
-  .breathLine {
-    margin-top: 14px;
+  .loadingWordmark {
+    font-size: clamp(24px, 5.5vw, 32px);
   }
-
-  .statusText {
-    margin-top: 10px;
+  .loadingBar {
+    margin-top: 12px;
   }
-
   .entryControls {
     margin-top: 18px;
   }
-
   .entryStart:global(.entry-start) {
     min-height: 44px;
     font-size: 14px;
   }
-
   .entryStatus {
     margin-top: 8px;
     font-size: 11px;

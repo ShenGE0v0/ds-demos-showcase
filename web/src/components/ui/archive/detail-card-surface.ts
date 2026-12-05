@@ -51,7 +51,6 @@ export {
 } from './detail-card-surface-model.ts';
 export {
   drawDetailToggleTrigger,
-  drawDetailUnderlayPaperWell,
   drawStandaloneDetailToggle,
   getPaperGrainCanvas,
   roundedRectPath,

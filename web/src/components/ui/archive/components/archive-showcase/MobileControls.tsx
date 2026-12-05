@@ -48,13 +48,11 @@ export const MobileControls = forwardRef<MobileControlsHandle, MobileControlsPro
     useLayoutEffect(() => {
       if (dockRef.current && dockRef.current.dataset.visibility === undefined) {
         dockRef.current.dataset.visibility = 'hidden';
-        dockRef.current.inert = !dockVisible || modalSiblingsInert;
       }
       if (backRef.current && backRef.current.dataset.visibility === undefined) {
         backRef.current.dataset.visibility = 'hidden';
-        backRef.current.inert = !backVisible || modalSiblingsInert;
       }
-    }, [backVisible, dockVisible, modalSiblingsInert]);
+    }, []);
 
     useEffect(() => {
       const dockEl = dockRef.current;
@@ -187,14 +185,7 @@ export const MobileControls = forwardRef<MobileControlsHandle, MobileControlsPro
 
     return (
       <>
-        <nav
-          id="mobile-dock"
-          ref={dockRef}
-          className="mobile-dock"
-          aria-label="档案导航"
-          data-modal-hidden={modalOpen ? 'true' : undefined}
-          aria-hidden={modalOpen ? 'true' : undefined}
-        >
+        <nav id="mobile-dock" ref={dockRef} className="mobile-dock" aria-label="档案导航">
           <GhostButton data-action="open-search" onClick={onOpenSearch}>
             检索
           </GhostButton>
@@ -204,8 +195,6 @@ export const MobileControls = forwardRef<MobileControlsHandle, MobileControlsPro
           ref={backRef}
           className="mobile-detail-back"
           data-action="back-to-archive"
-          data-modal-hidden={modalOpen ? 'true' : undefined}
-          aria-hidden={modalOpen ? 'true' : undefined}
           onClick={onBackToArchive}
         >
           ← 返回

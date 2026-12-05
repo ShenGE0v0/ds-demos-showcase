@@ -89,9 +89,6 @@ export function useShowcaseViewport({
     stage.dataset.layout = kind;
     stage.dataset.orientation = nextOrientation;
     stage.dataset.touch = String(coarse);
-    viewport.dataset.layout = kind;
-    viewport.dataset.orientation = nextOrientation;
-    viewport.dataset.touch = String(coarse);
     stage.style.setProperty('--stage-scale', String(scale));
     const visualViewport = window.visualViewport;
     const rect = viewport.getBoundingClientRect();
