@@ -3,6 +3,14 @@
 本文按时间倒序记录 RhineLabUI 档案组件。2026-12-02 起，记录主体是
 `ds-demos-showcase` 主站；更早内容明确标为上游历史。
 
+## 2026-12-05 — 对齐原版视觉、三维渲染、MiSans 字体与满屏布局
+
+- 还原桌面/横屏详情页为原版 3D 模切实体暖棉纸卡（`drawDetailUnderlayCard` + GPU 微蚀互换 + 内置荧光黄划选滚动 + 原生 `#detail-access` 无障碍区），移除后期引入的四点单应投影 DOM 阅读层与跨层叠 hack。
+- 还原原版 3D 渲染与质感参数：`UnrealBloomPass` 阈值 `0.88` 且详情态保持开启、景深死区 `0.00025`、贴纸材质 `roughness: 0.72 / clearcoat: 0.14 / clearcoatRoughness: 0.36`、`original` 预设 `pixelRatio: 1.5` 与 1x 贴图尺寸、卡面抬头 `WARM.ink` 与 `500 44px` 模型名。
+- 还原原版居中暖纸终端加载屏（`DEEPDEMOS / AI DEMO ARCHIVE` + 180 px 细线），取消左上角五阶段加载页与 1250 ms 强制停留，列表加载/懒加载阶段与就绪入场保持统一原版样式。
+- 恢复原版内置 MiSans 4.3.1 字体分片、`web/src/components/ui/archive/fonts.css` 与 `document.fonts.load` 预热。
+- 修复 `/explore` 叠加顶栏后 `h-dvh` 造成的整页垂直溢出：`AppShell` 在 `chrome: 'full'` 下以 `h-dvh overflow-hidden` + `main.min-h-0.flex-1` 精确约束画布高度，左下角详情错误提示与分页并入同一纵向栈防重叠，右下角次级入口在粗指针设备下向左避让 `#mobile-dock`。
+
 ## 2026-12-02 — 主站迁移与 `/explore` 接入
 
 ### 决策

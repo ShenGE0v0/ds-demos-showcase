@@ -48,7 +48,7 @@ RhineLabUI **只负责探索界面的前端开发**，不越界承担主站其�
   [`use-explore-data.ts`](../../web/src/features/explore/use-explore-data.ts)。
 - 静态资源位于 [`web/public/archive/`](../../web/public/archive/)。
 - 页面保留主站 `AppShell` 顶部导航，移除旧 `<Page>` 居中白底外壳，内容区以全宽沉浸式暖纸画布挂载档案场景。
-- Three.js 和模型不能绕过 wrapper 直接进入页面；只有真实挂载 `ArchiveShowcase` 时才通过动态 `import('./archive')` 进入场景加载链。字体统一使用系统无衬线字体栈。
+- Three.js 和模型不能绕过 wrapper 直接进入页面；只有真实挂载 `ArchiveShowcase` 时才通过动态 `import('./archive')` 进入场景加载链。字体沿用上游内置 MiSans 4.3.1 分片（`web/public/archive/fonts/` + `web/src/components/ui/archive/fonts.css`）。
 
 ## 控件与 Dev Room
 

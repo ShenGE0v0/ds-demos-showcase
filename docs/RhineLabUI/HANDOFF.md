@@ -48,8 +48,8 @@
 | 静态模型、图标和许可                                  | [`web/public/archive/`](../../web/public/archive/)                                                                                                                                                                                                                               |
 | 主站 UI 导出与 Dev Room                               | [`web/src/components/ui/index.ts`](../../web/src/components/ui/index.ts)、[`registry.tsx`](../../web/src/components/ui/registry.tsx)                                                                                                                                             |
 
-更新后，`web/src/components/ui/archive/` 有 138 个文件、1,048,195 字节；
-`web/public/archive/` 有 37 个文件、1,206,895 字节（已改用系统无衬线字体栈并移除内置 MiSans 字体分片）。数量只用于定位体量，
+更新后，`web/src/components/ui/archive/` 有 140 个文件、1,507,639 字节；
+`web/public/archive/` 有 607 个文件、20,087,877 字节（含卡匣 GLB、35 个供应商 SVG、内置 MiSans 4.3.1 字体分片及许可文件）。数量只用于定位体量，
 不是构建预算。
 
 ## 运行时架构
@@ -73,7 +73,7 @@
 ```
 
 `three` 只会在 `ArchiveShowcase` 实际挂载并动态导入 `./archive` 时进入加载
-链。在自动进入模式下，wrapper 保持单个持久化暖纸加载层跨过 `list`（`正在读取公开作品`）→ `bundle`（`正在载入三维场景`）→ `model`（`正在装载卡匣模型`）→ `warmup`（`正在预热场景光影`）→ `ready`（`准备就绪`）全阶段，小标题保持原地静止，仅大标题「探索档案」执行文字微蚀动效（720 ms 入场 / 820 ms 离场），并保证至少展示 1250 ms（且就绪后至少停留 220 ms；减弱动效为 0 ms）再同步触发 820 ms 大标题微蚀离场与 3.20 秒入场波浪；空记录时只渲染主站 `EmptyState`，不创建 WebGL 场景。
+链。列表加载与动态导入期间，wrapper 展示与原版 `ArchiveStartupOverlay` 同源的居中暖纸终端加载屏（`DEEPDEMOS / AI DEMO ARCHIVE`、`CONNECTING TO DEEPDEMOS` 与 180 px 细线），默认 `skipStartupGate = true`，模型装载与预热完成后立即进入 3.20 秒总览入场波浪；空记录时只渲染主站 `EmptyState`，不创建 WebGL 场景。
 
 ## `/explore` 数据行为
 

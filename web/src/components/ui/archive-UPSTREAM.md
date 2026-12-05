@@ -6,7 +6,7 @@
 - 当前源码由 DS 主站维护，位置是 `web/src/components/ui/archive/`；上游同路径文档只说明来源，不再代表主站实现状态。
 - 主站接入修复由源仓 issue #2 跟踪；场景异步编译与卸载竞态由源仓 issue #3 跟踪，修复边界见 `docs/已知松点.md` 第 78 条。
 - 源码复制范围是上游组件运行所需模块，不含 `src/preview/`、`src/main.tsx`、`src/test/`、`__tests__/`、`.local-test-data/`、`reference/` 或真实档案数据。
-- 本次冻结时源码子树共 138 个文件、1,048,195 字节，包含 112 个 `.ts`、18 个 `.tsx`、6 个 `.css`、1 个 `.json` 和 MIT `LICENSE`。
+- 当前源码子树共 140 个文件、1,507,639 字节（含 `fonts.css`、`styles/global.css` 和 MIT `LICENSE`）。
 
 ## 模块拆分
 
@@ -15,13 +15,13 @@
 - `ArchiveShowcase.tsx` 当前 642 行，周围已拆出 dataset sync、lifecycle、navigation、presentation、runtime、viewport、输入和 imperative handle 等 hooks/controllers。
 - `detail-card-surface.ts` 保留 69 行门面，具体绘制拆到 card、model、primitives、sticker 和 text 模块。
 - `data.ts` 保留 48 行门面，数据类型、归一化、排序、store 与 stats 拆到独立模块。
-- `font-stack.ts` 统一档案 Canvas 2D 使用的系统无衬线字体栈；已移除内置 MiSans 字体分片及对应的独立 CSS 导入。
+- `fonts.css` 与 `styles/global.css` 沿用上游 MiSans 4.3.1 字符分片声明，字体文件位于 `web/public/archive/fonts/`。
 
 ## 依赖与构建
 
 - 主站 `web/package.json` 固定 `three@0.183.0`，devDependencies 固定 `@types/three@0.183.0`。
 - `web/tsconfig.json` 启用 `allowImportingTsExtensions`，用于源码保留的显式 `.ts` 相对导入。
-- 字体统一使用系统无衬线字体栈（`font-stack.ts` 与组件 CSS Modules）；上游 Tailwind theme/utilities 不进入主站，避免重复全局样式。
+- 字体沿用上游 MiSans 4.3.1 分片（`fonts.css` 与组件 CSS Modules）；上游 Tailwind theme/utilities 不进入主站，避免重复全局样式。
 - 主站 wrapper `web/src/components/ui/archive-showcase.tsx` 通过动态 `import('./archive')` 加载场景。Three 只在 `/explore` 场景或 Dev Room 示例实际挂载时进入加载链。
 - 场景加载或 WebGL 初始化失败时显示中文 fallback 与作品库入口；每次重试会创建新的 lazy loader，避免复用首次失败结果。
 
@@ -47,7 +47,7 @@
 
 ## 资源与许可
 
-- `web/public/archive/` 本次冻结时为 37 个文件、1,206,895 字节，包含 35 个供应商 SVG、1 个 GLB 与许可文件（已移除内置 MiSans 字体分片，场景统一使用系统无衬线字体栈）。
+- `web/public/archive/` 共 607 个文件、20,087,877 字节，包含 35 个供应商 SVG、1 个 GLB、MiSans 4.3.1 字体分片与许可文件。
 - 卡匣模型位于 `web/public/archive/assets/archive-cassette.glb`，供应商图标位于 `web/public/archive/assets/model-providers/`。
 - `asset-url.ts` 通过 `resolveArchiveAssetUrl(path, base)` 把路径映射到 `${BASE_URL}/archive/`，会归一斜杠、去重 `archive` 前缀并阻止路径跳出资源根。
 - 源码与卡匣资产沿用上游 MIT 许可，完整文本见 `web/src/components/ui/archive/LICENSE`，版权声明为 `Copyright (c) 2026 LBEILC`。
