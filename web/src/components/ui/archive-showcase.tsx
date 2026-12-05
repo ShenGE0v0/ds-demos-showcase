@@ -1,6 +1,5 @@
 import { Component, lazy, Suspense, useCallback, useState, type ReactNode } from 'react';
 import type { ArchiveShowcaseProps as UpstreamArchiveShowcaseProps } from './archive';
-import './archive/fonts.css';
 import startupStyles from './archive/components/archive-showcase/ArchiveStartupOverlay.module.css';
 import { Button } from './button';
 import { EmptyState } from './empty-state';
