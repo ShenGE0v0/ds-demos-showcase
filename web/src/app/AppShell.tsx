@@ -81,7 +81,13 @@ export function AppShell() {
   ];
 
   return (
-    <div className="flex min-h-screen flex-col bg-gray-50 text-gray-900">
+    <div
+      className={
+        fullChrome
+          ? 'flex h-dvh flex-col overflow-hidden bg-gray-50 text-gray-900'
+          : 'flex min-h-screen flex-col bg-gray-50 text-gray-900'
+      }
+    >
       <RouteTitle />
       <a
         href="#main"
@@ -89,7 +95,7 @@ export function AppShell() {
       >
         跳到正文
       </a>
-      <header className="border-b border-gray-200 bg-white">
+      <header className="shrink-0 border-b border-gray-200 bg-white">
         <div className="mx-auto flex min-h-14 w-full max-w-6xl items-center gap-4 px-4 py-2 sm:px-6 lg:px-8">
           <Link
             to="/"
@@ -201,7 +207,7 @@ export function AppShell() {
         ) : null}
       </header>
 
-      <main id="main" className="flex-1">
+      <main id="main" className={fullChrome ? 'min-h-0 flex-1 overflow-hidden' : 'flex-1'}>
         <Outlet />
       </main>
 

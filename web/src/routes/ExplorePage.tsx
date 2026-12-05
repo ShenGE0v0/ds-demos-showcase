@@ -19,7 +19,7 @@ function ExploreFootLinks() {
   return (
     <nav
       aria-label="次级入口"
-      className="pointer-events-auto absolute bottom-4 right-6 z-20 flex flex-wrap items-center justify-end gap-x-4 gap-y-1 text-xs text-[#7c7263]"
+      className="pointer-events-auto absolute bottom-4 right-6 z-20 flex max-w-[calc(100%-7rem)] flex-wrap items-center justify-end gap-x-4 gap-y-1 text-xs text-[#7c7263] [@media(pointer:coarse)]:right-20"
     >
       <Link
         className="font-medium text-[#5c5246] no-underline transition-colors hover:text-[#171410] focus-visible:text-[#171410]"
@@ -83,7 +83,7 @@ export function ExplorePage() {
 
   if (listQuery.isError) {
     return (
-      <div className="relative flex min-h-[calc(100dvh-3.5rem)] w-full flex-col items-center justify-center bg-[#f3eee5] px-6 text-center text-[#171410]">
+      <div className="relative flex h-full min-h-0 w-full flex-col items-center justify-center bg-[#f3eee5] px-6 text-center text-[#171410]">
         {heading}
         <div className="flex max-w-md flex-col items-center gap-3" role="alert">
           <p className="m-0 text-base font-semibold text-[#171410]">探索作品加载失败</p>
@@ -99,13 +99,14 @@ export function ExplorePage() {
             </Link>
           </div>
         </div>
+        <ExploreFootLinks />
       </div>
     );
   }
 
   if (data && data.items.length === 0) {
     return (
-      <div className="relative flex min-h-[calc(100dvh-3.5rem)] w-full flex-col items-center justify-center bg-[#f3eee5] px-6 text-[#171410]">
+      <div className="relative flex h-full min-h-0 w-full flex-col items-center justify-center bg-[#f3eee5] px-6 text-[#171410]">
         {heading}
         <EmptyState
           title={page > 1 ? '这一页没有作品' : '还没有公开作品'}
@@ -124,15 +125,21 @@ export function ExplorePage() {
             )
           }
         />
+        <ExploreFootLinks />
       </div>
     );
   }
 
+  const hasBottomLeftStack = detailQuery.isError || Boolean(data && pageCount > 1);
+
   return (
-    <div className="relative flex h-dvh w-full flex-col overflow-hidden bg-[#f3eee5] text-[#171410]">
+    <div
+      data-testid="explore-canvas-shell"
+      className="relative flex h-full min-h-0 w-full flex-col overflow-hidden bg-[#f3eee5] text-[#171410]"
+    >
       {heading}
 
-      <div className="relative flex-1 overflow-hidden">
+      <div className="relative flex-1 min-h-0 overflow-hidden">
         {sceneFailed ? (
           <div className="flex h-full min-h-0 flex-col items-center justify-center px-6 text-center">
             <p className="m-0 text-base font-semibold text-[#171410]">档案场景不可用</p>
@@ -161,26 +168,33 @@ export function ExplorePage() {
           />
         )}
 
-        {detailQuery.isError ? (
+        {hasBottomLeftStack ? (
           <div
-            className="pointer-events-auto absolute bottom-5 left-6 z-20 flex items-center gap-3 bg-[#f3eee5]/90 px-2.5 py-1 text-xs text-[#7c2d12]"
-            role="alert"
+            data-testid="explore-bottom-left-stack"
+            className="pointer-events-none absolute bottom-4 left-6 z-20 flex flex-col items-start gap-2"
           >
-            <span>作品详情加载失败，当前展示公开摘要</span>
-            <Button onClick={retryDetail} disabled={detailQuery.isFetching}>
-              {detailQuery.isFetching ? '重试中…' : '重试'}
-            </Button>
-          </div>
-        ) : null}
+            {detailQuery.isError ? (
+              <div
+                className="pointer-events-auto flex items-center gap-3 bg-[#f3eee5]/90 px-2.5 py-1 text-xs text-[#7c2d12]"
+                role="alert"
+              >
+                <span>作品详情加载失败，当前展示公开摘要</span>
+                <Button onClick={retryDetail} disabled={detailQuery.isFetching}>
+                  {detailQuery.isFetching ? '重试中…' : '重试'}
+                </Button>
+              </div>
+            ) : null}
 
-        {data && pageCount > 1 ? (
-          <div className="absolute bottom-4 left-6 z-20">
-            <Pagination
-              page={data.page}
-              pageCount={pageCount}
-              onPageChange={goToPage}
-              disabled={listQuery.isFetching}
-            />
+            {data && pageCount > 1 ? (
+              <div className="pointer-events-auto">
+                <Pagination
+                  page={data.page}
+                  pageCount={pageCount}
+                  onPageChange={goToPage}
+                  disabled={listQuery.isFetching}
+                />
+              </div>
+            ) : null}
           </div>
         ) : null}
 

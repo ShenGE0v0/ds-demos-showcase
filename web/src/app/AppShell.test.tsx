@@ -39,14 +39,15 @@ function me(permissions: string[] = []): Me {
   } as Me;
 }
 
-function renderShell() {
+function renderShell(initialPath = '/') {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
-      <MemoryRouter initialEntries={['/']}>
+      <MemoryRouter initialEntries={[initialPath]}>
         <Routes>
           <Route element={<AppShell />}>
             <Route path="/" element={<div>正文</div>} />
+            <Route path="/explore" element={<div>探索画布</div>} />
           </Route>
         </Routes>
       </MemoryRouter>
@@ -109,5 +110,15 @@ describe('AppShell 导航', () => {
     const nav = screen.getByRole('navigation', { name: '主导航（移动端）' });
     expect(within(nav).getByRole('link', { name: '作品库' })).toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: '登录' }).length).toBeGreaterThan(0);
+  });
+
+  test('/explore 全宽沉浸页保留顶栏、隐藏页脚并用单屏高度约束 main', () => {
+    const { container } = renderShell('/explore');
+    expect(screen.getByRole('navigation', { name: '主导航' })).toBeInTheDocument();
+    expect(container.querySelector('footer')).toBeNull();
+    expect(container.firstElementChild?.className).toContain('h-dvh');
+    expect(container.firstElementChild?.className).toContain('overflow-hidden');
+    expect(screen.getByRole('main').className).toContain('min-h-0');
+    expect(screen.getByRole('main').className).toContain('overflow-hidden');
   });
 });

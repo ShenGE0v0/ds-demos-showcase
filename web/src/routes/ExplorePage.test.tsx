@@ -383,4 +383,20 @@ describe('ExplorePage', () => {
     );
     await waitFor(() => expect(archive.lastProps?.records[0].id).toBe('beta-0'));
   });
+
+  test('画布按父容器 h-full 填满，详情错误条与分页共用左下纵向栈不重叠', async () => {
+    api.listDemos.mockResolvedValue(pageResult(1, 2, 75));
+    api.getDemo.mockRejectedValue(new Error('detail failed'));
+
+    renderPage();
+
+    const shell = await screen.findByTestId('explore-canvas-shell');
+    expect(shell.className).toContain('h-full');
+    expect(shell.className).not.toContain('h-dvh');
+
+    const stack = await screen.findByTestId('explore-bottom-left-stack');
+    expect(stack).toContainElement(await screen.findByRole('alert'));
+    expect(stack).toContainElement(screen.getByRole('button', { name: '下一页' }));
+    expect(screen.getByRole('navigation', { name: '次级入口' })).toBeInTheDocument();
+  });
 });
