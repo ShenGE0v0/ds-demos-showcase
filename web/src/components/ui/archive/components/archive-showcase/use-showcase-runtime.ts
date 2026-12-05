@@ -379,9 +379,19 @@ export function useShowcaseRuntime(options: ShowcaseRuntimeOptions) {
 
     void (async () => {
       try {
-        await scene.load();
+        await Promise.all([
+          scene.load(),
+          document.fonts?.load?.('700 40px MiSans', 'DEEPDEMOS AI DEMO ARCHIVE').catch(() => []),
+        ]);
         if (cancelled) return;
         modelVotesRef.current?.resize();
+        await document.fonts
+          ?.load?.(
+            '700 28px MiSans',
+            `DEEPDEMOS ${storeRef.current.records[selectedIndexRef.current]?.title ?? ''}`,
+          )
+          .catch(() => []);
+        if (cancelled) return;
         scene.setMotion(motionPrefsRef.current);
         scene.setSuperPerformance(superPerformanceRef.current);
         scene.setQuality(effectiveQualityRef.current);

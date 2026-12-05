@@ -38,7 +38,6 @@ import {
   type RectBox,
 } from './detail-card-surface-model.ts';
 import { getPaperGrainCanvas, roundedRectPath } from './detail-card-surface-primitives.ts';
-import { ARCHIVE_FONT_FAMILY } from './font-stack.ts';
 import {
   drawStickerCategoryStamp,
   measureStickerCategoryStamp,
@@ -159,11 +158,11 @@ export function drawIndustrialDieCutSticker(
   c.textAlign = 'left';
   c.textBaseline = 'alphabetic';
   c.fillStyle = '#4a4038';
-  c.font = `600 36px ${ARCHIVE_FONT_FAMILY}`;
+  c.font = '600 36px MiSans, sans-serif';
   c.fillText('描述', textX, STICKER_DESC_TITLE_Y);
 
   c.fillStyle = '#171410';
-  c.font = `600 58px ${ARCHIVE_FONT_FAMILY}`;
+  c.font = '600 58px MiSans, sans-serif';
   const abstractText = record?.abstract?.trim() || '暂无作品简介。';
   const abstractLines = wrapStickerTextLines(c, abstractText, textW, 2);
   abstractLines.forEach((line, idx) => {
@@ -194,9 +193,7 @@ export function drawIndustrialDieCutSticker(
     c.textAlign = 'right';
     c.fillStyle = state.copied ? '#2f523c' : hoveredCopy ? '#171410' : '#3d352c';
     c.font =
-      hoveredCopy || state.copied
-        ? `700 43px ${ARCHIVE_FONT_FAMILY}`
-        : `600 42px ${ARCHIVE_FONT_FAMILY}`;
+      hoveredCopy || state.copied ? '700 43px MiSans, sans-serif' : '600 42px MiSans, sans-serif';
     const copyRight = STICKER_TEXT_RIGHT;
     c.fillText(copyLabel, copyRight, STICKER_FOOTER_Y);
     if (hoveredCopy && !state.copied) {
@@ -410,7 +407,7 @@ export function drawFaceHoverAccents(
 
   if (state.hovered === 'cover') {
     const label = '打开原作品 ↗';
-    c.font = `600 26px ${ARCHIVE_FONT_FAMILY}`;
+    c.font = '600 26px MiSans, sans-serif';
     c.textAlign = 'right';
     c.textBaseline = 'middle';
     const lx = coverRect.x + coverRect.w - 44;

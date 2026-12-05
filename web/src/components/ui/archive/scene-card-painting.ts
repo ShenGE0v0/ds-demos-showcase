@@ -1,6 +1,5 @@
 import type { ArchiveCardStats, ArchiveRecord } from './data';
 import { resolveArchiveCardStats } from './data-stats';
-import { ARCHIVE_FONT_FAMILY } from './font-stack';
 import {
   COVER_CANVAS_H,
   COVER_CANVAS_W,
@@ -127,10 +126,10 @@ export function paintCassetteLabel(
   c.fillStyle = WARM.ink;
   c.fillRect(12, 12, 1000, 6);
   c.fillRect(12, 419, 1000, 3);
-  c.font = `bold 81px ${ARCHIVE_FONT_FAMILY}`;
+  c.font = 'bold 81px MiSans';
   let titleLines = wrapLabelText(c, title, 700);
   if (titleLines.length > 1) {
-    c.font = `bold 68px ${ARCHIVE_FONT_FAMILY}`;
+    c.font = 'bold 68px MiSans';
     titleLines = wrapLabelText(c, title, 700);
   }
   fillLabelLines(
@@ -140,7 +139,7 @@ export function paintCassetteLabel(
     titleLines.length > 1 ? 146 : 116,
     titleLines.length > 1 ? 56 : 78,
   );
-  c.font = `32px ${ARCHIVE_FONT_FAMILY}`;
+  c.font = '32px MiSans';
   c.fillStyle = WARM.mutedInk;
   c.fillText(
     fitOneLine(c, record?.department || record?.category || '', 700),
@@ -148,14 +147,14 @@ export function paintCassetteLabel(
     titleLines.length > 1 ? 202 : 174,
   );
   c.fillStyle = WARM.ink;
-  c.font = `bold 130px ${ARCHIVE_FONT_FAMILY}`;
+  c.font = 'bold 130px MiSans';
   c.fillText(fitOneLine(c, 'NO.' + code, 700), 22, 360);
   c.fillRect(782, 32, 221, 39);
   c.fillStyle = WARM.label;
-  c.font = `24px ${ARCHIVE_FONT_FAMILY}`;
+  c.font = '24px MiSans';
   c.fillText('R L / I S', 809, 61);
   c.fillStyle = WARM.ink;
-  c.font = `bold 64px ${ARCHIVE_FONT_FAMILY}`;
+  c.font = 'bold 64px MiSans';
   c.fillText('INFO', 830, 143);
   if (labelMark.complete && labelMark.naturalWidth > 0) c.drawImage(labelMark, 790, 242, 210, 98);
   c.restore();
@@ -241,7 +240,7 @@ export function paintShowcaseStats(
   const gaps = metricGap * (metrics.length - 1);
   const maxMetricText = ((right - left) * 0.62 - gaps) / metrics.length - iconWidth;
   const labels = metrics.map(([kind, count]) => {
-    c.font = `600 46px ${ARCHIVE_FONT_FAMILY}`;
+    c.font = '600 46px MiSans, sans-serif';
     const text = fitOneLine(c, String(count), maxMetricText);
     return {
       kind,
@@ -263,7 +262,7 @@ export function paintShowcaseStats(
     c.shadowBlur = 7;
     c.shadowOffsetY = 1;
   }
-  c.font = `500 44px ${ARCHIVE_FONT_FAMILY}`;
+  c.font = '500 44px MiSans, sans-serif';
   const sample = fitOneLine(c, stats.sample, (right - left) * 0.54);
   const sampleWidth = c.measureText(sample).width;
   if (hasPhoto) c.strokeText(sample, left, sampleY);
@@ -304,7 +303,7 @@ export function paintOverviewHeading(
   const textWidth = FACE_NOTE_RECT.x - ARCHIVAL_NOTE_GAP - textX;
   const titleTop = 44;
   c.fillStyle = WARM.ink;
-  c.font = `bold 92px ${ARCHIVE_FONT_FAMILY}`;
+  c.font = 'bold 92px MiSans, sans-serif';
   const fittedTitle = fitOneLine(c, title, textWidth, 58);
   const titleMetrics = c.measureText(fittedTitle);
   const titleBaseline = titleTop + titleMetrics.actualBoundingBoxAscent;
@@ -312,7 +311,7 @@ export function paintOverviewHeading(
   const titleBottom = titleBaseline + titleMetrics.actualBoundingBoxDescent;
   if (!showModel) return titleBottom;
 
-  c.font = `500 44px ${ARCHIVE_FONT_FAMILY}`;
+  c.font = '500 44px MiSans, sans-serif';
   const modelName = record?.en?.trim() || '未标注模型';
   const model = fitOneLine(c, modelName, textWidth);
   const modelMetrics = c.measureText(model);
@@ -486,7 +485,7 @@ export function paintCoverStickerCanvas(params: {
     c.textAlign = 'center';
     c.textBaseline = 'middle';
     c.fillStyle = '#7a6f62';
-    c.font = `500 28px ${ARCHIVE_FONT_FAMILY}`;
+    c.font = '500 28px MiSans, sans-serif';
     c.fillText('SHOWCASE PHOTO  ·  可替换展示照片', innerX + innerW / 2, innerY + innerH * 0.46);
   }
 

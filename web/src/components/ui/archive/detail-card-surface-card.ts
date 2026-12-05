@@ -1,7 +1,6 @@
 import { resolveRecordPrompt } from './data-store.ts';
 import { formatArchiveCardStats } from './data-stats.ts';
 import type { ArchiveCardStats, ArchiveRecord } from './data-types.ts';
-import { ARCHIVE_FONT_FAMILY } from './font-stack.ts';
 import {
   HIGHLIGHTER_YELLOW,
   computeLineHighlightRect,
@@ -133,11 +132,11 @@ export function drawDetailUnderlayCard(
   const metaBaselineY = COVER_PAD + 58;
   const openLabel = '打开原作品 ↗';
   // Reserve the right-hand source link before the meta run starts painting.
-  c.font = `600 29px ${ARCHIVE_FONT_FAMILY}`;
+  c.font = '600 29px MiSans, sans-serif';
   const openReserve = record?.source ? c.measureText(openLabel).width + 44 : 0;
   const metaLimitX = w - padX - openReserve;
   const metaSep = '   ·   ';
-  const metaFont = `600 27px ${ARCHIVE_FONT_FAMILY}`;
+  const metaFont = '600 27px MiSans, sans-serif';
   const metaSepInk = 'rgba(92, 78, 62, 0.45)';
   const metaInk = '#5c5246';
   interface MetaRun {
@@ -213,12 +212,12 @@ export function drawDetailUnderlayCard(
   }
 
   // Measure body sections for exact scroll bounds, hit testing, and text selection
-  const descTitleFont = `700 27px ${ARCHIVE_FONT_FAMILY}`;
-  const descBodyFont = `500 35px ${ARCHIVE_FONT_FAMILY}`;
-  const promptTitleFont = `700 27px ${ARCHIVE_FONT_FAMILY}`;
-  const promptBodyFont = `500 31px ${ARCHIVE_FONT_FAMILY}`;
-  const findingsTitleFont = `700 27px ${ARCHIVE_FONT_FAMILY}`;
-  const findingsBodyFont = `500 29px ${ARCHIVE_FONT_FAMILY}`;
+  const descTitleFont = '700 27px MiSans, sans-serif';
+  const descBodyFont = '500 35px MiSans, sans-serif';
+  const promptTitleFont = '700 27px MiSans, sans-serif';
+  const promptBodyFont = '500 31px MiSans, sans-serif';
+  const findingsTitleFont = '700 27px MiSans, sans-serif';
+  const findingsBodyFont = '500 29px MiSans, sans-serif';
   const hostFont = '500 22px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
 
   c.font = descBodyFont;
@@ -483,7 +482,7 @@ export function drawDetailUnderlayCard(
     const hoverOpen = state.hovered === 'card-open-source';
     c.textAlign = 'right';
     c.fillStyle = hoverOpen ? '#171410' : '#3d352c';
-    c.font = hoverOpen ? `700 29px ${ARCHIVE_FONT_FAMILY}` : `600 29px ${ARCHIVE_FONT_FAMILY}`;
+    c.font = hoverOpen ? '700 29px MiSans, sans-serif' : '600 29px MiSans, sans-serif';
     const ow = c.measureText(openLabel).width;
     c.fillText(openLabel, w - padX, metaBaselineY);
     if (hoverOpen) {
@@ -543,9 +542,7 @@ export function drawDetailUnderlayCard(
     c.textAlign = 'right';
     c.fillStyle = state.copied ? '#2f523c' : hoverCardCopy ? '#171410' : '#3d352c';
     c.font =
-      hoverCardCopy || state.copied
-        ? `700 27px ${ARCHIVE_FONT_FAMILY}`
-        : `600 27px ${ARCHIVE_FONT_FAMILY}`;
+      hoverCardCopy || state.copied ? '700 27px MiSans, sans-serif' : '600 27px MiSans, sans-serif';
     const cwText = c.measureText(cardCopyLabel).width;
     c.fillText(cardCopyLabel, w - padX, cursorY);
     if (hoverCardCopy && !state.copied) {
@@ -635,8 +632,8 @@ export function drawDetailUnderlayCard(
     c.fillStyle = state.selectionCopied ? '#2f523c' : hoverCopySelection ? '#171410' : '#3d352c';
     c.font =
       hoverCopySelection || state.selectionCopied
-        ? `700 24px ${ARCHIVE_FONT_FAMILY}`
-        : `600 24px ${ARCHIVE_FONT_FAMILY}`;
+        ? '700 24px MiSans, sans-serif'
+        : '600 24px MiSans, sans-serif';
     const sw = c.measureText(selectionLabel).width;
     c.fillText(selectionLabel, w - padX, hostBaselineY);
     if (hoverCopySelection && !state.selectionCopied) {

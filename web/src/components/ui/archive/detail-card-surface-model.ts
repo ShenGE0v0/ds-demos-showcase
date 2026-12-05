@@ -1,5 +1,4 @@
 import type { DetailTextSelection, SelectableTextLine } from './detail-card-selection.ts';
-import { ARCHIVE_FONT_FAMILY } from './font-stack.ts';
 
 export type DetailFaceHotspot =
   'note' | 'copy-prompt' | 'toggle-detail' | 'cover' | 'rating' | 'downloads' | 'comments';
@@ -95,10 +94,10 @@ export const STICKER_CATEGORY_GAP = 8;
 export const STICKER_CATEGORY_MICRO_INK = 'rgba(58, 48, 38, 0.86)';
 export const STICKER_CATEGORY_VALUE_INK = '#4e3416';
 export const STICKER_STAMP_VALUE_SIZE = 44;
-export const STICKER_STAMP_MICRO_FONT = `600 26px ${ARCHIVE_FONT_FAMILY}`;
-export const STICKER_STAMP_VALUE_FONT = `700 ${STICKER_STAMP_VALUE_SIZE}px ${ARCHIVE_FONT_FAMILY}`;
-export const CARD_META_MICRO_FONT = `600 20px ${ARCHIVE_FONT_FAMILY}`;
-export const CARD_META_VALUE_FONT = `700 27px ${ARCHIVE_FONT_FAMILY}`;
+export const STICKER_STAMP_MICRO_FONT = '600 26px MiSans, sans-serif';
+export const STICKER_STAMP_VALUE_FONT = `700 ${STICKER_STAMP_VALUE_SIZE}px MiSans, sans-serif`;
+export const CARD_META_MICRO_FONT = '600 20px MiSans, sans-serif';
+export const CARD_META_VALUE_FONT = '700 27px MiSans, sans-serif';
 export const CARD_META_CATEGORY_MAX_W = 420;
 export const STICKER_DESC_TITLE_Y = 106;
 export const STICKER_DESC_BODY_Y = 168;
