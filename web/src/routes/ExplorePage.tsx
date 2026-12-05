@@ -8,6 +8,49 @@ function readPage(raw: string | null): number {
   return Number.isInteger(page) && page >= 1 ? page : 1;
 }
 
+/**
+ * 画布右下角的次级入口。
+ *
+ * 这些入口原在站点页脚，/explore 不渲染页脚（routes.ts 的 chrome: 'full'），
+ * 所以在这里承担。按 DESIGN「纯无底、信息由排版承担」：无底色、无边框、
+ * 无下划线，只靠字重与颜色区分层次。
+ */
+function ExploreFootLinks() {
+  return (
+    <nav
+      aria-label="次级入口"
+      className="pointer-events-auto absolute bottom-4 right-6 z-20 flex flex-wrap items-center justify-end gap-x-4 gap-y-1 text-xs text-[#7c7263]"
+    >
+      <Link
+        className="font-medium text-[#5c5246] no-underline transition-colors hover:text-[#171410] focus-visible:text-[#171410]"
+        to="/community-guidelines"
+      >
+        社区规范
+      </Link>
+      <Link
+        className="font-medium text-[#5c5246] no-underline transition-colors hover:text-[#171410] focus-visible:text-[#171410]"
+        to="/me/history"
+      >
+        浏览历史
+      </Link>
+      <Link
+        className="font-medium text-[#5c5246] no-underline transition-colors hover:text-[#171410] focus-visible:text-[#171410]"
+        to="/about"
+      >
+        关于
+      </Link>
+      {import.meta.env.DEV ? (
+        <Link
+          className="font-medium text-[#7c7263] no-underline transition-colors hover:text-[#171410] focus-visible:text-[#171410]"
+          to="/dev-room"
+        >
+          开发房间
+        </Link>
+      ) : null}
+    </nav>
+  );
+}
+
 export function ExplorePage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const page = readPage(searchParams.get('page'));
@@ -86,12 +129,12 @@ export function ExplorePage() {
   }
 
   return (
-    <div className="relative flex min-h-[calc(100dvh-3.5rem)] w-full flex-col bg-[#f3eee5] text-[#171410]">
+    <div className="relative flex h-dvh w-full flex-col overflow-hidden bg-[#f3eee5] text-[#171410]">
       {heading}
 
-      <div className="relative flex-1">
+      <div className="relative flex-1 overflow-hidden">
         {sceneFailed ? (
-          <div className="flex h-[calc(100dvh-3.5rem)] min-h-[560px] flex-col items-center justify-center px-6 text-center">
+          <div className="flex h-full min-h-0 flex-col items-center justify-center px-6 text-center">
             <p className="m-0 text-base font-semibold text-[#171410]">档案场景不可用</p>
             <p className="m-0 mt-2 max-w-md text-sm text-[#5c5246]">
               当前浏览器可能无法使用 WebGL。可重试场景，或前往作品库浏览。
@@ -114,7 +157,7 @@ export function ExplorePage() {
             selectedId={selectedSlug ?? undefined}
             onSelectRecord={selectRecord}
             onError={handleSceneError}
-            containerClassName="h-[calc(100dvh-3.5rem)] min-h-[560px] w-full"
+            containerClassName="h-full min-h-0 w-full"
           />
         )}
 
@@ -129,18 +172,20 @@ export function ExplorePage() {
             </Button>
           </div>
         ) : null}
-      </div>
 
-      {data && pageCount > 1 ? (
-        <div className="bg-[#f3eee5] px-6 py-2">
-          <Pagination
-            page={data.page}
-            pageCount={pageCount}
-            onPageChange={goToPage}
-            disabled={listQuery.isFetching}
-          />
-        </div>
-      ) : null}
+        {data && pageCount > 1 ? (
+          <div className="absolute bottom-4 left-6 z-20">
+            <Pagination
+              page={data.page}
+              pageCount={pageCount}
+              onPageChange={goToPage}
+              disabled={listQuery.isFetching}
+            />
+          </div>
+        ) : null}
+
+        <ExploreFootLinks />
+      </div>
     </div>
   );
 }

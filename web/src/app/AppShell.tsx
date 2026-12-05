@@ -1,17 +1,21 @@
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
-import { Link, Outlet, useLocation, useNavigate } from 'react-router';
+import { Link, Outlet, matchPath, useLocation, useNavigate } from 'react-router';
 import { getUnreadNotificationCount } from '@/api';
 import { Button, Input, Menu, NavList, type MenuItem } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthContext';
 import { primaryNav, userNav } from './navigation';
 import { RouteTitle } from './RouteTitle';
+import { pages } from './routes';
 
 /**
  * 站点外壳：品牌 + 一级导航 + 搜索位 + 用户区 + 页脚。
  *
  * 搜索位在第 5 批（/search 页面）接入；现在不渲染一个提交后 404 的输入框。
  * 页脚用 flex 列贴底，短页不会停在屏幕中间。
+ *
+ * chrome: 'full' 的页面自己占满视口、不渲染页脚——多一条页脚就多出一条
+ * 与画布底色不同的白条，也会让画布高度算不准。
  */
 export function AppShell() {
   const { me, isLoading, signOut } = useAuth();
@@ -19,6 +23,11 @@ export function AppShell() {
   const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchDraft, setSearchDraft] = useState('');
+
+  const fullChrome = pages.some(
+    (page) =>
+      page.chrome === 'full' && matchPath({ path: page.path, end: true }, location.pathname),
+  );
 
   const unread = useQuery({
     queryKey: ['notifications', 'unread'],
@@ -196,24 +205,26 @@ export function AppShell() {
         <Outlet />
       </main>
 
-      <footer className="border-t border-gray-200 bg-white">
-        <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 text-xs text-gray-500 sm:px-6 lg:px-8">
-          <Link className="underline" to="/community-guidelines">
-            社区规范
-          </Link>
-          <Link className="underline" to="/me/history">
-            浏览历史
-          </Link>
-          <Link className="underline" to="/about">
-            关于
-          </Link>
-          {import.meta.env.DEV ? (
-            <Link className="underline" to="/dev-room">
-              开发房间
+      {fullChrome ? null : (
+        <footer className="border-t border-gray-200 bg-white">
+          <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 text-xs text-gray-500 sm:px-6 lg:px-8">
+            <Link className="underline" to="/community-guidelines">
+              社区规范
             </Link>
-          ) : null}
-        </div>
-      </footer>
+            <Link className="underline" to="/me/history">
+              浏览历史
+            </Link>
+            <Link className="underline" to="/about">
+              关于
+            </Link>
+            {import.meta.env.DEV ? (
+              <Link className="underline" to="/dev-room">
+                开发房间
+              </Link>
+            ) : null}
+          </div>
+        </footer>
+      )}
     </div>
   );
 }
