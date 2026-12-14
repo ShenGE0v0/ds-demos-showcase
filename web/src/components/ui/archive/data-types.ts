@@ -7,9 +7,19 @@ export interface ArchiveModelSortTarget {
   provider?: ModelProvider;
 }
 
+export interface ArchiveRecordRating {
+  average: number;
+  count: number;
+  mine: number | null;
+}
+
 export interface ArchiveCardStats {
   /** Missing sample means the score is still loading or unavailable. */
   sample?: string;
+  /** Structured rating snapshot synchronized with demo detail queries. */
+  rating?: ArchiveRecordRating;
+  /** Whether the archive file can be downloaded from /download/{slug}. */
+  downloadable?: boolean;
   /** Missing count means unknown; a real zero remains zero. */
   downloads?: number;
   /** Missing count means unknown; a real zero remains zero. */

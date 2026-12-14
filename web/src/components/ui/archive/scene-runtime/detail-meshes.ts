@@ -7,7 +7,6 @@ import {
   drawIndustrialDieCutSticker,
   drawStandaloneDetailToggle,
 } from '../detail-card-surface';
-import { MIST_HIDE_DURATION_MS, MIST_RETURN_DURATION_MS, clamp01 } from '../mist-etch-dissolve';
 import {
   DETAIL_TOGGLE_HOVER_COLOR,
   DETAIL_TOGGLE_INK_COLOR,
@@ -73,29 +72,13 @@ export const detailMeshesSceneMethods = {
     this.detailCoverDissolveProgress.value = 0;
   },
   updateCoverDissolve(this: ArchiveSceneRuntime, dt: number, immediate: boolean) {
-    const showUnderlay =
-      this.targetDetail > 0 && this.detailDrawerOpen && !this.usePortraitDetailSheet();
-    let progress = this.detailCoverDissolveProgress.value;
-    if (immediate || !this.targetDetail) {
-      progress = showUnderlay ? 1 : 0;
-    } else if (showUnderlay) {
-      progress = clamp01(progress + (dt * 1000) / MIST_HIDE_DURATION_MS);
-    } else {
-      progress = clamp01(progress - (dt * 1000) / MIST_RETURN_DURATION_MS);
-    }
-    this.detailCoverDissolveProgress.value = progress;
-    const nextMode = showUnderlay
-      ? progress === 1
-        ? 'hidden'
-        : 'hide'
-      : progress === 0
-        ? 'visible'
-        : 'reveal';
-    if (nextMode !== this.detailCoverDissolveMode) {
-      this.detailCoverDissolveMode = nextMode;
-      if (nextMode === 'visible' || nextMode === 'hidden') {
-        this.detailHoverRefreshPending = true;
-      }
+    // 横屏详情已改为右侧平行暖棉纸面板（DetailPaperPanel），卡内不再溶解封面显示斜透视文本。
+    void dt;
+    void immediate;
+    this.detailCoverDissolveProgress.value = 0;
+    if (this.detailCoverDissolveMode !== 'visible') {
+      this.detailCoverDissolveMode = 'visible';
+      this.detailHoverRefreshPending = true;
     }
   },
   bindCoverFrontTexture(this: ArchiveSceneRuntime, texture: THREE.CanvasTexture) {

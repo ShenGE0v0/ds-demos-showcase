@@ -7,11 +7,21 @@ import {
   useCallback,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type ReactNode,
 } from 'react';
-import type { ArchiveShowcaseProps as UpstreamArchiveShowcaseProps } from './archive';
+import type { ArchiveRecord, ArchiveShowcaseProps as UpstreamArchiveShowcaseProps } from './archive';
+import {
+  DetailRatingProvider,
+  type DetailRatingError,
+} from './archive/components/archive-showcase/detail-rating-context';
+import {
+  DetailActionsProvider,
+  EMPTY_DETAIL_ACTIONS,
+  type DetailActionsContextValue,
+} from './archive/components/archive-showcase/detail-actions-context';
 import { MistDissolveSurface, type MistDissolveBlockSpec } from './archive/mist-dissolve-surface';
 import startupStyles from './archive/components/archive-showcase/ArchiveStartupOverlay.module.css';
 import { warmCassette } from './archive/cassette-preload';
@@ -24,6 +34,11 @@ export type {
   ArchiveRecord,
   ArchiveRecordInput,
 } from './archive';
+export type {
+  DetailActionsContextValue,
+  DetailActionsError,
+  DetailCollectionItem,
+} from './archive/components/archive-showcase/detail-actions-context';
 
 const importArchive = () => import('./archive');
 let loadingArchive: ReturnType<typeof importArchive> | undefined;
@@ -53,6 +68,10 @@ export type ArchiveShowcaseProps = Omit<UpstreamArchiveShowcaseProps, 'onError'>
   containerClassName?: string;
   emptyTitle?: string;
   emptyDescription?: string;
+  onRateRecord?: (record: ArchiveRecord, score: number) => Promise<void> | void;
+  ratingPendingId?: string | null;
+  ratingError?: DetailRatingError | null;
+  detailActions?: DetailActionsContextValue;
   onError?: (error: unknown) => void;
 };
 
@@ -193,6 +212,10 @@ export function ArchiveShowcase({
   containerClassName = '',
   emptyTitle = '暂无作品',
   emptyDescription = '公开作品加载后会出现在这里。',
+  onRateRecord,
+  ratingPendingId = null,
+  ratingError = null,
+  detailActions,
   onError,
   ...props
 }: ArchiveShowcaseProps) {
@@ -200,6 +223,11 @@ export function ArchiveShowcase({
   const [runtimeFailed, setRuntimeFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [fallbackShown, setFallbackShown] = useState(false);
+
+  const ratingContextValue = useMemo(
+    () => ({ onRateRecord, ratingPendingId, ratingError }),
+    [onRateRecord, ratingPendingId, ratingError],
+  );
 
   const markFallbackShown = useCallback(() => {
     setFallbackShown(true);
@@ -261,12 +289,16 @@ export function ArchiveShowcase({
             />
           }
         >
-          <LazyArchiveShowcase
-            {...props}
-            records={records}
-            skipInitialStartupReveal={props.skipInitialStartupReveal ?? fallbackShown}
-            onError={handleSceneError}
-          />
+          <DetailRatingProvider value={ratingContextValue}>
+            <DetailActionsProvider value={detailActions ?? EMPTY_DETAIL_ACTIONS}>
+              <LazyArchiveShowcase
+                {...props}
+                records={records}
+                skipInitialStartupReveal={props.skipInitialStartupReveal ?? fallbackShown}
+                onError={handleSceneError}
+              />
+            </DetailActionsProvider>
+          </DetailRatingProvider>
         </Suspense>
       </ArchiveErrorBoundary>
     </div>

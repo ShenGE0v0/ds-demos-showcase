@@ -7,6 +7,9 @@ export {
   type ArchiveDatasetInput,
   type ArchiveRecord,
   type ArchiveRecordInput,
+  type DetailActionsContextValue,
+  type DetailActionsError,
+  type DetailCollectionItem,
 } from './archive-showcase';
 
 export { Button, type ButtonProps } from './button';

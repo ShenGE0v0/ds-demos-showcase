@@ -84,7 +84,7 @@ export const controls: ControlSpec[] = [
     component: 'ArchiveShowcase',
     name: '档案展示（默认）',
     category: 'display',
-    description: '横屏时封面投影片随选中卡匣升起，点击投影片可进入详情。',
+    description: '点击投影片进入详情，选择「显示预览」后在封面内操作示例。',
     Demo: ArchiveShowcaseDefaultDemo,
   },
   {

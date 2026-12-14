@@ -63,6 +63,12 @@ function mapSummary(
             detail.rating.count > 0
               ? `${detail.rating.average.toFixed(1)}/5 · n=${detail.rating.count}`
               : '暂无评分',
+          rating: {
+            average: detail.rating.average,
+            count: detail.rating.count,
+            mine: detail.rating.mine ?? null,
+          },
+          downloadable: detail.downloadable,
           downloads: detail.downloadCount,
         }
       : undefined,

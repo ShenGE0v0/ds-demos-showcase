@@ -520,6 +520,7 @@ export const ArchiveShowcase = forwardRef<ArchiveShowcaseHandle, ArchiveShowcase
 
     return (
       <ShowcaseStage
+        sceneRef={sceneRef}
         viewportRef={viewportRef}
         stageRef={stageRef}
         sceneContainerRef={sceneContainerRef}

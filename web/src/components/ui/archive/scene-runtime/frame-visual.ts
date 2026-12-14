@@ -5,19 +5,9 @@ import {
   STICKER_LOCAL_X,
   STICKER_LOCAL_Y,
   STICKER_TILT_Z,
-  TOGGLE_LOCAL_X,
-  TOGGLE_LOCAL_Y,
 } from '../detail-card-surface';
 import { COLUMN_SPACING, ROW_SPACING } from '../archive-loop';
 import { damp } from '../motion';
-import {
-  MIST_RETURN_DURATION_MS,
-  MIST_SWITCH_DURATION_MS,
-  clamp01,
-  easeMistReveal,
-  easeOutCubic,
-  easeOutQuad,
-} from '../mist-etch-dissolve';
 import {
   DETAIL_CAMERA_AIM_OPEN_RATE,
   DETAIL_CAMERA_CLOSE_RATE,
@@ -42,7 +32,6 @@ import {
   ease,
   snapSpring,
   type FixedDetailCameraBasis,
-  type MistDissolveShaderUniforms,
 } from '../scene-fields';
 import {
   COVER_LIT_COLOR,
@@ -208,176 +197,14 @@ export const frameVisualSceneMethods = {
         }
       }
     }
-    if (
-      this.detailToggleGroup &&
-      this.detailToggleInMesh &&
-      this.detailToggleOutMesh &&
-      this.detailToggleInUniforms &&
-      this.detailToggleOutUniforms
-    ) {
-      if (this.loaded && this.targetDetail > 0 && detail >= 0.45) {
-        if (this.detailToggleMode === 'hidden' || this.detailToggleMode === 'hide') {
-          this.detailToggleLabelOpen = this.detailDrawerOpen;
-          this.detailToggleSwitchActive = false;
-          this.detailToggleOutMesh.visible = false;
-          this.redrawDetailToggleCanvas(
-            this.detailToggleInCanvas,
-            this.detailToggleInTexture,
-            this.detailToggleLabelOpen,
-            this.detailHoveredHotspot === 'toggle-detail',
-          );
-          if (!this.motion.surfaceTransitions) {
-            this.detailToggleMode = 'visible';
-            this.detailToggleVisibility = 1;
-          } else {
-            this.detailToggleMode = 'reveal';
-            this.detailToggleDuration = MIST_RETURN_DURATION_MS / 1000;
-            this.detailToggleElapsed = this.detailToggleVisibility * this.detailToggleDuration;
-          }
-        }
-      }
-      if (this.detailToggleMode === 'reveal') {
-        this.detailToggleElapsed += dt;
-        const raw = clamp01(this.detailToggleElapsed / this.detailToggleDuration);
-        this.detailToggleVisibility = easeMistReveal(raw);
-        if (raw >= 1) {
-          this.detailToggleMode = 'visible';
-          this.detailToggleVisibility = 1;
-        }
-      } else if (this.detailToggleMode === 'hide') {
-        this.detailToggleElapsed += dt;
-        const raw = clamp01(this.detailToggleElapsed / this.detailToggleDuration);
-        this.detailToggleVisibility = 1 - easeOutQuad(raw);
-        if (raw >= 1) {
-          this.detailToggleMode = 'hidden';
-          this.detailToggleVisibility = 0;
-          if (this.detailToggleLabelOpen) {
-            this.detailToggleLabelOpen = false;
-            this.redrawDetailToggleCanvas(
-              this.detailToggleInCanvas,
-              this.detailToggleInTexture,
-              false,
-              false,
-            );
-          }
-        }
-      }
-      const showToggle = this.loaded && this.reveal > 0.5 && this.detailToggleMode !== 'hidden';
-      if (!showToggle) {
-        this.detailToggleGroup.visible = false;
-        this.detailToggleInMesh.visible = false;
-        this.detailToggleOutMesh.visible = false;
-      } else {
-        this.model.updateMatrixWorld();
-        this.detailToggleGroup.visible = true;
-        this.detailToggleGroup.position
-          .set(TOGGLE_LOCAL_X, TOGGLE_LOCAL_Y, this.glassFrontZ + 0.0025)
-          .applyMatrix4(this.model.matrixWorld);
-        this.detailToggleGroup.quaternion.copy(this.model.quaternion);
-        const worldPerBadgePx = 3.426 / 1485;
-        const applyStateMotion = (
-          mesh: THREE.Mesh,
-          uniforms: MistDissolveShaderUniforms,
-          localT: number,
-          hiding: boolean,
-          isSwitch: boolean,
-        ) => {
-          const motionT = hiding ? easeOutQuad(localT) : easeOutCubic(localT);
-          const dyMag = isSwitch ? 6.5 : hiding ? 11 : 12;
-          const scaleDelta = isSwitch ? 0.028 : 0.045;
-          const dyPx = hiding ? -motionT * dyMag : (1 - motionT) * dyMag;
-          const scale = hiding ? 1 - scaleDelta * motionT : 1 - scaleDelta + scaleDelta * motionT;
-          mesh.visible = true;
-          mesh.position.set(
-            0,
-            -dyPx * worldPerBadgePx,
-            mesh === this.detailToggleOutMesh ? -0.0003 : 0,
-          );
-          mesh.scale.set(scale, scale, 1);
-          uniforms.uActive.value = 1;
-          uniforms.uHiding.value = hiding ? 1 : 0;
-          uniforms.uModeSwitch.value = isSwitch ? 1 : 0;
-          uniforms.uProgress.value = localT;
-        };
-        if (
-          this.detailToggleSwitchActive &&
-          (this.detailToggleMode === 'visible' || this.detailToggleMode === 'reveal')
-        ) {
-          this.detailToggleSwitchElapsed += dt;
-          const outDur = (MIST_SWITCH_DURATION_MS * 0.62) / 1000;
-          const inDelay = (MIST_SWITCH_DURATION_MS * 0.14) / 1000;
-          const inDur = (MIST_SWITCH_DURATION_MS - MIST_SWITCH_DURATION_MS * 0.14) / 1000;
-          if (this.detailToggleSwitchElapsed < outDur) {
-            const outT = easeOutQuad(clamp01(this.detailToggleSwitchElapsed / outDur));
-            applyStateMotion(
-              this.detailToggleOutMesh,
-              this.detailToggleOutUniforms,
-              outT,
-              true,
-              true,
-            );
-          } else {
-            this.detailToggleOutMesh.visible = false;
-            this.detailToggleOutUniforms.uActive.value = 0;
-          }
-          if (this.detailToggleSwitchElapsed <= inDelay) {
-            this.detailToggleInMesh.visible = false;
-            this.detailToggleInUniforms.uActive.value = 1;
-            this.detailToggleInUniforms.uProgress.value = 0;
-          } else {
-            const inT = easeMistReveal(clamp01((this.detailToggleSwitchElapsed - inDelay) / inDur));
-            applyStateMotion(
-              this.detailToggleInMesh,
-              this.detailToggleInUniforms,
-              inT,
-              false,
-              true,
-            );
-          }
-          if (
-            this.detailToggleSwitchElapsed >= inDelay + inDur &&
-            this.detailToggleSwitchElapsed >= outDur
-          ) {
-            this.detailToggleSwitchActive = false;
-            this.detailToggleOutMesh.visible = false;
-            this.detailToggleOutUniforms.uActive.value = 0;
-            this.detailToggleInUniforms.uActive.value = 0;
-            this.detailToggleInUniforms.uProgress.value = 1;
-            this.detailToggleInMesh.position.set(0, 0, 0);
-            this.detailToggleInMesh.scale.set(1, 1, 1);
-          }
-        } else {
-          this.detailToggleOutMesh.visible = false;
-          this.detailToggleOutUniforms.uActive.value = 0;
-          if (this.detailToggleMode === 'visible') {
-            this.detailToggleInMesh.visible = true;
-            this.detailToggleInMesh.position.set(0, 0, 0);
-            this.detailToggleInMesh.scale.set(1, 1, 1);
-            this.detailToggleInUniforms.uActive.value = 0;
-            this.detailToggleInUniforms.uHiding.value = 0;
-            this.detailToggleInUniforms.uModeSwitch.value = 0;
-            this.detailToggleInUniforms.uProgress.value = 1;
-          } else if (this.detailToggleMode === 'reveal') {
-            const raw = clamp01(this.detailToggleElapsed / this.detailToggleDuration);
-            applyStateMotion(
-              this.detailToggleInMesh,
-              this.detailToggleInUniforms,
-              easeMistReveal(raw),
-              false,
-              false,
-            );
-          } else if (this.detailToggleMode === 'hide') {
-            const raw = clamp01(this.detailToggleElapsed / this.detailToggleDuration);
-            applyStateMotion(
-              this.detailToggleInMesh,
-              this.detailToggleInUniforms,
-              easeOutQuad(raw),
-              true,
-              false,
-            );
-          }
-        }
-      }
+    // 横屏详情由右侧平行暖棉纸面板直接承载，隐藏旧卡匣上的 3D「查看详情 →」贴片。
+    if (this.detailToggleGroup) {
+      this.detailToggleGroup.visible = false;
+      this.detailToggleMode = 'hidden';
+      this.detailToggleVisibility = 0;
+      this.detailToggleSwitchActive = false;
+      if (this.detailToggleInMesh) this.detailToggleInMesh.visible = false;
+      if (this.detailToggleOutMesh) this.detailToggleOutMesh.visible = false;
     }
     const fixedDetailBasis: FixedDetailCameraBasis | undefined = this.fixedDetailCameraHeld
       ? {

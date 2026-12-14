@@ -8,6 +8,7 @@ import { PageWidthProvider } from '@/components/layout/page';
 import { UnavailablePage } from './UnavailablePage';
 import { AdminLayout } from './AdminLayout';
 import { AppShell } from './AppShell';
+import { ArchiveStageLayout } from './ArchiveStageLayout';
 import { AUTH } from './auth-layout';
 import { MeLayout } from './MeLayout';
 import { RedirectPage } from './RedirectPage';
@@ -61,8 +62,13 @@ function NotFoundRoute() {
 const authPages = pages.filter((page) => page.group === 'auth');
 const mePages = pages.filter((page) => page.group === 'me');
 const adminPages = pages.filter((page) => page.group === 'admin');
+const ARCHIVE_STAGE_IDS = new Set(['home', 'demos', 'explore']);
+const archiveStagePages = pages.filter((page) => ARCHIVE_STAGE_IDS.has(page.id));
 const shellPages = pages.filter(
-  (page) => (page.group === 'public' || page.group === 'system') && page.path !== '*',
+  (page) =>
+    (page.group === 'public' || page.group === 'system') &&
+    page.path !== '*' &&
+    !ARCHIVE_STAGE_IDS.has(page.id),
 );
 
 /** DEV-only fixtures：路径和组挂在同一套外壳下，生产构建不注册。 */
@@ -98,6 +104,11 @@ export const routes: RouteObject[] = [
     // 页面渲染期崩掉由各自的 errorElement 接，外壳保持可用。
     errorElement: <RouteError />,
     children: [
+      {
+        element: <ArchiveStageLayout />,
+        errorElement: <RouteError />,
+        children: archiveStagePages.map((page) => pageRoute(page)),
+      },
       ...shellPages.map((page) => pageRoute(page)),
       ...fixturePublic.map((page) => pageRoute(page, '', fixtureElements)),
       {

@@ -5,8 +5,8 @@
 `window.__DEEPDEMOS_DATA__` 和 `window.rhine` 不是当前页面入口；源码里的可选
 调试能力不能让页面绕过主站 API。
 
-本团队只消费既有公开 API，并把响应映射为 `/explore` 前端展示。API 正确性、
-OpenAPI 契约与权限由主站对应后端/契约 owner 负责；本文不授权改变数据语义。
+RhineLabUI 负责全站前端设计与实现，按任务参与部分后端设计。共享舞台消费公开 API，
+涉及字段、权限或内容可见性变化时，与对应后端负责人共同确认，并按契约流程更新。
 
 ## `/explore` 数据流
 
@@ -173,6 +173,12 @@ import type {
 `name` 与合法非负 `votes` 是必需语义。只有未来提供真实票数数据时才可启用。
 
 ## 资源和 URL
+
+- 共享舞台仅在当前选中项的详情成功、slug 匹配、已发布且非外链时传入
+  `detailActions.previewSlug`。进入详情不请求作品，点击「显示预览」才请求站内 `/preview/{slug}/`，
+  iframe 沿用主站预览沙箱，不授予同源权限。Dev Room 以本地虚构示例替代作品。
+- iframe 的 load 事件只表示文档加载结束，不能证明作品内部脚本已运行。验收时应
+  在真实作品内操作，并检查版本化静态资源能否被沙箱读取。
 
 - `resolveArchiveAssetUrl()` 默认映射到 `${BASE_URL}/archive/`，归一斜杠、
   去重重复 `archive` 前缀并阻止路径跳出资源根。

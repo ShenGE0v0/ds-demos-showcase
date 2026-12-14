@@ -86,6 +86,7 @@ describe('explore archive adapter', () => {
     const emptyModelDetail = {
       ...detail('alpha'),
       models: [],
+      rating: { average: 4.5, count: 2, mine: 5 },
     };
 
     const dataset = buildExploreArchiveDataset(
@@ -101,6 +102,8 @@ describe('explore archive adapter', () => {
       source: 'https://deepdemos.example.test/demos/alpha',
       stats: {
         sample: '4.5/5 · n=2',
+        rating: { average: 4.5, count: 2, mine: 5 },
+        downloadable: true,
         downloads: 8,
       },
     });

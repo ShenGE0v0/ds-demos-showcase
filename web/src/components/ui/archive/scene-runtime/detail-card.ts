@@ -187,16 +187,8 @@ export const detailCardSceneMethods = {
   handleDetailHotspotClick(this: ArchiveSceneRuntime, hit: DetailHotspot | null) {
     if (!hit) return;
     const record = this.data.records[this.selectedIndex];
-    if (hit === 'toggle-detail') {
-      this.setDetailCardOpen(!this.detailDrawerOpen);
-      return;
-    }
-    if (hit === 'note') {
-      if (!this.detailDrawerOpen) this.setDetailCardOpen(true);
-      return;
-    }
-    if (hit === 'card-close') {
-      this.setDetailCardOpen(false);
+    // 横屏详情已改为右侧平行暖棉纸面板，不再触发卡内覆盖展开。
+    if (hit === 'toggle-detail' || hit === 'note' || hit === 'card-close') {
       return;
     }
     if (hit === 'copy-prompt' || hit === 'card-copy-prompt') {

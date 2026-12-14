@@ -5,6 +5,7 @@ import type {
   ArchiveDatasetInput,
   ArchiveRecord,
   ArchiveRecordInput,
+  ArchiveRecordRating,
 } from './data-types';
 
 export const ALL_CATEGORY_LABEL = '全部作品';
@@ -15,6 +16,31 @@ export function cleanText(value: unknown, fallback = ''): string {
   return typeof value === 'string' && value.trim().length > 0 ? value.trim() : fallback;
 }
 
+function sanitizeRating(value: unknown): ArchiveRecordRating | undefined {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    return undefined;
+  }
+  const raw = value as Record<string, unknown>;
+  if (typeof raw.average !== 'number' || !Number.isFinite(raw.average)) {
+    return undefined;
+  }
+  if (typeof raw.count !== 'number' || !Number.isFinite(raw.count)) {
+    return undefined;
+  }
+  const mine =
+    typeof raw.mine === 'number' &&
+    Number.isInteger(raw.mine) &&
+    raw.mine >= 1 &&
+    raw.mine <= 5
+      ? raw.mine
+      : null;
+  return {
+    average: Math.min(5, Math.max(0, raw.average)),
+    count: Math.max(0, Math.round(raw.count)),
+    mine,
+  };
+}
+
 function sanitizeStats(value: unknown): ArchiveCardStats | undefined {
   if (!value || typeof value !== 'object' || Array.isArray(value)) {
     return undefined;
@@ -23,6 +49,13 @@ function sanitizeStats(value: unknown): ArchiveCardStats | undefined {
   const stats: ArchiveCardStats = {};
   if (typeof raw.sample === 'string' && raw.sample.trim()) {
     stats.sample = raw.sample.trim();
+  }
+  const rating = sanitizeRating(raw.rating);
+  if (rating) {
+    stats.rating = rating;
+  }
+  if (typeof raw.downloadable === 'boolean') {
+    stats.downloadable = raw.downloadable;
   }
   if (typeof raw.downloads === 'number' && Number.isFinite(raw.downloads)) {
     stats.downloads = Math.max(0, Math.round(raw.downloads));

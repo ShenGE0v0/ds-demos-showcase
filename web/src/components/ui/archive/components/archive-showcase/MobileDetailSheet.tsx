@@ -27,6 +27,7 @@ export interface MobileDetailSheetHandle {
 }
 
 export interface MobileDetailSheetProps {
+  previewActionRef?: (node: HTMLSpanElement | null) => void;
   sheetState: MobileSheetState;
   record: ArchiveRecord | undefined;
   promptText: string;
@@ -55,6 +56,7 @@ export const MobileDetailSheet = forwardRef<MobileDetailSheetHandle, MobileDetai
       modalSiblingsInert,
       resolveAssetUrl,
       onToggleSheet,
+      previewActionRef,
       onCopyPrompt,
       onReturnFocusToScene,
       onSheetStateDomChange,
@@ -441,6 +443,7 @@ export const MobileDetailSheet = forwardRef<MobileDetailSheetHandle, MobileDetai
           >
             展开详情 ↑
           </GhostButton>
+          <span ref={previewActionRef} />
           <span className="mobile-sheet-bar-sep" aria-hidden="true" hidden={!sourceUrl} />
           <a
             id="mobile-sheet-bar-source"

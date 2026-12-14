@@ -244,6 +244,15 @@ export const frameRenderSceneMethods = {
       this.lastInspectionState = inspectionState;
       this.container.dataset.inspection = inspectionState;
     }
+    const detailParked =
+      inspectionReady &&
+      detail >= 0.93 &&
+      (!this.motion.detailTransition ||
+        (this.detailCameraMove.value >= 0.97 && this.detailCameraAimMove.value >= 0.97));
+    const nextDetailSettled = detailParked ? 'true' : 'false';
+    if (this.container.dataset.detailSettled !== nextDetailSettled) {
+      this.container.dataset.detailSettled = nextDetailSettled;
+    }
     if (
       this.fixedDetailCameraHeld &&
       !this.targetDetail &&

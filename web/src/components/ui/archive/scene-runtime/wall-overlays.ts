@@ -5,16 +5,7 @@ import {
   STICKER_LOCAL_X,
   STICKER_LOCAL_Y,
   STICKER_TILT_Z,
-  TOGGLE_LOCAL_X,
-  TOGGLE_LOCAL_Y,
 } from '../detail-card-surface';
-import {
-  MIST_RETURN_DURATION_MS,
-  clamp01,
-  easeMistReveal,
-  easeOutCubic,
-  easeOutQuad,
-} from '../mist-etch-dissolve';
 import { damp } from '../motion';
 import {
   COVER_LIT_COLOR,
@@ -26,10 +17,10 @@ import {
   STICKER_REST_CORNER,
   stickerPeelLift,
 } from '../scene-detail-meshes';
-import { snapSpring, type MistDissolveShaderUniforms } from '../scene-fields';
+import { snapSpring } from '../scene-fields';
 import type { ArchiveSceneRuntime } from './runtime-types';
 
-/** 档案墙模式下同步主选中卡匣的贴纸、封面卡与详情切换按钮。 */
+/** 档案墙模式下同步主选中卡匣的贴纸与封面卡。 */
 export function syncWallDetailOverlays(
   scene: ArchiveSceneRuntime,
   dt: number,
@@ -136,100 +127,13 @@ export function syncWallDetailOverlays(
     }
   }
 
-  if (
-    scene.detailToggleGroup &&
-    scene.detailToggleInMesh &&
-    scene.detailToggleOutMesh &&
-    scene.detailToggleInUniforms &&
-    scene.detailToggleOutUniforms
-  ) {
-    if (scene.loaded && scene.targetDetail > 0 && detail >= 0.45) {
-      if (scene.detailToggleMode === 'hidden' || scene.detailToggleMode === 'hide') {
-        scene.detailToggleLabelOpen = scene.detailDrawerOpen;
-        scene.detailToggleSwitchActive = false;
-        scene.detailToggleOutMesh.visible = false;
-        scene.redrawDetailToggleCanvas(
-          scene.detailToggleInCanvas,
-          scene.detailToggleInTexture,
-          scene.detailToggleLabelOpen,
-          scene.detailHoveredHotspot === 'toggle-detail',
-        );
-        if (!scene.motion.surfaceTransitions) {
-          scene.detailToggleMode = 'visible';
-          scene.detailToggleVisibility = 1;
-        } else {
-          scene.detailToggleMode = 'reveal';
-          scene.detailToggleDuration = MIST_RETURN_DURATION_MS / 1000;
-          scene.detailToggleElapsed = scene.detailToggleVisibility * scene.detailToggleDuration;
-        }
-      }
-    }
-    if (scene.detailToggleMode === 'reveal') {
-      scene.detailToggleElapsed += dt;
-      const raw = clamp01(scene.detailToggleElapsed / scene.detailToggleDuration);
-      scene.detailToggleVisibility = easeMistReveal(raw);
-      if (raw >= 1) {
-        scene.detailToggleMode = 'visible';
-        scene.detailToggleVisibility = 1;
-      }
-    } else if (scene.detailToggleMode === 'hide') {
-      scene.detailToggleElapsed += dt;
-      const raw = clamp01(scene.detailToggleElapsed / scene.detailToggleDuration);
-      scene.detailToggleVisibility = 1 - easeOutQuad(raw);
-      if (raw >= 1) {
-        scene.detailToggleMode = 'hidden';
-        scene.detailToggleVisibility = 0;
-      }
-    }
-    const showToggle = selVisible && scene.detailToggleMode !== 'hidden';
-    if (!showToggle) {
-      scene.detailToggleGroup.visible = false;
-      scene.detailToggleInMesh.visible = false;
-      scene.detailToggleOutMesh.visible = false;
-    } else {
-      scene.detailToggleGroup.visible = true;
-      scene.detailToggleGroup.position
-        .set(TOGGLE_LOCAL_X, TOGGLE_LOCAL_Y, scene.glassFrontZ + 0.0025)
-        .applyMatrix4(scene.model.matrixWorld);
-      scene.detailToggleGroup.quaternion.copy(scene.model.quaternion);
-      const worldPerBadgePx = 3.426 / 1485;
-      const applyMotion = (
-        mesh: THREE.Mesh,
-        uniforms: MistDissolveShaderUniforms,
-        localT: number,
-        hiding: boolean,
-      ) => {
-        const motionT = hiding ? easeOutQuad(localT) : easeOutCubic(localT);
-        const dyPx = hiding ? -motionT * 11 : (1 - motionT) * 12;
-        const scale = hiding ? 1 - 0.045 * motionT : 0.955 + 0.045 * motionT;
-        mesh.visible = true;
-        mesh.position.set(0, -dyPx * worldPerBadgePx, 0);
-        mesh.scale.set(scale, scale, 1);
-        uniforms.uActive.value = 1;
-        uniforms.uHiding.value = hiding ? 1 : 0;
-        uniforms.uModeSwitch.value = 0;
-        uniforms.uProgress.value = localT;
-      };
-      scene.detailToggleOutMesh.visible = false;
-      scene.detailToggleOutUniforms.uActive.value = 0;
-      if (scene.detailToggleMode === 'visible') {
-        scene.detailToggleInMesh.visible = true;
-        scene.detailToggleInMesh.position.set(0, 0, 0);
-        scene.detailToggleInMesh.scale.set(1, 1, 1);
-        scene.detailToggleInUniforms.uActive.value = 0;
-        scene.detailToggleInUniforms.uProgress.value = 1;
-      } else if (scene.detailToggleMode === 'reveal') {
-        const raw = clamp01(scene.detailToggleElapsed / scene.detailToggleDuration);
-        applyMotion(
-          scene.detailToggleInMesh,
-          scene.detailToggleInUniforms,
-          easeMistReveal(raw),
-          false,
-        );
-      } else if (scene.detailToggleMode === 'hide') {
-        const raw = clamp01(scene.detailToggleElapsed / scene.detailToggleDuration);
-        applyMotion(scene.detailToggleInMesh, scene.detailToggleInUniforms, easeOutQuad(raw), true);
-      }
-    }
+  // 横屏详情由右侧平行暖棉纸面板直接承载，隐藏旧卡匣上的 3D「查看详情 →」贴片。
+  if (scene.detailToggleGroup) {
+    scene.detailToggleGroup.visible = false;
+    scene.detailToggleMode = 'hidden';
+    scene.detailToggleVisibility = 0;
+    scene.detailToggleSwitchActive = false;
+    if (scene.detailToggleInMesh) scene.detailToggleInMesh.visible = false;
+    if (scene.detailToggleOutMesh) scene.detailToggleOutMesh.visible = false;
   }
 }

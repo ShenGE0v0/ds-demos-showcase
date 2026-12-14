@@ -78,10 +78,8 @@ export function AppShell({ entries = pages }: { entries?: readonly PageEntry[] }
   const current = location.pathname + location.search;
   const loginTo = '/login?return_to=' + encodeURIComponent(current);
   const showGridBg =
-    location.pathname === '/demos' ||
-    location.pathname === '/explore' ||
-    location.pathname === '/search' ||
-    location.pathname.startsWith('/classifications/');
+    !fullChrome &&
+    (location.pathname === '/search' || location.pathname.startsWith('/classifications/'));
 
   function submitSearch(event: React.FormEvent) {
     event.preventDefault();
@@ -114,11 +112,7 @@ export function AppShell({ entries = pages }: { entries?: readonly PageEntry[] }
         跳到正文
       </a>
 
-      {location.pathname !== '/' ? (
-        <DeskBackdrop hasGridBg={showGridBg} />
-      ) : (
-        <div className="pp-read-progress" aria-hidden="true" />
-      )}
+      {fullChrome ? null : <DeskBackdrop hasGridBg={showGridBg} />}
 
       {showGridBg ? (
         <div className="pp-grid-bg" aria-hidden="true">

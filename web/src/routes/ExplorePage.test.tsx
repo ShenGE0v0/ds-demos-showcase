@@ -6,6 +6,12 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 const api = vi.hoisted(() => ({
   getDemo: vi.fn(),
   listDemos: vi.fn(),
+  putDemoRating: vi.fn(),
+  deleteDemoRating: vi.fn(),
+  getCollectionStatus: vi.fn(),
+  listCollections: vi.fn(),
+  addCollectionItem: vi.fn(),
+  removeCollectionItem: vi.fn(),
 }));
 
 const archive = vi.hoisted(() => ({
@@ -20,6 +26,7 @@ const archive = vi.hoisted(() => ({
       source: string;
       stats?: {
         sample?: string;
+        rating?: { average: number; count: number; mine: number | null };
         downloads?: number;
         comments?: number;
       };
@@ -28,12 +35,22 @@ const archive = vi.hoisted(() => ({
     selectedId?: string;
     layoutMode?: 'wave' | 'wall';
     onSelectRecord: (record: { id: string; title: string }, index: number) => void;
+    onRateRecord?: (record: { id: string }, score: number) => void;
+    ratingPendingId?: string | null;
+    ratingError?: { id: string; message: string } | null;
+    detailActions?: { isAuthenticated?: boolean; loginUrl?: string };
   },
 }));
 
 vi.mock('@/api', () => ({
   getDemo: api.getDemo,
   listDemos: api.listDemos,
+  putDemoRating: api.putDemoRating,
+  deleteDemoRating: api.deleteDemoRating,
+  getCollectionStatus: api.getCollectionStatus,
+  listCollections: api.listCollections,
+  addCollectionItem: api.addCollectionItem,
+  removeCollectionItem: api.removeCollectionItem,
 }));
 
 vi.mock('@/components/ui/archive-showcase', async () => {
@@ -138,6 +155,12 @@ describe('ExplorePage', () => {
   beforeEach(() => {
     api.listDemos.mockReset();
     api.getDemo.mockReset();
+    api.putDemoRating.mockReset();
+    api.deleteDemoRating.mockReset();
+    api.getCollectionStatus.mockReset();
+    api.listCollections.mockReset();
+    api.addCollectionItem.mockReset();
+    api.removeCollectionItem.mockReset();
     archive.preload.mockClear();
     archive.mountCount = 0;
     archive.lastProps = null;
@@ -159,7 +182,7 @@ describe('ExplorePage', () => {
       { page: 1, pageSize: 50, sort: 'latest' },
       { credentials: 'omit' },
     );
-    expect(api.getDemo).toHaveBeenCalledWith('alpha-0', { credentials: 'omit' });
+    expect(api.getDemo).toHaveBeenCalledWith('alpha-0');
     expect(client.getQueryData(explorePublicDetailQueryKey('alpha-0'))).toMatchObject({
       slug: 'alpha-0',
     });
@@ -171,8 +194,15 @@ describe('ExplorePage', () => {
       source: `${window.location.origin}/demos/alpha-0`,
       stats: {
         sample: '4.5/5 · n=2',
+        rating: { average: 4.5, count: 2, mine: null },
+        downloadable: true,
         downloads: 3,
       },
+    });
+    expect(api.getCollectionStatus).not.toHaveBeenCalled();
+    expect(api.listCollections).not.toHaveBeenCalled();
+    expect(archive.lastProps?.detailActions).toMatchObject({
+      isAuthenticated: false,
     });
     expect(archive.lastProps?.records[0].stats?.comments).toBeUndefined();
 
@@ -183,9 +213,7 @@ describe('ExplorePage', () => {
     expect(archive.lastProps?.records).toBe(recordsBeforeSwitchToPending);
 
     await waitFor(() => expect(api.getDemo).toHaveBeenCalledTimes(2));
-    expect(api.getDemo).toHaveBeenLastCalledWith('alpha-1', {
-      credentials: 'omit',
-    });
+    expect(api.getDemo).toHaveBeenLastCalledWith('alpha-1');
     await waitFor(() => expect(archive.lastProps?.records[1].abstract).toBe('简介 alpha-1'));
 
     const recordsBeforeCachedSwitch = archive.lastProps?.records;
@@ -198,13 +226,13 @@ describe('ExplorePage', () => {
     expect(archive.lastProps?.records[1].abstract).toBe('简介 alpha-1');
   });
 
-  test('空列表显示空态并保留作品库入口', async () => {
+  test('空列表显示空态并保留降级入口', async () => {
     api.listDemos.mockResolvedValue(pageResult(1, 0, 0));
 
     renderPage();
 
     expect(await screen.findByText('还没有公开作品')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: '返回作品库' })).toHaveAttribute('href', '/demos');
+    expect(screen.getByRole('link', { name: '前往排行榜' })).toHaveAttribute('href', '/rankings');
     expect(screen.queryByTestId('archive-showcase')).not.toBeInTheDocument();
     expect(api.getDemo).not.toHaveBeenCalled();
   });
@@ -434,5 +462,53 @@ describe('ExplorePage', () => {
     renderPage('/explore?view=wall');
     expect(await screen.findByTestId('explore-layout-switch')).toBeInTheDocument();
     expect(archive.lastProps?.layoutMode).toBe('wall');
+  });
+
+  test('通过 onRateRecord 调用打分与撤销接口并同步更新作品缓存与 records.stats.rating', async () => {
+    let serverRating: { average: number; count: number; mine?: number | null } = {
+      average: 4.5,
+      count: 2,
+    };
+    api.listDemos.mockResolvedValue(pageResult(1));
+    api.getDemo.mockImplementation(async (slug: string) => ({
+      status: 200,
+      data: {
+        ...detail(slug),
+        rating: serverRating,
+      },
+    }));
+    api.putDemoRating.mockImplementation(async () => {
+      serverRating = { average: 4.67, count: 3, mine: 5 };
+      return { status: 200, data: serverRating };
+    });
+    api.deleteDemoRating.mockImplementation(async () => {
+      serverRating = { average: 4.5, count: 2, mine: null };
+      return { status: 200, data: serverRating };
+    });
+
+    renderPage('/explore');
+    await waitFor(() => expect(archive.lastProps?.records[0].stats?.rating).toBeDefined());
+
+    archive.lastProps?.onRateRecord?.({ id: 'alpha-0' }, 5);
+    await waitFor(() =>
+      expect(api.putDemoRating).toHaveBeenCalledWith('alpha-0', { score: 5 }),
+    );
+    await waitFor(() =>
+      expect(archive.lastProps?.records[0].stats?.rating).toEqual({
+        average: 4.67,
+        count: 3,
+        mine: 5,
+      }),
+    );
+
+    archive.lastProps?.onRateRecord?.({ id: 'alpha-0' }, 0);
+    await waitFor(() => expect(api.deleteDemoRating).toHaveBeenCalledWith('alpha-0'));
+    await waitFor(() =>
+      expect(archive.lastProps?.records[0].stats?.rating).toEqual({
+        average: 4.5,
+        count: 2,
+        mine: null,
+      }),
+    );
   });
 });

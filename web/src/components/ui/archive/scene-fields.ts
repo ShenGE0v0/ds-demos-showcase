@@ -147,7 +147,7 @@ export function normalizeArchiveScene(scene: THREE.Object3D) {
 export const ARCHIVE_CANVAS_ARIA_LABEL =
   '三维研究档案阵列，点击选择，左右拖动切列，上下拖动或滚轮切换列内档案';
 export const DETAIL_CANVAS_ARIA_LABEL =
-  '当前档案三维特写，拖动旋转卡匣，按 Tab 查看详情文本，按 Esc 返回阵列';
+  '当前档案三维特写，拖动旋转卡匣，右侧可阅读完整档案，按 Esc 返回阵列';
 
 /** The reference is a single warm ivory family; structure is separated by
  *  value and soft shadow instead of a contrasting mint outline. */
@@ -194,11 +194,11 @@ export const LIGHT_OVERVIEW_HORIZONTAL_SCALE = 0.97;
 export const LIGHT_OVERVIEW_VERTICAL_SCALE = 1.02;
 export const SELECTED_ROW_ANCHOR_Z = -2.17;
 export const LIGHT_OVERVIEW_FOCUS_HEIGHT = 3.45;
-export const DETAIL_FRAME_HEIGHT = 0.72;
+export const DETAIL_FRAME_HEIGHT = 0.7;
 export const DETAIL_FRAME_ABSOLUTE_MAX_WIDTH = 0.84;
-export const DETAIL_FRAME_EDGE_SAFE = 0.08;
-export const DETAIL_FRAME_CENTER_X = 0.42;
-export const DETAIL_FRAME_CENTER_Y = 0.47;
+export const DETAIL_FRAME_EDGE_SAFE = 0.045;
+export const DETAIL_FRAME_CENTER_X = 0.315;
+export const DETAIL_FRAME_CENTER_Y = 0.48;
 export const DETAIL_TARGET_AZIMUTH = THREE.MathUtils.degToRad(28);
 export const DETAIL_TARGET_ELEVATION = THREE.MathUtils.degToRad(11);
 export const DETAIL_CAMERA_LEAD_START = OVERVIEW_LIFT + 0.02;

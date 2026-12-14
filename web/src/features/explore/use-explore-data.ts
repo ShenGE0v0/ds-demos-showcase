@@ -1,6 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
-import { getDemo, listDemos, type DemoDetail, type DemoList, type DemoSummary } from '@/api';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  deleteDemoRating,
+  getDemo,
+  listDemos,
+  putDemoRating,
+  type DemoDetail,
+  type DemoList,
+  type DemoRating,
+  type DemoSummary,
+} from '@/api';
 import type { ArchiveRecord } from '@/components/ui';
 import { isTombstone } from '@/features/demo/tombstone';
 import { buildExploreArchiveDataset } from './archive-adapter';
@@ -28,7 +37,8 @@ async function loadPublicList(page: number): Promise<DemoList> {
 }
 
 async function loadPublicDetail(slug: string): Promise<DemoDetail> {
-  const response = await getDemo(slug, { credentials: 'omit' });
+  // 详情使用同源凭据以便回显当前访客（登录或匿名）的评分 mine；公开列表仍保持 omit 隔离。
+  const response = await getDemo(slug);
   if (response.status !== 200 || !isPublicDetailAccessible(response.data)) {
     throw new Error('作品详情加载失败');
   }
@@ -44,6 +54,7 @@ export function useExploreData(page: number) {
   });
   const items = listQuery.data?.items ?? EMPTY_ITEMS;
   const [selectedSlug, setSelectedSlug] = useState<string | null>(null);
+  const [ratingError, setRatingError] = useState<{ id: string; message: string } | null>(null);
 
   useEffect(() => {
     setSelectedSlug((current) => {
@@ -94,6 +105,40 @@ export function useExploreData(page: number) {
     if (selectedSlug) void detailQuery.refetch();
   }, [detailQuery, selectedSlug]);
 
+  const rateMutation = useMutation<DemoRating, Error, { slug: string; score: number }>({
+    mutationFn: async ({ slug, score }) => {
+      const response =
+        score > 0 ? await putDemoRating(slug, { score }) : await deleteDemoRating(slug);
+      if (response.status !== 200) {
+        throw new Error(
+          score > 0 ? `打分失败（HTTP ${response.status}）` : `撤销失败（HTTP ${response.status}）`,
+        );
+      }
+      return response.data;
+    },
+    onSuccess: (nextRating, { slug }) => {
+      setRatingError(null);
+      queryClient.setQueryData<DemoDetail>(explorePublicDetailQueryKey(slug), (prev) =>
+        prev ? { ...prev, rating: nextRating } : prev,
+      );
+      void queryClient.invalidateQueries({ queryKey: ['demo', slug] });
+      void queryClient.invalidateQueries({ queryKey: explorePublicDetailQueryKey(slug) });
+    },
+    onError: (err, { slug }) => {
+      setRatingError({ id: slug, message: err.message });
+    },
+  });
+
+  const rateRecord = useCallback(
+    (record: ArchiveRecord, score: number) => {
+      setRatingError(null);
+      rateMutation.mutate({ slug: record.id, score });
+    },
+    [rateMutation],
+  );
+
+  const ratingPendingSlug = rateMutation.isPending ? (rateMutation.variables?.slug ?? null) : null;
+
   return {
     listQuery,
     detailQuery,
@@ -101,5 +146,8 @@ export function useExploreData(page: number) {
     selectedSlug,
     selectRecord,
     retryDetail,
+    rateRecord,
+    ratingPendingSlug,
+    ratingError,
   };
 }

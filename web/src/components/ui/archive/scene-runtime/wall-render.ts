@@ -298,6 +298,14 @@ export function renderWallFrame(
   const detailSettled = Boolean(scene.targetDetail) && detail > 0.85;
   const wasInspectable = scene.canInspect;
   scene.canInspect = detailSettled;
+  const detailParked =
+    detailSettled &&
+    detail >= 0.93 &&
+    (!scene.motion.detailTransition || (cameraMove >= 0.97 && cameraAimMove >= 0.97));
+  const nextDetailSettled = detailParked ? 'true' : 'false';
+  if (scene.container.dataset.detailSettled !== nextDetailSettled) {
+    scene.container.dataset.detailSettled = nextDetailSettled;
+  }
   if (scene.canInspect && !wasInspectable && scene.targetDetail > 0) {
     scene.detailHoverRefreshPending = true;
   }

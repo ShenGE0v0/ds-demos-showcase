@@ -47,6 +47,7 @@ function SelectableArchiveDemo({
         columns={['演示分类']}
         categories={['演示分类']}
         modelVotes={null}
+        detailActions={{ previewExample: true }}
         onSelectRecord={selectRecord}
         containerClassName="h-[520px]"
       />

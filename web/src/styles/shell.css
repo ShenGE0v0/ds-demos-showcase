@@ -9,8 +9,7 @@
   color: var(--ink-1);
 }
 
-/* 标本台底纹：作品库 / 探索 / 搜索 / 分类页的极淡网格与四角对位十字。
-   网格线单独一层（::before），作品库上它随滚动缓慢上移（M-12「归位」），十字不动 */
+/* 标本台底纹：搜索 / 分类页的极淡网格与四角对位十字。 */
 .pp-grid-bg {
   position: fixed;
   inset: 0;
@@ -18,7 +17,6 @@
   pointer-events: none;
 }
 
-/* 上下各多铺一个格（320px）：挪动时边缘不露底，相位与原来一致 */
 .pp-grid-bg::before {
   content: '';
   position: absolute;
@@ -28,24 +26,6 @@
     linear-gradient(to bottom, rgba(128, 110, 80, 0.055) 1px, transparent 1px);
   background-size: 320px 320px;
   background-position: center top;
-}
-
-/* M-12「归位」：作品库滚动时，固定在视口的台面网格缓慢上移——纸在动、台面只动一点，像远一层。
-   纯 CSS 滚动驱动动画，不监听 scroll、不量位置；不支持滚动时间线的浏览器与
-   减少动态效果时网格照旧不动（动效词典：视差的降级是完全关闭） */
-@supports (animation-timeline: scroll()) {
-  @media (prefers-reduced-motion: no-preference) {
-    body[data-view='demos'] .pp-grid-bg::before {
-      animation: desk-drift linear both;
-      animation-timeline: scroll(root);
-    }
-  }
-}
-
-@keyframes desk-drift {
-  to {
-    transform: translate3d(0, -160px, 0);
-  }
 }
 
 .pp-grid-cross {

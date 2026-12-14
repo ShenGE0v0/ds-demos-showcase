@@ -31,7 +31,15 @@ function sameStringArray(a: readonly string[], b: readonly string[]): boolean {
 function sameStats(a: ArchiveRecord['stats'], b: ArchiveRecord['stats']): boolean {
   if (a === b) return true;
   if (!a || !b) return false;
-  return a.sample === b.sample && a.downloads === b.downloads && a.comments === b.comments;
+  return (
+    a.sample === b.sample &&
+    a.downloadable === b.downloadable &&
+    a.downloads === b.downloads &&
+    a.comments === b.comments &&
+    a.rating?.average === b.rating?.average &&
+    a.rating?.count === b.rating?.count &&
+    a.rating?.mine === b.rating?.mine
+  );
 }
 
 function sameNormalizedRecord(a: ArchiveRecord, b: ArchiveRecord): boolean {

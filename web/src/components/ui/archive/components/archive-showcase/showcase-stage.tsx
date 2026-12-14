@@ -1,4 +1,4 @@
-import type { CSSProperties, MutableRefObject } from 'react';
+import { useState, type CSSProperties, type MutableRefObject } from 'react';
 import type { ArchiveStore } from '../../data';
 import type { ModelProvider } from '../../model-provider';
 import type { ModelVoteEntry } from '../../model-votes-data';
@@ -7,6 +7,7 @@ import { ArchiveStartupOverlay, type StartupPhase } from './ArchiveStartupOverla
 import { ArchiveTitleOverlay, type ArchiveTitleOverlayHandle } from './ArchiveTitleOverlay';
 import { ArchiveToast, type ArchiveToastHandle } from './ArchiveToast';
 import { DetailAccessRegion, type DetailAccessRegionHandle } from './DetailAccessRegion';
+import { DetailPaperPanel } from './DetailPaperPanel';
 import { MobileControls, type MobileControlsHandle } from './MobileControls';
 import {
   MobileDetailSheet,
@@ -16,8 +17,12 @@ import {
 import { ModelVotesOverlay, type ModelVotesOverlayHandle } from './ModelVotesOverlay';
 import { SearchModal, type SearchModalHandle } from './SearchModal';
 import type { ShowcaseMode } from './types';
+import type { ArchiveScene } from '../../scene';
+import { DetailDemoPreview } from './DetailDemoPreview';
+import { useDetailActions } from './detail-actions-context';
 
 interface ShowcaseStageProps {
+  sceneRef: MutableRefObject<ArchiveScene | null>;
   viewportRef: MutableRefObject<HTMLDivElement | null>;
   stageRef: MutableRefObject<HTMLDivElement | null>;
   sceneContainerRef: MutableRefObject<HTMLDivElement | null>;
@@ -165,7 +170,10 @@ export function ShowcaseStage({
   onCloseSearch,
   onCompleteStartup,
   onStartupFadeComplete,
+  sceneRef,
 }: ShowcaseStageProps) {
+  const { previewSlug, previewExample } = useDetailActions();
+  const [actionTarget, setActionTarget] = useState<HTMLSpanElement | null>(null);
   return (
     <div id="viewport" ref={viewportRef} className={viewportClassName} style={style}>
       <div
@@ -177,6 +185,20 @@ export function ShowcaseStage({
       >
         <div id="three-scene" ref={sceneContainerRef} className="three-scene" tabIndex={-1} />
         <div ref={atmosphereRef} className="archive-atmosphere" />
+        {activeMode === 'detail' &&
+          !modalOpen &&
+          currentSelectedRecord &&
+          (previewSlug === currentSelectedRecord.id || previewExample) && (
+            <DetailDemoPreview
+              key={currentSelectedRecord.id}
+              actionTarget={actionTarget}
+              sceneRef={sceneRef}
+              slug={currentSelectedRecord.id}
+              title={currentSelectedRecord.title}
+              example={!!previewExample}
+              reduced={reducedSurfaceTransitions || effectiveReduced}
+            />
+          )}
         {orientation === 'portrait' || activeMode !== 'archive' ? (
           <ArchiveTitleOverlay
             ref={titleOverlayRef}
@@ -240,7 +262,18 @@ export function ShowcaseStage({
           onCopyPrompt={onCopyDetailPrompt}
           onFocusIn={onDetailFocusIn}
         />
+        <DetailPaperPanel
+          visible={activeMode === 'detail' && orientation === 'landscape'}
+          record={currentSelectedRecord}
+          promptText={promptText}
+          animated={!reducedSurfaceTransitions}
+          modalSiblingsInert={modalSiblingsInert}
+          sceneContainerRef={sceneContainerRef}
+          onCopyPrompt={onCopyDetailPrompt}
+          onReturnFocusToScene={onReturnFocusToScene}
+        />
         <MobileDetailSheet
+          previewActionRef={orientation === 'portrait' ? setActionTarget : undefined}
           ref={mobileSheetRef}
           sheetState={mobileSheetState}
           record={currentSelectedRecord}

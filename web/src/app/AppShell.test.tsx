@@ -47,7 +47,9 @@ function renderShell(initialPath = '/', entries?: readonly PageEntry[]) {
       <MemoryRouter initialEntries={[initialPath]}>
         <Routes>
           <Route element={<AppShell entries={entries} />}>
-            <Route path="/" element={<div>正文</div>} />
+            <Route path="/" element={<div>首页画布</div>} />
+            <Route path="/demos" element={<div>作品库画布</div>} />
+            <Route path="/rankings" element={<div>正文</div>} />
             <Route path="/full-canvas" element={<div>全屏画布</div>} />
           </Route>
         </Routes>
@@ -114,19 +116,29 @@ describe('AppShell 导航', () => {
   });
 
   test('页脚有切回默认版的出口，且不写死当前 default', () => {
-    renderShell();
+    renderShell('/rankings');
     expect(screen.getByRole('link', { name: '切回默认版' })).toHaveAttribute(
       'href',
-      '/_frontend/default?next=%2F',
+      '/_frontend/default?next=%2Frankings',
     );
   });
 
   test('默认路由渲染页脚且不锁死视口高度', () => {
-    const { container } = renderShell('/');
+    const { container } = renderShell('/rankings');
     expect(screen.getByRole('contentinfo')).toBeInTheDocument();
     expect(container.firstElementChild).toHaveClass('min-h-screen');
     expect(container.firstElementChild).not.toHaveClass('h-dvh');
     expect(screen.getByRole('main')).not.toHaveClass('overflow-hidden');
+  });
+
+  test('首页与作品库作为全屏画布路由锁满单屏视口并隐藏站点页脚', () => {
+    for (const path of ['/', '/demos']) {
+      const { container, unmount } = renderShell(path);
+      expect(screen.queryByRole('contentinfo')).toBeNull();
+      expect(container.firstElementChild).toHaveClass('h-dvh', 'overflow-hidden');
+      expect(screen.getByRole('main')).toHaveClass('min-h-0', 'flex-1', 'overflow-hidden');
+      unmount();
+    }
   });
 
   test('chrome 为 full 的路由锁满单屏视口并隐藏站点页脚', () => {

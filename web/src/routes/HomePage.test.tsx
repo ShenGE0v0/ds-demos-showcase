@@ -1,324 +1,189 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter } from 'react-router';
+import { createMemoryRouter, RouterProvider } from 'react-router';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
-import { listClassifications, listDemos, listFeaturedDemos } from '@/api';
-import { HomePage } from './HomePage';
+
+const api = vi.hoisted(() => ({
+  getDemo: vi.fn(),
+  listDemos: vi.fn(),
+  putDemoRating: vi.fn(),
+  deleteDemoRating: vi.fn(),
+  getCollectionStatus: vi.fn(),
+  listCollections: vi.fn(),
+  addCollectionItem: vi.fn(),
+  removeCollectionItem: vi.fn(),
+}));
+
+const archive = vi.hoisted(() => ({
+  preload: vi.fn(),
+  mountCount: 0,
+  lastProps: null as null | {
+    records: Array<{ id: string }>;
+    loading?: boolean;
+    selectedId?: string;
+    layoutMode?: 'wave' | 'wall';
+    onSelectRecord: (record: { id: string; title: string }, index: number) => void;
+  },
+}));
 
 vi.mock('@/api', () => ({
-  listDemos: vi.fn(),
-  listClassifications: vi.fn(),
-  listFeaturedDemos: vi.fn(),
+  getDemo: api.getDemo,
+  listDemos: api.listDemos,
+  putDemoRating: api.putDemoRating,
+  deleteDemoRating: api.deleteDemoRating,
+  getCollectionStatus: api.getCollectionStatus,
+  listCollections: api.listCollections,
+  addCollectionItem: api.addCollectionItem,
+  removeCollectionItem: api.removeCollectionItem,
 }));
 
-const auth = vi.hoisted(() => ({
-  me: null as null | { sub: string; username: string; displayName: string },
-}));
-
-vi.mock('@/features/auth/AuthContext', () => ({
-  useAuth: () => ({
-    me: auth.me,
-    isLoading: false,
-    isError: false,
-    setMe: vi.fn(),
-    signOut: vi.fn(),
-  }),
-}));
-
-function renderHome() {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(
-    <QueryClientProvider client={client}>
-      <MemoryRouter>
-        <HomePage />
-      </MemoryRouter>
-    </QueryClientProvider>,
-  );
-}
-
-beforeEach(() => {
-  vi.mocked(listDemos).mockResolvedValue({
-    status: 200,
-    data: { items: [], page: 1, pageSize: 3, total: 0 },
-  } as never);
-  // 默认给一份空目录：绝大多数用例关心的是入口与最新上架，不是索引。
-  vi.mocked(listClassifications).mockResolvedValue({
-    status: 200,
-    data: { dimensions: [], items: [] },
-  } as never);
-  vi.mocked(listFeaturedDemos).mockResolvedValue({
-    status: 200,
-    data: { items: [] },
-  } as never);
+vi.mock('@/components/ui/archive-showcase', async () => {
+  const React = await import('react');
+  return {
+    preloadArchiveShowcase: archive.preload,
+    ArchiveShowcase: (props: NonNullable<typeof archive.lastProps>) => {
+      React.useEffect(() => {
+        archive.mountCount += 1;
+      }, []);
+      archive.lastProps = props;
+      return React.createElement(
+        'div',
+        { 'data-testid': 'archive-showcase', 'data-layout-mode': props.layoutMode },
+        props.loading ? 'loading' : `mode:${props.layoutMode}`,
+      );
+    },
+  };
 });
 
-describe('HomePage', () => {
-  test('未登录：给出作品库、排行榜和登录三个入口', () => {
-    auth.me = null;
-    renderHome();
+import { ArchiveStageLayout } from '@/app/ArchiveStageLayout';
+import { DemosPage } from './DemosPage';
+import { ExplorePage } from './ExplorePage';
+import { HomePage } from './HomePage';
 
-    expect(screen.getByRole('link', { name: /浏览作品库/ })).toHaveAttribute('href', '/demos');
-    expect(screen.getByRole('link', { name: '排行榜' })).toHaveAttribute('href', '/rankings');
-    expect(screen.getByRole('link', { name: '登录' })).toHaveAttribute('href', '/login');
-    expect(screen.queryByRole('link', { name: '投稿' })).toBeNull();
-  });
+function pageResult(page: number, count = 2, total = 75) {
+  return {
+    status: 200 as const,
+    data: {
+      items: Array.from({ length: count }, (_, index) => ({
+        slug: `demo-${page}-${index}`,
+        title: `作品 ${page}-${index}`,
+        coverUrl: null,
+        createdAt: '2026-12-02T00:00:00Z',
+        classifications: [],
+        lifecycleState: 'published',
+        matchedIn: 'title',
+      })),
+      page,
+      pageSize: 50,
+      total,
+    },
+  };
+}
 
-  test('已登录：把登录换成投稿', () => {
-    auth.me = { sub: 'u1', username: 'alice', displayName: 'Alice' };
-    renderHome();
+function detail(slug: string) {
+  return {
+    status: 200 as const,
+    data: {
+      slug,
+      title: `作品 ${slug}`,
+      description: `简介 ${slug}`,
+      coverUrl: null,
+      createdAt: '2026-12-02T00:00:00Z',
+      updatedAt: '2026-12-02T01:00:00Z',
+      demoType: 'web',
+      canEdit: false,
+      downloadable: true,
+      lifecycleState: 'published',
+      lifecycleActions: {},
+      viewCount: 10,
+      downloadCount: 2,
+      rating: { average: 4.8, count: 5 },
+      author: { username: slug, displayName: `作者 ${slug}` },
+      publishedAt: '2026-12-02T00:00:00Z',
+      models: [],
+      classifications: [],
+      moderationState: 'approved',
+    },
+  };
+}
 
-    expect(screen.getByRole('link', { name: '投稿' })).toHaveAttribute('href', '/submit');
-    expect(screen.queryByRole('link', { name: '登录' })).toBeNull();
-  });
-
-  test('首页显示最新上架作品', async () => {
-    auth.me = null;
-    vi.mocked(listDemos).mockResolvedValue({
-      status: 200,
-      data: {
-        items: [
-          {
-            slug: 'latest-demo',
-            title: '最新作品',
-            coverUrl: null,
-            createdAt: '2026-01-01T00:00:00Z',
-            matchedIn: 'title',
-          },
-        ],
-        page: 1,
-        pageSize: 3,
-        total: 1,
-      },
-    } as never);
-    renderHome();
-    expect(await screen.findByRole('link', { name: /最新作品/ })).toHaveAttribute(
-      'href',
-      '/demos/latest-demo',
-    );
-  });
-
-  // 首页曾经写着「目前开放的是作品库（只读）」——那是在投稿、评分、审核、排行榜都上线之前的事实。
-  // 这条断言钉住「首页不再宣称自己是只读的」。
-  test('不再宣称站点是只读的', () => {
-    auth.me = null;
-    const { container } = renderHome();
-
-    expect(container.textContent).not.toContain('只读');
-  });
-
-  test('分类索引把有作品的取值渲染成带编码 slug 的链接', async () => {
-    auth.me = null;
-    vi.mocked(listClassifications).mockResolvedValue({
-      status: 200,
-      data: {
-        dimensions: [{ dimension: 'genre', label: '形态', mode: 'fixed' }],
-        items: [
-          { dimension: 'genre', slug: 'game', label: '游戏', demoCount: 13 },
-          { dimension: 'genre', slug: '3D建模', label: '3D建模', demoCount: 5 },
-          { dimension: 'genre', slug: 'empty', label: '没有作品的取值', demoCount: 0 },
-        ],
-      },
-    } as never);
-    renderHome();
-
-    const link = await screen.findByRole('link', { name: /3D建模/ });
-    // 中文 slug 必须编码后再进 URL（「3D建模」不是合法的裸 URL 片段）。
-    expect(link).toHaveAttribute('href', '/demos?genre=' + encodeURIComponent('3D建模'));
-    // demoCount 为 0 的取值不进索引。
-    expect(screen.queryByText('没有作品的取值')).toBeNull();
-  });
-
-  test('分类目录读失败时索引整块不渲染', async () => {
-    auth.me = null;
-    vi.mocked(listClassifications).mockRejectedValue(new Error('目录加载失败'));
-    renderHome();
-
-    // 加载中的骨架附页也带着「分类索引」题签；失败后连题签一起消失。
-    await waitFor(() => expect(screen.queryByText('分类索引')).toBeNull());
-  });
-
-  const summary = (over: Record<string, unknown> = {}) => ({
-    slug: 'orbital-study',
-    title: '轨道习作',
-    coverUrl: null,
-    createdAt: '2026-06-01T00:00:00Z',
-    matchedIn: 'title',
-    ...over,
-  });
-
-  const latestWith = (item: Record<string, unknown>) => ({
-    status: 200,
-    data: { items: [item], page: 1, pageSize: 3, total: 1 },
-  });
-
-  const frontFlap = () => document.querySelector('.stack-folder[data-rel="active"]');
-
-  test('前盖四行：分类与件数、题名、作者与评分、可运行与技术胶囊', async () => {
-    auth.me = null;
-    vi.mocked(listDemos).mockResolvedValue(
-      latestWith(
-        summary({
-          author: { username: 'lin', displayName: '林川' },
-          rating: { average: 4.86, count: 12 },
-          demoType: 'web',
-          classifications: [{ dimension: 'technique', slug: 'webgl', label: 'WebGL' }],
-        }),
-      ) as never,
-    );
-    const { container } = renderHome();
-
-    await waitFor(() => expect(container.textContent).toContain('林川 · 4.9 分'));
-    expect(frontFlap()).toHaveTextContent('全部作品 · 1 件');
-    expect(frontFlap()).toHaveTextContent('轨道习作');
-    expect(frontFlap()).toHaveTextContent('林川 · 4.9 分');
-    expect(frontFlap()).toHaveTextContent('可运行');
-    expect(frontFlap()).toHaveTextContent('WebGL');
-    // 日期不再占第三行
-    expect(frontFlap()).not.toHaveTextContent('2026');
-  });
-
-  test('没有评分写「未评分」，作者注销后写「匿名作者」；外链作品不给「可运行」', async () => {
-    auth.me = null;
-    vi.mocked(listDemos).mockResolvedValue(
-      latestWith(
-        summary({
-          author: { username: '', displayName: '' },
-          demoType: 'link',
-          rating: { average: 0, count: 0 },
-        }),
-      ) as never,
-    );
-    const { container } = renderHome();
-
-    await waitFor(() => expect(container.textContent).toContain('匿名作者 · 未评分'));
-    expect(frontFlap()).not.toHaveTextContent('可运行');
-    // 没有分类可写时，胶囊写作品类型
-    expect(frontFlap()).toHaveTextContent('外部链接');
-  });
-
-  test('老服务端不带作者与评分时，前盖第三行退回「维度 · 日期」', async () => {
-    auth.me = null;
-    vi.mocked(listDemos).mockResolvedValue(latestWith(summary()) as never);
-    const { container } = renderHome();
-
-    await waitFor(() => expect(container.textContent).toContain('全站精选 · 2026/6/1'));
-    expect(frontFlap()).toHaveTextContent('全站精选 · 2026/6/1');
-    expect(frontFlap()).not.toHaveTextContent('未评分');
-  });
-
-  test('桌面物件入口：搜索、收藏夹、我的作品', () => {
-    auth.me = null;
-    renderHome();
-
-    expect(screen.getByRole('link', { name: '搜索' })).toHaveAttribute('href', '/search');
-    expect(screen.getByRole('link', { name: '收藏夹' })).toHaveAttribute('href', '/me/collections');
-    expect(screen.getByRole('link', { name: '我的作品' })).toHaveAttribute('href', '/me/demos');
-  });
-
-  test('当前夹下面有一行看得见的入口，指向当前分类的作品库', async () => {
-    auth.me = null;
-    renderHome();
-
-    const entry = await screen.findByRole('link', { name: /查看「全部作品」/ });
-    expect(entry).toHaveAttribute('href', '/demos');
-  });
-
-  test('叠堆靠手动前后翻件换分类，入口跟着当前分类走', async () => {
-    auth.me = null;
-    vi.mocked(listClassifications).mockResolvedValue({
-      status: 200,
-      data: {
-        dimensions: [{ dimension: 'genre', label: '形态', mode: 'fixed' }],
-        items: [
-          { dimension: 'genre', slug: 'game', label: '游戏', demoCount: 13 },
-          { dimension: 'genre', slug: 'sim', label: '模拟', demoCount: 5 },
+function renderStageRouter(initialPath: string) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const router = createMemoryRouter(
+    [
+      {
+        path: '/',
+        element: <ArchiveStageLayout />,
+        children: [
+          { index: true, element: <HomePage /> },
+          { path: 'demos', element: <DemosPage /> },
+          { path: 'explore', element: <ExplorePage /> },
         ],
       },
-    } as never);
-    renderHome();
+    ],
+    { initialEntries: [initialPath] },
+  );
+  render(
+    <QueryClientProvider client={client}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
+  return router;
+}
 
-    fireEvent.click(await screen.findByRole('button', { name: '下一个分类' }));
-    expect(screen.getByRole('link', { name: /查看「游戏」/ })).toHaveAttribute(
-      'href',
-      '/demos?genre=game',
+describe('HomePage 与共享 3D 舞台切换', () => {
+  beforeEach(() => {
+    api.listDemos.mockReset();
+    api.getDemo.mockReset();
+    archive.preload.mockClear();
+    archive.mountCount = 0;
+    archive.lastProps = null;
+    api.listDemos.mockImplementation(async (params: { page: number }) => pageResult(params.page));
+    api.getDemo.mockImplementation(async (slug: string) => detail(slug));
+  });
+
+  test('首页以阵列模式挂载且不展示探索页内切换条', async () => {
+    renderStageRouter('/');
+    expect(await screen.findByTestId('archive-showcase')).toHaveAttribute(
+      'data-layout-mode',
+      'wave',
     );
+    expect(screen.getByRole('heading', { level: 1, name: 'DeepDemos 展示' })).toBeInTheDocument();
+    expect(screen.queryByTestId('explore-layout-switch')).not.toBeInTheDocument();
+    expect(archive.mountCount).toBe(1);
+  });
 
-    // 切换途中再点一次不会丢：升位结束后落到「全部作品」
-    fireEvent.click(screen.getByRole('button', { name: '上一个分类' }));
-    expect(await screen.findByRole('link', { name: /查看「全部作品」/ })).toHaveAttribute(
-      'href',
-      '/demos',
+  test('/ ↔ /demos ↔ /explore 共享常驻 3D 场景不卸载，直接切换阵列与档案墙', async () => {
+    const router = renderStageRouter('/');
+    expect(await screen.findByTestId('archive-showcase')).toHaveAttribute(
+      'data-layout-mode',
+      'wave',
     );
+    expect(archive.mountCount).toBe(1);
+
+    await router.navigate('/demos');
+    await waitFor(() => expect(archive.lastProps?.layoutMode).toBe('wall'));
+    expect(screen.getByRole('heading', { level: 1, name: '作品库' })).toBeInTheDocument();
+    expect(screen.queryByTestId('explore-layout-switch')).not.toBeInTheDocument();
+    expect(archive.mountCount).toBe(1);
+
+    await router.navigate('/explore');
+    await waitFor(() => expect(archive.lastProps?.layoutMode).toBe('wave'));
+    expect(screen.getByTestId('explore-layout-switch')).toBeInTheDocument();
+    expect(archive.mountCount).toBe(1);
+
+    await router.navigate('/');
+    await waitFor(() => expect(archive.lastProps?.layoutMode).toBe('wave'));
+    expect(archive.mountCount).toBe(1);
   });
 
-  test('CUR-007：无精选作品时隐藏精选区块，首页核心入口仍正常', async () => {
-    auth.me = null;
-    renderHome();
+  test('首页列表加载失败显示重试与排行榜降级入口', async () => {
+    api.listDemos.mockRejectedValueOnce(new Error('network error'));
+    renderStageRouter('/');
+    expect(await screen.findByText('展示作品加载失败')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '前往排行榜' })).toHaveAttribute('href', '/rankings');
 
-    expect(await screen.findByText('还没有公开作品。')).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: '精选作品' })).toBeNull();
-    expect(screen.getByRole('link', { name: /浏览作品库/ })).toBeInTheDocument();
-  });
-
-  test('CUR-007：精选接口返回 503 或抛 SyntaxError 时静默隐藏精选区块且不泄露报错', async () => {
-    auth.me = null;
-    vi.mocked(listFeaturedDemos).mockResolvedValueOnce({
-      status: 503,
-      data: { message: 'unavailable' },
-    } as never);
-    const first = renderHome();
-    expect(await screen.findByText('还没有公开作品。')).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: '精选作品' })).toBeNull();
-    first.unmount();
-
-    vi.mocked(listFeaturedDemos).mockRejectedValueOnce(new SyntaxError('Unexpected token <'));
-    const second = renderHome();
-    expect(await screen.findByText('还没有公开作品。')).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: '精选作品' })).toBeNull();
-    expect(second.container.textContent).not.toContain('Unexpected token');
-  });
-
-  test('CUR-002 / CUR-003：展示精选作品区块，区分唯一主推位与普通精选且保留顺序', async () => {
-    auth.me = null;
-    vi.mocked(listFeaturedDemos).mockResolvedValue({
-      status: 200,
-      data: {
-        items: [
-          {
-            featuredOrder: 1,
-            channel: 'deep',
-            demo: {
-              slug: 'hero-demo',
-              title: '主推作品',
-              coverUrl: null,
-              createdAt: '2026-01-02T00:00:00Z',
-              matchedIn: 'title',
-            },
-          },
-          {
-            featuredOrder: 2,
-            channel: 'deep',
-            demo: {
-              slug: 'second-demo',
-              title: '第二精选',
-              coverUrl: null,
-              createdAt: '2026-01-01T00:00:00Z',
-              matchedIn: 'title',
-            },
-          },
-        ],
-      },
-    } as never);
-
-    renderHome();
-
-    expect(await screen.findByRole('heading', { name: '精选作品' })).toBeInTheDocument();
-    expect(screen.getAllByText('主推精选')).toHaveLength(1);
-    expect(screen.getAllByText('精选')).toHaveLength(1);
-    const links = screen.getAllByRole('link', { name: /主推作品|第二精选/ });
-    expect(links.map((link) => link.getAttribute('href'))).toEqual([
-      '/demos/hero-demo',
-      '/demos/second-demo',
-    ]);
+    fireEvent.click(screen.getByRole('button', { name: '重试' }));
+    expect(await screen.findByTestId('archive-showcase')).toBeInTheDocument();
   });
 });
