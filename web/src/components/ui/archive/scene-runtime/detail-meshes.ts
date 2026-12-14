@@ -32,6 +32,8 @@ export const detailMeshesSceneMethods = {
       this.detailStickerCanvas,
       this.renderer.capabilities.getMaxAnisotropy(),
       this.detailStickerShadowPeel,
+      this.selectedContentDissolveProgress,
+      this.selectedContentDissolveHiding,
     );
     this.detailStickerTexture = built.stickerTex;
     this.detailStickerBackTexture = built.backTex;
@@ -56,6 +58,8 @@ export const detailMeshesSceneMethods = {
       this.detailUnderlayCanvas,
       this.renderer.capabilities.getMaxAnisotropy(),
       this.detailCoverDissolveProgress,
+      this.selectedContentDissolveProgress,
+      this.selectedContentDissolveHiding,
     );
     this.detailCoverTexture = built.coverTex;
     this.detailUnderlayTexture = built.underlayTex;

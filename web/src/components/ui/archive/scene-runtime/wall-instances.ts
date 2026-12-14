@@ -3,9 +3,6 @@ import { MAX_WALL_FACE_SLOTS, type WallFaceBindItem } from '../archive-wall-face
 import type { ArchiveSceneRuntime } from './runtime-types';
 import { ensureWallModel } from './wall-model';
 
-/** 交互帧每帧最多合成 4 张档案墙卡面，避免首次入墙或封面集中到达时单帧卡顿。 */
-const WALL_FACE_PAINTS_PER_FRAME = 4;
-
 export function writeWallInstances(
   scene: ArchiveSceneRuntime,
   centerY: number,
@@ -42,12 +39,20 @@ export function writeWallInstances(
 
     model.transforms.set(i * 16, scene.dummy.matrix.elements);
 
+    const photo = scene.cardPhotos.get(p.index);
+    if (!photo) scene.wallFaces.thumbnails.delete(p.index);
+    const thumbnail = photo
+      ? scene.wallFaces.thumbnails.get(p.index, photo, () => {
+          if (!scene.disposed && scene.wall.isWallLayout) scene.renderState.invalidate();
+        })
+      : null;
     faceItems.push({
       index: p.index,
       record,
       logo: scene.getModelProviderLogo(record?.en ?? ''),
       overrideStats: scene.cardStatsOverrides.get(p.index),
-      photo: scene.cardPhotos.get(p.index),
+      photo: thumbnail === undefined ? null : photo,
+      thumbnail: thumbnail ?? undefined,
       x: p.x,
       y: p.y,
       z: p.z,
@@ -57,6 +62,12 @@ export function writeWallInstances(
     });
   }
 
-  const hasPendingPaints = scene.wallFaces.sync(faceItems, WALL_FACE_PAINTS_PER_FRAME);
+  // 字形首次栅格化和大封面缩放开销不固定，在转场动画与快速滚动期间进一步压紧单帧预算，消除偶发长帧。
+  const wallState = scene.wall as { layoutTime?: number | null; scrollVelocity?: number } | undefined;
+  const busy =
+    (wallState?.layoutTime ?? null) !== null || Math.abs(wallState?.scrollVelocity ?? 0) > 1;
+  const maxPaints = busy ? 2 : 3;
+  const paintBudgetMs = busy ? 1.6 : 2.0;
+  const hasPendingPaints = scene.wallFaces.sync(faceItems, maxPaints, paintBudgetMs);
   if (model.commit(faceItems.length) || hasPendingPaints) scene.renderState.invalidate();
 }

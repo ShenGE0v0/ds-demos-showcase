@@ -41,15 +41,6 @@ export function columnStrength(lane: number, focus: number, progress = 1) {
   return 1 + (selected - 1) * smooth(progress);
 }
 
-// A quiet idle drift, with neighboring cards slightly out of phase.
-// Maximum displacement is 0.102, under 3% of a card's height.
-export function idleWave(row: number, lane: number, time: number) {
-  return (
-    0.075 * Math.sin((time * Math.PI * 2) / 8 + row * 0.3 - lane * 0.45) +
-    0.027 * Math.sin((time * Math.PI * 2) / 13 - row * 0.17 + lane * 0.3)
-  );
-}
-
 export const INSPECTION_LIFT = 4.05;
 export const ALIGNMENT_EPSILON = 0.001;
 // Hold altitude while facing back into the slot. Descent begins only once

@@ -139,12 +139,19 @@ export async function prewarmWallFaces(scene: ArchiveSceneRuntime, paintsPerSlic
   }
   const faceItems: WallFaceBindItem[] = visible.map((p) => {
     const record = scene.data.records[p.index];
+    const photo = scene.cardPhotos.get(p.index);
+    const thumbnail = photo
+      ? scene.wallFaces.thumbnails.get(p.index, photo, () => {
+          if (!scene.disposed && scene.wall.isWallLayout) scene.renderState.invalidate();
+        })
+      : null;
     return {
       index: p.index,
       record,
       logo: scene.getModelProviderLogo(record?.en ?? ''),
       overrideStats: scene.cardStatsOverrides.get(p.index),
-      photo: scene.cardPhotos.get(p.index),
+      photo: thumbnail === undefined ? null : photo,
+      thumbnail: thumbnail ?? undefined,
       x: p.x,
       y: p.y,
       z: p.z,

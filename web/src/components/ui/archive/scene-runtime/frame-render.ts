@@ -316,7 +316,11 @@ export const frameRenderSceneMethods = {
       this.renderState.invalidate();
     }
     const photo =
-      this.camera.aspect >= 1.05 && !this.rearrange && !this.intro && !this.wall.isWallActive
+      this.camera.aspect >= 1.05 &&
+      !this.rearrange &&
+      !this.intro &&
+      !this.wall.isWallActive &&
+      !this.contentDissolve
         ? this.cardPhotos.get(this.selectedIndex)
         : null;
     if (

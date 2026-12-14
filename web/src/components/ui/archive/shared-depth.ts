@@ -32,6 +32,12 @@ export class SharedDepthBokeh extends BokehPass {
     this.width = Math.max(1, Math.floor(width));
     this.height = Math.max(1, Math.floor(height));
   }
+  // 全屏通道使用无灯光、无雾场景，避免预热出带主场景灯光的无效变体。
+  createCompileScene() {
+    const scene = new THREE.Scene();
+    scene.add(new THREE.Mesh(new THREE.BufferGeometry(), this.hardwareDepthMaterial));
+    return scene;
+  }
   render(
     renderer: THREE.WebGLRenderer,
     write: THREE.WebGLRenderTarget,

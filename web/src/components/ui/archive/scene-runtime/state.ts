@@ -144,6 +144,11 @@ export const stateSceneMethods = {
         visibility:
           Math.round((1 - easeOutQuad(this.detailCoverDissolveProgress.value)) * 1000) / 1000,
       },
+      selectedContentDissolve: {
+        phase: this.contentDissolve?.phase ?? ('idle' as const),
+        progress: Math.round(this.selectedContentDissolveProgress.value * 1000) / 1000,
+        hiding: this.selectedContentDissolveHiding.value > 0.5,
+      },
       returnPhase: this.returnY !== null ? 'aligning' : 'lowering',
       extraction: Math.round(this.lift.value * 1000) / 1000,
       appearance: Math.round(ease(this.lift.value / OVERVIEW_LIFT) * 1000) / 1000,

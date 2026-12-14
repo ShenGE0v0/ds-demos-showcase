@@ -27,7 +27,12 @@ import {
   type OverviewUnderlightContext,
 } from '../scene-underlight-shaders';
 import type { ArchiveSceneRuntime } from './runtime-types';
-import { compileSceneAsync, createBackSideTransmissionPrewarm } from './compile-prewarm';
+import {
+  compileSceneAsync,
+  createBackSideTransmissionPrewarm,
+  warmWallDetail,
+} from './compile-prewarm';
+import { SharedDepthBokeh } from '../shared-depth';
 import { runSequentialWhileActive } from './lifecycle';
 import { ensureWallModel, prewarmWallFaces } from './wall-model';
 
@@ -278,7 +283,7 @@ export const overviewSceneMethods = {
       // 宁可在加载幕后多等片刻，彻底消除首次进墙或切视图时的主线程同步编译卡死。
       this.scene.updateMatrixWorld(true);
       try {
-        await compileSceneAsync(
+        const main = compileSceneAsync(
           this.renderer,
           this.scene,
           this.camera,
@@ -286,6 +291,25 @@ export const overviewSceneMethods = {
           this.composer.readBuffer,
           this.deferredDispose,
         );
+        if (
+          !this.superPerformance &&
+          this.bokeh instanceof SharedDepthBokeh &&
+          this.quality.depthOfField > 0
+        ) {
+          const pass = this.bokeh.createCompileScene();
+          const results = await Promise.allSettled([
+            main,
+            compileSceneAsync(
+              this.renderer,
+              pass,
+              this.camera,
+              pass,
+              this.composer.readBuffer,
+              this.deferredDispose,
+            ),
+          ]);
+          for (const result of results) if (result.status === 'rejected') throw result.reason;
+        } else await main;
         wallModel.prewarmed = true;
       } catch (error) {
         if (!this.disposed) {
@@ -297,6 +321,13 @@ export const overviewSceneMethods = {
       if (this.disposed) return;
       if (this.wall.mode !== 'wall') {
         this.update(performance.now() / 1000);
+      } else {
+        try {
+          warmWallDetail(this);
+        } catch (error) {
+          // 预热失败仍可走首次交互时的常规绘制，不能阻断档案墙加载。
+          console.warn('[archive] wall detail prewarm failed', error);
+        }
       }
     } finally {
       backSidePrewarm.dispose();
@@ -313,6 +344,22 @@ export const overviewSceneMethods = {
     // 在加载幕后分片预绘首批档案墙卡面，无论直接进墙还是后续切入档案墙都无首帧画布合成尖峰。
     await prewarmWallFaces(this, 4);
     if (this.disposed) return;
+    // 首页启动退场后异步静默预拉首批墙面及当前选中项附近封面，避免切入作品库瞬间集中下载与缩放。
+    setTimeout(() => {
+      if (this.disposed) return;
+      const total = this.data.records.length;
+      const targets = new Set<number>();
+      for (let i = 0; i < Math.min(12, total); i++) targets.add(i);
+      const startNear = Math.max(0, this.selectedIndex - 6);
+      const endNear = Math.min(total - 1, this.selectedIndex + 9);
+      for (let i = startNear; i <= endNear; i++) targets.add(i);
+      for (const i of targets) {
+        const cover = this.data.resolveRecordCover(this.data.records[i], i);
+        if (cover && !this.cardPhotoSrc.has(i)) {
+          this.loadCardPhoto(cover, i, false);
+        }
+      }
+    }, 120);
     await new Promise<void>((resolve) => setTimeout(resolve, 0));
     if (this.disposed) return;
     // Pass 2: reset back to the flat intro frame 0 before revealing the stage.
@@ -435,6 +482,10 @@ export const overviewSceneMethods = {
       disposeThreeTree(this.scene);
       this.overviewBadgeTexture?.dispose();
       this.overviewBadgeTexture = undefined;
+      this.heldDissolveBadgeTexture?.dispose();
+      this.heldDissolveBadgeTexture = undefined;
+      this.heldDissolveCoverTexture?.dispose();
+      this.heldDissolveCoverTexture = undefined;
       this.labelTexture?.dispose();
       this.labelTexture = undefined;
       for (const entry of this.overviewHeaderCache.values()) {
@@ -456,6 +507,7 @@ export const overviewSceneMethods = {
       for (const image of this.modelProviderImages.values()) image.onload = null;
       this.modelProviderImages.clear();
       this.cardPhotos.clear();
+      this.cardPhotoUrlCache.clear();
       this.cardPhotoSrc.clear();
       this.cardPhotoTokens.clear();
       this.cardStatsOverrides.clear();
@@ -501,6 +553,8 @@ export const overviewSceneMethods = {
       overviewBadgeUniform: this.overviewBadgeUniform,
       overviewBadgeHeadingEdge: this.overviewBadgeHeadingEdge,
       overviewBadgeHeightFraction: this.overviewBadgeHeightFraction,
+      overviewBadgeDissolveProgress: this.selectedContentDissolveProgress,
+      overviewBadgeDissolveHiding: this.selectedContentDissolveHiding,
     };
   },
   installOverviewFloorLight(this: ArchiveSceneRuntime, material: THREE.MeshStandardMaterial) {

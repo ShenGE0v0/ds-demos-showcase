@@ -296,6 +296,7 @@ export const ArchiveShowcase = forwardRef<ArchiveShowcaseHandle, ArchiveShowcase
       sceneRef,
       titleOverlayRef,
       activeModeRef,
+      layoutModeRef,
       startedRef,
       readyRef,
       selectedIndexRef,

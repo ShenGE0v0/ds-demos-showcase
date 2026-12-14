@@ -158,6 +158,8 @@ export function executeSceneRenderPass(input: SceneRenderPassInput): SceneRender
         mistDissolve?.uHiding.value ?? 0,
         mistDissolve?.uModeSwitch.value ?? 0,
         object.userData.coverDissolveProgress?.value ?? 0,
+        object.userData.contentDissolveProgress?.value ?? 0,
+        object.userData.contentDissolveHiding?.value ?? 1,
         stickerPeel?.value.x ?? 0,
         stickerPeel?.value.y ?? 0,
         stickerPeel?.value.z ?? 0,

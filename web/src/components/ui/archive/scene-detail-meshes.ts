@@ -22,6 +22,7 @@ import {
   drawStickerBackMask,
   drawStickerContactShadow,
 } from './detail-card-surface';
+import { injectContentDissolveUniforms } from './selected-content-dissolve';
 import type { MistDissolveShaderUniforms } from './scene-fields';
 
 /** 贴纸组沿玻璃法线抬离 `glassFrontZ` 的距离（局部单位），贴纸正面据此贴附在
@@ -129,6 +130,8 @@ export function buildDetailStickerMesh(
   canvas: HTMLCanvasElement,
   anisotropy: number,
   shadowPeelUniform: { value: THREE.Vector4 },
+  contentDissolveProgress: { value: number } = { value: 0 },
+  contentDissolveHiding: { value: number } = { value: 1 },
 ) {
   canvas.width = STICKER_CANVAS_W;
   canvas.height = STICKER_CANVAS_H;
@@ -250,7 +253,7 @@ void main() {`,
     depthWrite: false,
     side: THREE.FrontSide,
   });
-  frontMat.customProgramCacheKey = () => 'detail-sticker-fold-shade-v2';
+  frontMat.customProgramCacheKey = () => 'detail-sticker-fold-shade-v3';
   frontMat.onBeforeCompile = (shader) => {
     shader.uniforms.uPeel = shadowPeelUniform;
     shader.fragmentShader = shader.fragmentShader
@@ -286,12 +289,24 @@ void main() {`,
 #endif
 #include <opaque_fragment>`,
       );
+    injectContentDissolveUniforms(shader, {
+      fnName: 'stickerContentMistDissolve',
+      resultVar: 'stickerContentDissolve',
+      cols: 18,
+      rows: 8,
+      seed: 419,
+      progress: contentDissolveProgress,
+      hiding: contentDissolveHiding,
+      wrapDefaultIncludes: true,
+    });
   };
   const frontMesh = new THREE.Mesh(stickerGeom, frontMat);
   frontMesh.renderOrder = 4;
   frontMesh.castShadow = false;
   frontMesh.receiveShadow = false;
   frontMesh.userData.stickerShadowPeel = shadowPeelUniform;
+  frontMesh.userData.contentDissolveProgress = contentDissolveProgress;
+  frontMesh.userData.contentDissolveHiding = contentDissolveHiding;
 
   const backMat = new THREE.MeshPhysicalMaterial({
     color: '#ebe6dc',
@@ -340,6 +355,8 @@ export function buildDetailCoverMesh(
   underlayCanvas: HTMLCanvasElement,
   anisotropy: number,
   dissolveProgress: { value: number },
+  contentDissolveProgress: { value: number } = { value: 0 },
+  contentDissolveHiding: { value: number } = { value: 1 },
 ) {
   canvas.width = COVER_CANVAS_W;
   canvas.height = COVER_CANVAS_H;
@@ -406,7 +423,7 @@ export function buildDetailCoverMesh(
     depthWrite: false,
     side: THREE.FrontSide,
   });
-  frontMat.customProgramCacheKey = () => 'detail-cover-mist-etch-v3';
+  frontMat.customProgramCacheKey = () => 'detail-cover-mist-etch-v4';
   frontMat.onBeforeCompile = (shader) => {
     shader.uniforms.uProgress = dissolveProgress;
     shader.uniforms.uTexelSize = { value: texelSize };
@@ -480,6 +497,10 @@ void main() {
     vec3 blendedRgb = mix(underlaySample.rgb, coverRgb, coverMistWeight);
     diffuseColor *= vec4(blendedRgb, underlaySample.a);
   }
+  coverContentDissolve = coverContentMistDissolve(vMapUv, uContentDissolve, uContentDissolveHiding);
+  if (coverContentDissolve.x <= 0.001) discard;
+  diffuseColor.a *= coverContentDissolve.x;
+  diffuseColor.rgb = min(vec3(1.0), diffuseColor.rgb * coverContentDissolve.y);
 #endif`,
       )
       .replace(
@@ -497,14 +518,26 @@ void main() {
     );
     totalEmissiveRadiance *= mix(underlayEmissive, coverEmissive, coverMistWeight);
   }
+  totalEmissiveRadiance *= coverContentDissolve.y;
 #endif`,
       );
+    injectContentDissolveUniforms(shader, {
+      fnName: 'coverContentMistDissolve',
+      resultVar: 'coverContentDissolve',
+      cols: 24,
+      rows: 16,
+      seed: 613,
+      progress: contentDissolveProgress,
+      hiding: contentDissolveHiding,
+    });
   };
   const frontMesh = new THREE.Mesh(coverGeom, frontMat);
   frontMesh.renderOrder = 4;
   frontMesh.castShadow = false;
   frontMesh.receiveShadow = false;
   frontMesh.userData.coverDissolveProgress = dissolveProgress;
+  frontMesh.userData.contentDissolveProgress = contentDissolveProgress;
+  frontMesh.userData.contentDissolveHiding = contentDissolveHiding;
 
   const backMat = new THREE.MeshPhysicalMaterial({
     color: '#ebe6dc',

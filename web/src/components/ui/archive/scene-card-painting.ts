@@ -372,7 +372,7 @@ export function paintCoverStickerCanvas(params: {
   canvas: HTMLCanvasElement;
   record: ArchiveRecord | undefined;
   scale: number;
-  photo: HTMLImageElement | null | undefined;
+  photo: HTMLImageElement | ImageBitmap | null | undefined;
   overrideStats: ArchiveCardStats | undefined;
   surfaceState: DetailSurfaceState;
 }): { statRects: ShowcaseStatRects } | null {
@@ -388,7 +388,9 @@ export function paintCoverStickerCanvas(params: {
   const innerW = w - pad * 2;
   const innerH = h - pad * 2;
   const innerRect: RectBox = { x: innerX, y: innerY, w: innerW, h: innerH };
-  const hasPhoto = Boolean(photo?.naturalWidth && photo.naturalHeight);
+  const photoW = photo && 'naturalWidth' in photo ? photo.naturalWidth : photo?.width;
+  const photoH = photo && 'naturalHeight' in photo ? photo.naturalHeight : photo?.height;
+  const hasPhoto = Boolean(photoW && photoH);
   const grain = getPaperGrainCanvas();
   const grainPattern = grain ? c.createPattern(grain, 'repeat') : null;
 
@@ -432,10 +434,10 @@ export function paintCoverStickerCanvas(params: {
   c.save();
   roundedRectPath(c, innerX, innerY, innerW, innerH, COVER_INNER_RADIUS);
   c.clip();
-  if (photo && hasPhoto) {
-    const fitScale = Math.max(innerW / photo.naturalWidth, innerH / photo.naturalHeight);
-    const dw = photo.naturalWidth * fitScale;
-    const dh = photo.naturalHeight * fitScale;
+  if (photo && photoW && photoH) {
+    const fitScale = Math.max(innerW / photoW, innerH / photoH);
+    const dw = photoW * fitScale;
+    const dh = photoH * fitScale;
     c.imageSmoothingEnabled = true;
     c.imageSmoothingQuality = 'high';
     c.drawImage(photo, innerX + (innerW - dw) / 2, innerY + (innerH - dh) / 2, dw, dh);

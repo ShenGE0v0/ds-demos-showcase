@@ -25,15 +25,82 @@ export const dataSceneMethods = {
     options: {
       animate?: boolean;
       rearrange?: boolean;
+      preserveSelectedContentDissolve?: boolean;
     } = {},
   ) {
     if (!this.data.records.length) return;
+    if (!options.preserveSelectedContentDissolve) {
+      this.finishSelectedContentDissolve(true);
+    }
+    const target = Math.max(0, Math.min(this.data.records.length - 1, Math.trunc(nextIndex)));
+    if (options.preserveSelectedContentDissolve && this.isContentDissolveHoldingOld()) {
+      if (!this.navigatingDrag) this.cancelPointer();
+      this.setHover(null);
+      this.hoverLifts.clear();
+      this.hoverStickerCell = null;
+      if (this.hoverStickerGroup) this.hoverStickerGroup.visible = false;
+      this.finishIntro(true, true);
+      this.introRelease = null;
+      this.finishRearrange(true, true);
+      this.rearrangeRelease = null;
+      this.archiveMomentum = null;
+      for (const { group } of this.outgoing) {
+        this.releaseOutgoingGroup(group);
+      }
+      this.outgoing.length = 0;
+      this.pulses = [];
+      this.frozenPulses = [];
+      this.pendingPulse = null;
+      this.setDetailCardOpen(false);
+      this.resetCoverDissolveToVisible();
+      this.detailDrawer = { value: 0, velocity: 0 };
+      this.detailCardScrollY = 0;
+      this.detailHoveredHotspot = null;
+
+      const loc = this.data.fileLocation(target);
+      this.selectedIndex = target;
+      this.selectedSlot = loc.slot;
+      this.selectedCell = { lane: loc.lane, row: loc.row };
+      this.coordinateOrigin = { lane: 0, row: 0 };
+      this.rotation = 0;
+      this.targetRotation = 0;
+      this.returnY = null;
+      this.wallFaces.invalidate();
+      this.wallLight.hide();
+
+      // 清空旧数据派生缓存，但让三张前景纹理继续保留旧作品内容直至 820ms 离场结束。
+      this.applyReloadStateAndOverrides();
+      this.disposeReloadCaches();
+      this.overviewBadgeUniform.value = this.heldDissolveBadgeTexture ?? this.overviewBadgeTexture;
+      this.overviewBadgeHeightFraction.value = 1;
+      this.overviewBadgeHeadingEdge.value = this.overviewBadgeFullHeadingEdge;
+      const heldCover = this.heldDissolveCoverTexture ?? this.detailCoverTexture;
+      if (this.detailCoverFrontMat && heldCover) {
+        this.bindCoverFrontTexture(heldCover);
+      }
+      this.detailCoverBoundIndex = target;
+      this.detailCoverDirty = false;
+      this.detailStickerDirty = false;
+
+      if (this.loaded) {
+        const nextRecord = this.data.records[target];
+        const nextCover = this.data.resolveRecordCover(nextRecord, target);
+        if (nextCover) this.loadCardPhoto(nextCover, target, false);
+        if (nextRecord?.en) this.getModelProviderLogo(nextRecord.en);
+
+        const chosen = this.cellPosition(this.selectedCell);
+        this.columnCamera = { value: chosen.x, velocity: 0 };
+        this.rail = { value: SELECTED_ROW_ANCHOR_Z - chosen.z, velocity: 0 };
+        this.shoulder = { value: this.selectedCell.row, velocity: 0 };
+        this.laneFocus = { value: this.selectedCell.lane, velocity: 0 };
+        this.slotUnderlights.select(this.selectedCell, true);
+      }
+      this.renderState.invalidate();
+      return;
+    }
     if (this.wall.mode === 'wall' && this.loaded && !this.wall.pendingPageSwap) {
-      this.wall.triggerPageSwap(() => {
-        this.selectedIndex = Math.max(
-          0,
-          Math.min(this.data.records.length - 1, Math.trunc(nextIndex)),
-        );
+      const applyWallSwap = () => {
+        this.selectedIndex = target;
         const loc = this.data.fileLocation(this.selectedIndex);
         this.selectedSlot = loc.slot;
         this.selectedCell = { lane: loc.lane, row: loc.row };
@@ -41,11 +108,16 @@ export const dataSceneMethods = {
         this.wallLight.hide();
         this.flushReloadCachesAndBindSelected(this.selectedIndex);
         this.renderState.invalidate();
-      }, this.motion.selectionTransition && this.motion.selectionWave);
+      };
+      // 转场运镜播放途中收到重排数据时就地平滑接管，绝不砍断正在展开的电影运镜。
+      if (this.wall.layoutTime !== null) {
+        applyWallSwap();
+        return;
+      }
+      this.wall.triggerPageSwap(applyWallSwap, this.motion.selectionTransition && this.motion.selectionWave);
       this.renderState.invalidate();
       return;
     }
-    const target = Math.max(0, Math.min(this.data.records.length - 1, Math.trunc(nextIndex)));
     const useRearrange =
       Boolean(options.rearrange) &&
       this.loaded &&
@@ -350,6 +422,11 @@ export const dataSceneMethods = {
       this.overviewBadgeFullDirty = true;
     }
     if (index === this.selectedIndex && this.loaded) {
+      if (this.isContentDissolveHoldingOld()) {
+        this.pendingOverviewBadgeRefresh = true;
+        this.renderState.invalidate();
+        return;
+      }
       this.overviewBadgeDirty = true;
       this.detailCoverDirty = true;
       this.detailStickerDirty = true;

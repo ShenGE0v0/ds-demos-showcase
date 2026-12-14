@@ -6,6 +6,9 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 const api = vi.hoisted(() => ({
   getDemo: vi.fn(),
   listDemos: vi.fn(),
+  listRankings: vi.fn(),
+  getPublicStats: vi.fn(),
+  getVisitStats: vi.fn(),
   putDemoRating: vi.fn(),
   deleteDemoRating: vi.fn(),
   getCollectionStatus: vi.fn(),
@@ -29,6 +32,9 @@ const archive = vi.hoisted(() => ({
 vi.mock('@/api', () => ({
   getDemo: api.getDemo,
   listDemos: api.listDemos,
+  listRankings: api.listRankings,
+  getPublicStats: api.getPublicStats,
+  getVisitStats: api.getVisitStats,
   putDemoRating: api.putDemoRating,
   deleteDemoRating: api.deleteDemoRating,
   getCollectionStatus: api.getCollectionStatus,
@@ -134,10 +140,19 @@ function renderStageRouter(initialPath: string) {
 describe('HomePage 与共享 3D 舞台切换', () => {
   beforeEach(() => {
     api.listDemos.mockReset();
+    api.listRankings.mockReset();
+    api.getPublicStats.mockReset();
+    api.getVisitStats.mockReset();
     api.getDemo.mockReset();
     archive.preload.mockClear();
     archive.mountCount = 0;
     archive.lastProps = null;
+    api.listRankings.mockResolvedValue({ status: 200, data: { entries: [] } });
+    api.getPublicStats.mockResolvedValue({
+      status: 200,
+      data: { demoTotal: 10, classificationTotal: 2, recentDemoTotal: 1 },
+    });
+    api.getVisitStats.mockResolvedValue({ status: 200, data: { onlineSources: { count: 0 } } });
     api.listDemos.mockImplementation(async (params: { page: number }) => pageResult(params.page));
     api.getDemo.mockImplementation(async (slug: string) => detail(slug));
   });

@@ -42,6 +42,8 @@ import type { DeferredDispose } from './lifecycle';
 import type { ArchiveWallController } from '../archive-wall';
 import type { WallFacePool } from '../archive-wall-faces';
 import type { ArchiveWallLight } from '../archive-wall-light';
+import type { SelectedContentDissolveState } from '../selected-content-dissolve';
+import type { ContentDissolveSceneMethods } from './content-dissolve';
 import type { WallSceneMethods } from './wall';
 import { type OverviewUnderlightContext } from '../scene-underlight-shaders';
 import type { OverviewSlotLightUniforms } from '../scene-fields';
@@ -52,10 +54,15 @@ import type {
   ArchiveSceneHoverLift,
 } from './frame-types';
 
-export interface ArchiveSceneRuntime extends WallSceneMethods {
+export interface ArchiveSceneRuntime extends WallSceneMethods, ContentDissolveSceneMethods {
   readonly wall: ArchiveWallController;
   readonly wallFaces: WallFacePool;
   readonly wallLight: ArchiveWallLight;
+  contentDissolve: SelectedContentDissolveState | null;
+  readonly selectedContentDissolveProgress: { value: number };
+  readonly selectedContentDissolveHiding: { value: number };
+  heldDissolveBadgeTexture?: THREE.CanvasTexture;
+  heldDissolveCoverTexture?: THREE.CanvasTexture;
   readonly drawnWallIndices: number[];
   inputEvents: AbortController;
   revealImmediately(): void;
@@ -337,6 +344,7 @@ export interface ArchiveSceneRuntime extends WallSceneMethods {
   >;
   readonly slide: import('../archive-slide').ArchiveSlide;
   cardPhotos: Map<number, HTMLImageElement | null>;
+  readonly cardPhotoUrlCache: Map<string, HTMLImageElement>;
   cardPhotoSrc: Map<number, string>;
   cardPhotoTokens: Map<number, number>;
   cardPhotoSeq: number;
@@ -526,7 +534,10 @@ export interface ArchiveSceneRuntime extends WallSceneMethods {
   disposeReloadCaches(): void;
   bindReloadSelectedBadge(target: number): void;
   flushReloadCachesAndBindSelected(target: number, overrides?: RearrangeOverrides): void;
-  reloadData(nextIndex?: number, options?: { animate?: boolean; rearrange?: boolean }): void;
+  reloadData(
+    nextIndex?: number,
+    options?: { animate?: boolean; rearrange?: boolean; preserveSelectedContentDissolve?: boolean },
+  ): void;
   invalidateOverviewFullCache(index: number): void;
   refreshRecord(index: number, options?: { coverChanged?: boolean; statsChanged?: boolean }): void;
   emitPulse(cell: ArchiveCell): void;
@@ -627,6 +638,11 @@ export interface ArchiveSceneRuntime extends WallSceneMethods {
       switching: boolean;
     };
     coverDissolve: { state: 'visible' | 'hide' | 'hidden' | 'reveal'; visibility: number };
+    selectedContentDissolve: {
+      phase: 'idle' | 'exit' | 'enter';
+      progress: number;
+      hiding: boolean;
+    };
     returnPhase: string;
     extraction: number;
     appearance: number;
@@ -686,7 +702,7 @@ export interface ArchiveSceneRuntime extends WallSceneMethods {
       swapShiftX: number;
     } | null;
   };
-  createFrameField(time: number, dt: number): ArchiveFrameField;
+  createFrameField(dt: number): ArchiveFrameField;
   updateDetailAndBodies(
     dt: number,
     detailBlend: number,

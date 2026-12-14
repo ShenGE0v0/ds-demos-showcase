@@ -22,14 +22,14 @@ export const WALL_HOVER_PULL_Z = 0.2;
 export const WALL_SELECTED_LIFT_Y = 0.08;
 export const WALL_HOVER_LIFT_Y = 0.06;
 
-/** 转场与砌墙逐格升起节奏（秒）：对齐总览 3.20s 沉稳机械重量感。 */
+/** 转场与砌墙逐格升起节奏（秒）：交叠舒展的单弧线节奏，消除机械停顿感。 */
 export const WAVE_RETRACT_DURATION = PULLBACK_END;
 export const WAVE_RISE_DURATION = WAVE_RETRACT_DURATION;
-export const WALL_RETRACT_DURATION = 0.56;
+export const WALL_RETRACT_DURATION = 0.44;
 export const PAGE_RETRACT_DURATION = 0.72;
 export const LAYOUT_DURATION = WAVE_RETRACT_DURATION + WALL_RETRACT_DURATION;
-export const BUILD_START = PULLBACK_END - 0.72;
-const BUILD_SPREAD = 0.48;
+export const BUILD_START = PULLBACK_END - 1.08;
+const BUILD_SPREAD = 0.54;
 export const WALL_BRICK_RISE_DURATION = 0.8;
 export const WALL_BRICK_DROP_DURATION = 0.46;
 export const WALL_BRICK_STAGGER_MAX = 0.064;
@@ -83,32 +83,28 @@ export function dampedBounceRise(t: number): number {
   return THREE.MathUtils.lerp(u * u * 3.1, spring, launch);
 }
 
-/** 实体卡匣爬升运动学：返回归一抬升、世界过冲余振、惯性俯仰角与入雾不透明度。 */
+/** 实体卡匣爬升运动学：重物缓起、舒展弧线浮出、单次柔顺磁吸落锁与边缘渐入。 */
 function physicalBrickKinematics(u: number) {
   const clamped = THREE.MathUtils.clamp(u, 0, 1);
   if (clamped <= 0) {
-    return { rise: 0, settleY: 0, pitch: 0, zOffset: -2.4, opacity: 0, arrivalGlow: 0 };
+    return { rise: 0, settleY: 0, pitch: 0, zOffset: -3.1, opacity: 0, arrivalGlow: 0 };
   }
   if (clamped >= 1) {
     return { rise: 1, settleY: 0, pitch: 0, zOffset: 0, opacity: 1, arrivalGlow: 0 };
   }
-  // 前 86% 行程为重物缓起与稳健爬升（C² 连续），兼顾正向落锁回弹与反向即刻响应。
-  const climbU = Math.min(1, clamped / 0.86);
-  const warped = 1 - Math.pow(1 - climbU, 1.32);
+  // 全程 C² 连续重型油压爬升，到 0.78 附近平稳抵达槽位附近。
+  const warped = 1 - Math.pow(1 - clamped, 1.85);
   const rise = warped * warped * warped * (warped * (warped * 6 - 15) + 10);
-  // 越过槽位后的实体机械回弹：在 u≈0.82 处可见过冲约 +0.16 单位，随后轻柔卡锁归零。
-  const q = THREE.MathUtils.clamp((clamped - 0.62) / 0.38, 0, 1);
+  // 越过槽位后的单次柔和磁吸过冲（q=0 与 q=1 零斜率落锁，绝无生硬机械震荡）。
+  const q = THREE.MathUtils.clamp((clamped - 0.6) / 0.4, 0, 1);
   const qEnv = Math.sin(Math.PI * q);
-  const settleY = qEnv * qEnv * Math.cos(Math.PI * 1.1 * (q - 0.36)) * Math.exp(-1.1 * q) * 0.28;
-  // 惯性俯仰耦合：加速爬升时重心滞后略微后仰（-8°），末段卡锁时轻点头回正（+1.5° → 0°）。
-  const climbPitch = -0.145 * Math.sin(Math.PI * Math.min(1, clamped / 0.78)) * (1 - rise * 0.25);
-  const lockQ = THREE.MathUtils.clamp((clamped - 0.76) / 0.24, 0, 1);
-  const lockNod = 0.026 * Math.sin(Math.PI * lockQ) * Math.sin(Math.PI * lockQ);
-  const pitch = climbPitch + lockNod;
-  // 实体卡匣外框不可半透明，卡面随卡匣出现即保持不透明，避免起升初段露出空白壳体。
-  const zOffset = -2.35 * (1 - rise);
+  const settleY = qEnv * qEnv * 0.12;
+  // 惯性俯仰耦合：随升起柔和后仰约 6° 后顺畅回正。
+  const pitch = -0.105 * Math.sin(Math.PI * Math.pow(clamped, 0.88)) * (1 - rise * 0.28);
+  const zOffset = -3.1 * Math.pow(1 - rise, 1.35);
+  // 卡面与卡匣实体外框保持一致的不透明度，避免初段半透明露出浅底空壳体。
   const opacity = 1;
-  const arrivalGlow = Math.sin(Math.PI * clamped) * 0.32;
+  const arrivalGlow = Math.sin(Math.PI * clamped) * 0.24;
   return { rise, settleY, pitch, zOffset, opacity, arrivalGlow };
 }
 

@@ -41,6 +41,8 @@ export interface OverviewUnderlightContext {
   overviewBadgeUniform: { value: THREE.Texture | undefined };
   overviewBadgeHeadingEdge: { value: number };
   overviewBadgeHeightFraction: { value: number };
+  overviewBadgeDissolveProgress?: { value: number };
+  overviewBadgeDissolveHiding?: { value: number };
 }
 
 /** Draw fixed low strips plus the gliding active slot light on the
@@ -146,6 +148,13 @@ export function installOverviewUnderlight(
     ? ctx.hoverBadgeUniform
     : badgeSurface && mode === 'selected'
       ? ctx.overviewBadgeUniform
+      : undefined;
+  const selectedBadgeDissolve =
+    !hoverBadge && badge === ctx.overviewBadgeUniform && ctx.overviewBadgeDissolveProgress
+      ? {
+          progress: ctx.overviewBadgeDissolveProgress,
+          hiding: ctx.overviewBadgeDissolveHiding ?? { value: 1 },
+        }
       : undefined;
   const slotStrength = UNDERLIGHT_SLOT_STRENGTH[role] ?? 0.012;
   const baseStrength = UNDERLIGHT_BASE_STRENGTH + slotStrength;
@@ -344,10 +353,11 @@ export function installOverviewUnderlight(
       badge === ctx.overviewBadgeUniform ? ctx.overviewBadgeHeadingEdge : undefined,
       badge === ctx.overviewBadgeUniform ? ctx.overviewBadgeHeightFraction : undefined,
       slotProximity,
+      selectedBadgeDissolve,
     );
   };
   material.customProgramCacheKey = () =>
-    `${cache()}-archive-underlight-${mode}-${role}-${instanced}-${Boolean(badge)}`;
+    `${cache()}-archive-underlight-${mode}-${role}-${instanced}-${Boolean(badge)}-${Boolean(selectedBadgeDissolve)}`;
   material.needsUpdate = true;
   return slotLight;
 }

@@ -7,6 +7,7 @@ import {
   type SetStateAction,
 } from 'react';
 import type { ArchiveScene } from '../../scene';
+import type { ArchiveLayoutMode } from '../../archive-wall';
 import {
   createArchiveStore,
   normalizeArchiveDataset,
@@ -96,6 +97,7 @@ interface DatasetSyncOptions {
   sceneRef: MutableRefObject<ArchiveScene | null>;
   titleOverlayRef: MutableRefObject<ArchiveTitleOverlayHandle | null>;
   activeModeRef: MutableRefObject<ShowcaseMode>;
+  layoutModeRef?: MutableRefObject<ArchiveLayoutMode>;
   startedRef: MutableRefObject<boolean>;
   readyRef: MutableRefObject<boolean>;
   selectedIndexRef: MutableRefObject<number>;
@@ -130,6 +132,7 @@ export function useShowcaseDatasetSync({
   sceneRef,
   titleOverlayRef,
   activeModeRef,
+  layoutModeRef,
   startedRef,
   readyRef,
   selectedIndexRef,
@@ -288,11 +291,43 @@ export function useShowcaseDatasetSync({
 
     const previousStable = selectedIdStableRef.current;
     const previousId = selectedIdRef.current;
+    const controlledTargetId = controlledSelectedIdRef.current;
+    const nextControlledIdx =
+      controlledTargetId !== undefined
+        ? normalized.records.findIndex((record) => record.id === controlledTargetId)
+        : -1;
+    const nextPreserved =
+      nextControlledIdx >= 0
+        ? nextControlledIdx
+        : previousStable && store.hasStableArchiveId(previousId)
+          ? normalized.records.findIndex((record) => record.id === previousId)
+          : -1;
+    const expectedNextIdx =
+      nextPreserved >= 0
+        ? nextPreserved
+        : Math.max(0, Math.min(normalized.records.length - 1, defaultSelectedIndex));
+    const expectedNextId = normalized.records[expectedNextIdx]?.id ?? '';
+    const layoutSwitching = Boolean(
+      layoutModeRef?.current &&
+        sceneRef.current &&
+        sceneRef.current.getLayoutMode() !== layoutModeRef.current,
+    );
+    const shouldDissolveSelected =
+      hasMountedStoreRef.current &&
+      startedRef.current &&
+      layoutSwitching &&
+      motionActive('surfaceTransitions') &&
+      previousId !== '' &&
+      expectedNextId !== '' &&
+      previousId !== expectedNextId;
+    const dissolveStarted = shouldDissolveSelected
+      ? (sceneRef.current?.beginSelectedContentDissolve() ?? false)
+      : false;
+
     store.setArchiveDataset(payload);
     cardPhotoOverridesRef.current.clear();
     setCardPhotoOverrideSeq((sequence) => sequence + 1);
 
-    const controlledTargetId = controlledSelectedIdRef.current;
     const controlledIdx =
       controlledTargetId !== undefined
         ? store.records.findIndex((record) => record.id === controlledTargetId)
@@ -316,7 +351,9 @@ export function useShowcaseDatasetSync({
     setHoveredIndex(null);
     setSearchFilter(store.categories[0] ?? '全部作品');
     rebuildColumnMemory(nextIdx);
-    sceneRef.current?.reloadData(nextIdx);
+    sceneRef.current?.reloadData(nextIdx, {
+      preserveSelectedContentDissolve: dissolveStarted,
+    });
     setStoreRevision((revision) => revision + 1);
     if (startedRef.current) prewarmDatasetProviders();
     hasMountedStoreRef.current = true;
@@ -328,6 +365,8 @@ export function useShowcaseDatasetSync({
     defaultSelectedIndex,
     dispatchDataChange,
     exposeWindowDebugApiRef,
+    layoutModeRef,
+    motionActive,
     prewarmDatasetProviders,
     rebuildColumnMemory,
     cardPhotoOverridesRef,
@@ -363,21 +402,39 @@ export function useShowcaseDatasetSync({
     if (!store.records.length) return;
     const idx = store.records.findIndex((record) => record.id === controlledSelectedId);
     if (idx < 0 || idx === selectedIndexRef.current) return;
+    const scene = sceneRef.current;
+    const layoutSwitching = Boolean(
+      layoutModeRef?.current && scene && scene.getLayoutMode() !== layoutModeRef.current,
+    );
+    const shouldDissolve =
+      startedRef.current &&
+      layoutSwitching &&
+      motionActive('surfaceTransitions') &&
+      selectedIdRef.current !== '' &&
+      store.records[idx].id !== selectedIdRef.current;
+    const dissolveStarted = shouldDissolve ? (scene?.beginSelectedContentDissolve() ?? false) : false;
     setSelectedIndex(idx);
     selectedIndexRef.current = idx;
     selectedIdRef.current = store.records[idx].id;
     selectedIdStableRef.current = store.hasStableArchiveId(store.records[idx].id);
     rebuildColumnMemory(idx);
-    sceneRef.current?.select(idx);
+    if (dissolveStarted) {
+      scene?.reloadData(idx, { preserveSelectedContentDissolve: true });
+    } else {
+      scene?.select(idx);
+    }
   }, [
     controlledSelectedId,
     storeRevision,
+    layoutModeRef,
+    motionActive,
     rebuildColumnMemory,
     sceneRef,
     selectedIdRef,
     selectedIdStableRef,
     selectedIndexRef,
     setSelectedIndex,
+    startedRef,
     storeRef,
   ]);
 

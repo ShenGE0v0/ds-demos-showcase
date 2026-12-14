@@ -1,9 +1,6 @@
 import * as THREE from 'three';
-import { damp, INSPECTION_LIFT } from './motion';
+import { INSPECTION_LIFT } from './motion';
 import {
-  DETAIL_CAMERA_AIM_OPEN_RATE,
-  DETAIL_CAMERA_ORBIT_OPEN_RATE,
-  DETAIL_LIFT_OPEN_RATE,
   OVERVIEW_LIFT,
   OVERVIEW_AZIMUTH,
   OVERVIEW_ELEVATION,
@@ -20,15 +17,15 @@ import {
 import type { WallCameraPose } from './archive-wall';
 import type { OverviewCamera } from './overview-camera';
 
-/** 重型长焦云台三段运镜时间标尺（秒）：推近聚焦 → 居中托升跟随 → 长焦拉远成墙。 */
-export const FOCUS_END = 0.96;
-export const FOLLOW_END = FOCUS_END + 0.54;
-export const PULLBACK_END = FOLLOW_END + 0.96;
+/** 电影级摇臂单弧线运镜时间标尺（秒）：推近聚焦、抬臂横摇与长焦拉远深度交叠，全程 C² 连续。 */
+export const FOCUS_END = 0.72;
+export const FOLLOW_END = FOCUS_END + 0.36;
+export const PULLBACK_END = FOLLOW_END + 1.12;
 /** 从 3D 详情特写直接切入档案墙时的交接起止点（秒）：跳过从总览重新推近的阶段，直接从详情位姿平滑托升拉远。 */
-export const DETAIL_HANDOFF_START = 0.46;
-export const DETAIL_HANDOFF_END = 1.18;
+export const DETAIL_HANDOFF_START = 0.36;
+export const DETAIL_HANDOFF_END = 1.02;
 /** 从档案墙 3D 详情特写直接回切波浪阵列时的镜头/主卡接力收束点（秒）：跳过猛退回整面墙全景再重新推近的折返。 */
-export const RETRACT_DETAIL_HANDOFF_END = 1.05;
+export const RETRACT_DETAIL_HANDOFF_END = 0.92;
 
 export interface WallDetailHandoff {
   position: THREE.Vector3;
@@ -55,45 +52,37 @@ function reverseHeavyGlide(time: number, start: number, end: number): number {
   return 1 - heavyGlide(end - time, 0, end - start);
 }
 
-// 直接采样选中镜头的临界阻尼曲线，用于正向推近聚焦。
-function springAt(t: number, rate: number) {
-  const spring = { value: 0, velocity: 0 };
-  damp(spring, 1, rate, t);
-  const end = { value: 0, velocity: 0 };
-  damp(end, 1, rate, FOCUS_END);
-  return spring.value / end.value;
-}
-
 export function climbProgress(time: number, retracting = false) {
-  return retracting ? reverseHeavyGlide(time, 0.12, 1.96) : heavyGlide(time, 0.46, 1.56);
+  return retracting
+    ? reverseHeavyGlide(time, 0.1, 1.72)
+    : heavyGlide(time, DETAIL_HANDOFF_START, 1.48);
 }
 
 export function wallShotAt(time: number, retracting = false) {
   const climb = climbProgress(time, retracting);
   if (retracting) {
     // 回收采用一气呵成的单弧线摇臂运镜：推近、回位、绕转与降落深度交叠，
-    // 消除三段式“停—推—停—落”的机械步进感，末段 1.56 s 呈绵长油压缓停落槽。
-    const land = reverseHeavyGlide(time, 0, 1.56);
-    const landAim = reverseHeavyGlide(time, 0, 1.48);
+    // 消除三段式“停—推—停—落”的机械步进感，末段呈绵长油压缓停落槽。
+    const land = reverseHeavyGlide(time, 0, 1.42);
+    const landAim = reverseHeavyGlide(time, 0, 1.36);
     return {
       orbit: land,
       aim: landAim,
       lift: (INSPECTION_LIFT - OVERVIEW_LIFT) * land + climb * 4.18,
-      follow: reverseHeavyGlide(time, 0.22, 2.18),
-      zoom: reverseHeavyGlide(time, 0.72, PULLBACK_END),
-      pull: reverseHeavyGlide(time, 0.82, PULLBACK_END),
+      follow: reverseHeavyGlide(time, 0.2, 1.96),
+      zoom: reverseHeavyGlide(time, 0.62, PULLBACK_END),
+      pull: reverseHeavyGlide(time, 0.72, PULLBACK_END),
     };
   }
-  // 正向展开：交接时上一段油压缓停，下一段已柔和起势；取景中心保持锁在主卡上直到跟随结束。
-  const u = THREE.MathUtils.clamp(time / FOCUS_END, 0, 1);
-  const t = FOCUS_END * (u + 0.5 * u ** 3 * (1 - u * u));
-  const aimSpring = springAt(t, DETAIL_CAMERA_AIM_OPEN_RATE);
+  // 正向展开：推近聚焦在 FOCUS_END 完成无过冲收敛（C² 连续），同时 follow / climb / zoom 交叠展开、
+  // 全程零刹停，形成单弧线摇臂运镜。
+  const focusGlide = heavyGlide(time, 0, FOCUS_END);
   return {
-    orbit: springAt(t, DETAIL_CAMERA_ORBIT_OPEN_RATE),
-    aim: aimSpring * (1.22 - 0.22 * aimSpring),
-    lift: (INSPECTION_LIFT - OVERVIEW_LIFT) * springAt(t, DETAIL_LIFT_OPEN_RATE) + climb * 4.18,
-    follow: heavyGlide(time, 0.5, 1.78),
-    zoom: heavyGlide(time, 1.18, PULLBACK_END),
+    orbit: focusGlide,
+    aim: focusGlide,
+    lift: (INSPECTION_LIFT - OVERVIEW_LIFT) * focusGlide + climb * 4.18,
+    follow: heavyGlide(time, 0.24, 1.48),
+    zoom: heavyGlide(time, 0.78, PULLBACK_END),
     pull: heavyGlide(time, FOLLOW_END, PULLBACK_END),
   };
 }
@@ -226,10 +215,13 @@ export class WallCameraShot {
     // 采用同一条球面轨迹，绕转、仰角和镜头后移分别收束。
     const distance = wall.position.distanceTo(wall.aim);
     const elevation = Math.asin((wall.position.y - wall.aim.y) / distance);
+    // 摇臂中段轻扬俯瞰弧线：首尾严格归零且保持距离单调拉远，消除硬直推进感。
+    const craneArc =
+      !retractHandoff && zoom > 0 && zoom < 1 ? Math.pow(Math.sin(Math.PI * zoom), 1.6) : 0;
     const target = {
       ...close,
       azimuth: close.azimuth * (1 - follow),
-      elevation: THREE.MathUtils.lerp(close.elevation, elevation, pull),
+      elevation: THREE.MathUtils.lerp(close.elevation, elevation, pull) + 0.042 * craneArc,
       distance: THREE.MathUtils.lerp(close.distance, distance, zoom),
       aim: center.clone(),
     };

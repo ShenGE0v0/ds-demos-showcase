@@ -97,7 +97,7 @@ export const detailCardSceneMethods = {
     if (next !== 'note' && next !== 'copy-prompt') {
       this.detailStickerHoverCorner = -1;
     }
-    if (this.isDetailBadgeActive()) {
+    if (this.isDetailBadgeActive() && !this.isContentDissolveHoldingOld()) {
       const isStickerHotspot = (h: DetailHotspot | null) => h === 'note' || h === 'copy-prompt';
       const isToggleHotspot = (h: DetailHotspot | null) => h === 'toggle-detail';
       const isFaceStatHotspot = (h: DetailHotspot | null) =>
@@ -446,7 +446,7 @@ export const detailCardSceneMethods = {
         this.redrawDetailUnderlayCard();
       }
     }, 1800);
-    if (this.isDetailBadgeActive()) {
+    if (this.isDetailBadgeActive() && !this.isContentDissolveHoldingOld()) {
       this.redrawDetailUnderlayCard();
     }
   },

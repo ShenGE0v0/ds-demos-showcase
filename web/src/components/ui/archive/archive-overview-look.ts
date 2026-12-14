@@ -1,5 +1,6 @@
 import type { MeshStandardMaterial, WebGLProgramParametersWithUniforms } from 'three';
 import type { SurfaceRole } from './archive-surfaces';
+import { buildMistEtchDissolveGLSL } from './selected-content-dissolve';
 
 const sealFillMaterials = new WeakSet<MeshStandardMaterial>();
 
@@ -83,6 +84,7 @@ export function applyOverviewLook(
   selectedHeadingEdge?: { value: number },
   selectedBadgeHeightFraction?: { value: number },
   slotProximity?: WebGLProgramParametersWithUniforms['uniforms'][string],
+  selectedBadgeDissolve?: { progress: { value: number }; hiding: { value: number } },
 ) {
   if (
     role !== 'glass' &&
@@ -697,6 +699,16 @@ export function applyOverviewLook(
   if (badge) {
     shader.uniforms.archiveOverviewBadge = badge;
     shader.fragmentShader = 'uniform sampler2D archiveOverviewBadge;\n' + shader.fragmentShader;
+    const useSelectedDissolve = Boolean(!hoverBadge && selectedBadgeDissolve);
+    if (selectedBadgeDissolve && !hoverBadge) {
+      shader.uniforms.archiveBadgeDissolve = selectedBadgeDissolve.progress;
+      shader.uniforms.archiveBadgeDissolveHiding = selectedBadgeDissolve.hiding;
+      shader.fragmentShader =
+        'uniform float archiveBadgeDissolve;\nuniform float archiveBadgeDissolveHiding;\n' +
+        buildMistEtchDissolveGLSL('archiveBadgeMistDissolve', 28, 18, 193) +
+        '\n' +
+        shader.fragmentShader;
+    }
     if (hoverBadge) {
       shader.uniforms.archiveHoverBadgeInstance = hoverBadge.instance;
       shader.vertexShader =
@@ -736,6 +748,13 @@ export function applyOverviewLook(
           (1.0 - smoothstep(0.0, 1.0, slotDirect));
         vec3 warmInk = outgoingLight * vec3(0.46, 0.41, 0.37);
         vec3 badgeColor = mix(plateSample.rgb * 0.94 * badgeShade, warmInk, unlitInk);
+        ${
+          useSelectedDissolve
+            ? `vec2 badgeDissolve = archiveBadgeMistDissolve(vec2(faceUv.x, 1.0 - faceUv.y), archiveBadgeDissolve, archiveBadgeDissolveHiding);
+        badgeMix *= badgeDissolve.x;
+        badgeColor = min(vec3(1.0), badgeColor * badgeDissolve.y);`
+            : ''
+        }
         outgoingLight = mix(outgoingLight, badgeColor, badgeMix);
         #ifdef USE_TRANSMISSION
           material.transmissionAlpha = mix(

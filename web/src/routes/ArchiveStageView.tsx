@@ -8,6 +8,7 @@ import {
   type ArchiveLayoutMode,
 } from '@/components/ui';
 import { preloadArchiveShowcase } from '@/components/ui/archive-showcase';
+import { ArchiveStatsLine } from '@/features/explore/ArchiveStatsLine';
 import { useExploreCollections } from '@/features/explore/use-explore-collections';
 import { useExploreData } from '@/features/explore/use-explore-data';
 
@@ -116,7 +117,8 @@ export function ArchiveStageView({ mode }: { mode: ArchiveStageMode }) {
     rateRecord,
     ratingPendingSlug,
     ratingError,
-  } = useExploreData(page);
+    // 两套排序：首页精选置顶，作品库纯最新。selectionKey 一变就把选中项重置到新排序第一件。
+  } = useExploreData(page, { featuredFirst: mode === 'home', selectionKey: mode });
   const detailActions = useExploreCollections(selectedSlug);
   const detail = detailQuery.isSuccess ? detailQuery.data : undefined;
   const previewSlug =
@@ -333,6 +335,12 @@ export function ArchiveStageView({ mode }: { mode: ArchiveStageMode }) {
           </div>
         ) : null}
 
+        <ArchiveStatsLine
+          currentLane={
+            dataset.records.find((record) => record.id === selectedSlug)?.category ?? null
+          }
+          active={mode === 'home'}
+        />
         <ArchiveFootLinks />
       </div>
     </div>

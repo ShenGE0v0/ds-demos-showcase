@@ -7,13 +7,49 @@ import {
   DETAIL_HANDOFF_START,
   RETRACT_DETAIL_HANDOFF_END,
 } from './archive-wall-camera';
-import { WallFacePool } from './archive-wall-faces';
+import { WallFacePool, WallThumbnails } from './archive-wall-faces';
 import { OverviewCamera } from './overview-camera';
-import { createBackSideTransmissionPrewarm } from './scene-runtime/compile-prewarm';
+import { createBackSideTransmissionPrewarm, warmWallDetail } from './scene-runtime/compile-prewarm';
 import { ensureWallModel } from './scene-runtime/wall-model';
 import type { ArchiveSceneRuntime } from './scene-runtime/runtime-types';
 
 describe('档案墙冷启动预热与着色器去重', () => {
+  test.each([true, false])('主卡离屏预热后恢复模型、阴影与渲染目标，异常=%s', (fail) => {
+    const model = new THREE.Group();
+    model.visible = false;
+    model.position.set(1, 2, 3);
+    const target = new THREE.WebGLRenderTarget();
+    const buffer = new THREE.WebGLRenderTarget();
+    const renderer = {
+      getRenderTarget: () => target,
+      getActiveCubeFace: () => 2,
+      getActiveMipmapLevel: () => 1,
+      setRenderTarget: vi.fn(),
+      shadowMap: { needsUpdate: false },
+      render: vi.fn(() => {
+        expect(model.visible).toBe(true);
+        expect(renderer.shadowMap.needsUpdate).toBe(true);
+        expect(renderer.setRenderTarget).toHaveBeenLastCalledWith(buffer);
+        if (fail) throw new Error('test render');
+      }),
+    };
+    const runtime = {
+      model,
+      renderer,
+      composer: { readBuffer: buffer },
+      shadowState: { invalidate: vi.fn() },
+      renderState: { invalidate: vi.fn() },
+    };
+    const run = () => warmWallDetail(runtime as unknown as ArchiveSceneRuntime);
+    if (fail) expect(run).toThrow('test render');
+    else run();
+    expect(renderer.render).toHaveBeenCalledOnce();
+    expect(renderer.setRenderTarget).toHaveBeenLastCalledWith(target, 2, 1);
+    expect(renderer.shadowMap.needsUpdate).toBe(false);
+    expect(model.visible).toBe(false);
+    expect(model.position.toArray()).toEqual([1, 2, 3]);
+    expect(runtime.shadowState.invalidate).toHaveBeenCalledOnce();
+  });
   test('CardAppearance 对同分支不同零件名复用同一 customProgramCacheKey', () => {
     const appearance = new CardAppearance();
     const highFrame = new THREE.MeshPhysicalMaterial();
@@ -207,6 +243,16 @@ describe('档案墙冷启动预热与着色器去重', () => {
       expect(pool.sync(items, 2)).toBe(false);
       expect(pool.group.children.filter((c) => c.visible)).toHaveLength(5);
 
+      pool.invalidate();
+      const now = vi.spyOn(performance, 'now').mockReturnValueOnce(10).mockReturnValue(13);
+      try {
+        expect(pool.sync(items, 4, 2)).toBe(true);
+        expect(pool.group.children.filter((c) => c.visible)).toHaveLength(1);
+        expect(pool.sync(items, 4, 2)).toBe(false);
+      } finally {
+        now.mockRestore();
+      }
+
       pool.dispose();
     } finally {
       HTMLCanvasElement.prototype.getContext = origGetContext;
@@ -344,5 +390,142 @@ describe('档案墙冷启动预热与着色器去重', () => {
     ctrl.step(0.05, 20, pose, true, LAYOUT_DURATION);
     expect(ctrl.phase).toBe('wave');
     expect(ctrl.shot.hasRetractDetailHandoff).toBe(false);
+  });
+});
+
+describe('WallThumbnails 异步缩图缓存与并发控制', () => {
+  function fakeImg(w: number, h: number) {
+    return { naturalWidth: w, naturalHeight: h } as unknown as HTMLImageElement;
+  }
+
+  test('大图按中心裁切缩放并限流并发，替换/删除/清空时关闭旧句柄', async () => {
+    const pending: Array<{
+      src: HTMLImageElement;
+      sx: number;
+      sy: number;
+      sw: number;
+      sh: number;
+      resolve: (bm: ImageBitmap) => void;
+      reject: (err: unknown) => void;
+    }> = [];
+    const created: Array<{ close: ReturnType<typeof vi.fn> }> = [];
+    const origCreate = globalThis.createImageBitmap;
+    globalThis.createImageBitmap = vi.fn(
+      (
+        src: ImageBitmapSource,
+        sx?: number,
+        sy?: number,
+        sw?: number,
+        sh?: number,
+      ): Promise<ImageBitmap> =>
+        new Promise<ImageBitmap>((resolve, reject) => {
+          pending.push({
+            src: src as HTMLImageElement,
+            sx: sx ?? 0,
+            sy: sy ?? 0,
+            sw: sw ?? 0,
+            sh: sh ?? 0,
+            resolve,
+            reject,
+          });
+        }),
+    ) as unknown as typeof createImageBitmap;
+
+    try {
+      const thumbs = new WallThumbnails();
+      const onReady = vi.fn();
+
+      // 同时提交 4 张大图，并发限流应最多启动 2 个任务
+      const imgs = [fakeImg(1600, 900), fakeImg(1600, 900), fakeImg(1600, 900), fakeImg(1600, 900)];
+      expect(thumbs.get(0, imgs[0], onReady)).toBeUndefined();
+      expect(thumbs.get(1, imgs[1], onReady)).toBeUndefined();
+      expect(thumbs.get(2, imgs[2], onReady)).toBeUndefined();
+      expect(thumbs.get(3, imgs[3], onReady)).toBeUndefined();
+      // 同一 source 重复查询不重复入队
+      expect(thumbs.get(0, imgs[0], onReady)).toBeUndefined();
+      expect(pending).toHaveLength(2);
+      // 1600x900 按目标封面宽高比中心裁切（更偏宽时宽撑满、上下居中裁切）
+      expect(pending[0].sw).toBe(1600);
+      expect(pending[0].sh).toBeGreaterThan(0);
+      expect(pending[0].sh).toBeLessThan(900);
+      expect(pending[0].sx).toBe(0);
+      expect(pending[0].sy).toBeGreaterThan(0);
+
+      // 完成第 0 个后，缓存命中且自动拉起第 2 个
+      const bm0 = { close: vi.fn() } as unknown as ImageBitmap;
+      created.push(bm0 as unknown as { close: ReturnType<typeof vi.fn> });
+      pending[0].resolve(bm0);
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(thumbs.get(0, imgs[0], onReady)).toBe(bm0);
+      expect(onReady).toHaveBeenCalledTimes(1);
+      expect(pending).toHaveLength(3);
+
+      // 替换 index=0 的源图时立即关闭旧 bitmap；若旧队列/新结果竞争也安全处理
+      const img0b = fakeImg(1200, 800);
+      expect(thumbs.get(0, img0b, onReady)).toBeUndefined();
+      expect(bm0.close).toHaveBeenCalledTimes(1);
+
+      // 删除 index=2（还在排队/刚出队），之后 resolve 应直接 close 不落入缓存
+      thumbs.delete(2);
+      const bm2 = { close: vi.fn() } as unknown as ImageBitmap;
+      pending[2].resolve(bm2);
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(bm2.close).toHaveBeenCalledTimes(1);
+
+      // 其余任务依次完成，异常时安全回退 null
+      const bm1 = { close: vi.fn() } as unknown as ImageBitmap;
+      pending[1].resolve(bm1);
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(thumbs.get(1, imgs[1], onReady)).toBe(bm1);
+
+      pending[3].reject(new Error('decode error'));
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(thumbs.get(3, imgs[3], onReady)).toBeNull();
+
+      // 小图不触发异步缩图，直接返回 null 复用原图
+      expect(thumbs.get(4, fakeImg(100, 80), onReady)).toBeNull();
+
+      // clear 释放全部未关闭 bitmap
+      thumbs.clear();
+      expect(bm1.close).toHaveBeenCalledTimes(1);
+    } finally {
+      globalThis.createImageBitmap = origCreate;
+    }
+  });
+
+  test('相同图片 URL 在列表重排换下标后 0ms 复用同一 ImageBitmap，不重复裁切缩放', async () => {
+    const origCreate = globalThis.createImageBitmap;
+    const bm = { close: vi.fn() } as unknown as ImageBitmap;
+    const createMock = vi.fn().mockResolvedValue(bm);
+    globalThis.createImageBitmap = createMock as unknown as typeof createImageBitmap;
+    try {
+      const pool = new WallFacePool();
+      const sharedImg = {
+        naturalWidth: 1600,
+        naturalHeight: 900,
+        currentSrc: 'https://cdn.example.com/cover-a.png',
+        src: 'https://cdn.example.com/cover-a.png',
+      } as unknown as HTMLImageElement;
+      const onReady = vi.fn();
+
+      expect(pool.thumbnails.get(0, sharedImg, onReady)).toBeUndefined();
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(createMock).toHaveBeenCalledTimes(1);
+
+      // 首页 → 作品库重排后调用 invalidate() 但保留 URL 缩图，新下标 7 直接命中缓存
+      pool.invalidate();
+      expect(pool.thumbnails.get(7, sharedImg, onReady)).toBe(bm);
+      expect(createMock).toHaveBeenCalledTimes(1);
+
+      pool.dispose();
+      expect(bm.close).toHaveBeenCalledTimes(1);
+    } finally {
+      globalThis.createImageBitmap = origCreate;
+    }
   });
 });

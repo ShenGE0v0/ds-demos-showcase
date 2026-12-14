@@ -4,6 +4,7 @@ import type { ArchiveCardStats, ArchiveRecord } from './data';
 import {
   drawIndustrialDieCutSticker,
   FACE_COVER_RECT,
+  COVER_PAD,
   FACE_NOTE_RECT,
   STICKER_CANVAS_W,
   STICKER_CANVAS_H,
@@ -23,7 +24,8 @@ export const WALL_FACE_CENTER_Y = (0.139 + 3.565) / 2;
 
 const FACE_CANVAS_W = 512;
 const FACE_CANVAS_H = Math.ceil((FACE_CANVAS_W * OVERVIEW_BADGE_HEIGHT) / OVERVIEW_BADGE_WIDTH);
-export const MAX_WALL_FACE_SLOTS = 36;
+export const MAX_WALL_FACE_SLOTS = 52;
+const MAX_THUMB_URL_CACHE = 72;
 
 interface WallFaceSlot {
   mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
@@ -40,6 +42,7 @@ export interface WallFaceBindItem {
   index: number;
   record: ArchiveRecord | undefined;
   photo: HTMLImageElement | null | undefined;
+  thumbnail?: ImageBitmap;
   x: number;
   y: number;
   z: number;
@@ -49,6 +52,145 @@ export interface WallFaceBindItem {
 }
 
 const SCALE = FACE_CANVAS_W / OVERVIEW_BADGE_WIDTH;
+const thumbWidth = Math.ceil((FACE_COVER_RECT.w - 2 * COVER_PAD) * SCALE);
+const thumbHeight = Math.ceil((FACE_COVER_RECT.h - 2 * COVER_PAD) * SCALE);
+const MAX_CONCURRENT_THUMBS = 2;
+
+interface ThumbEntry {
+  source: HTMLImageElement;
+  bitmap?: ImageBitmap | null;
+  callbacks: Set<() => void>;
+}
+
+interface ThumbTask {
+  url: string;
+  entry: ThumbEntry;
+  source: HTMLImageElement;
+  sx: number;
+  sy: number;
+  sw: number;
+  sh: number;
+}
+
+// 仅缓存墙面印刷所需的中心裁切，按 URL 跨重排/翻页复用。详情仍从 cardPhotos 读取原图。
+export class WallThumbnails {
+  private byUrl = new Map<string, ThumbEntry>();
+  private indexUrl = new Map<number, string>();
+  private queue: ThumbTask[] = [];
+  private activeCount = 0;
+
+  get(
+    index: number,
+    source: HTMLImageElement,
+    onReady: () => void,
+  ): ImageBitmap | null | undefined {
+    const rawUrl = source.currentSrc || source.src;
+    const url = rawUrl && rawUrl.length > 0 ? rawUrl : `__idx:${index}`;
+    const prevUrl = this.indexUrl.get(index);
+    if (prevUrl && prevUrl !== url && prevUrl.startsWith('__idx:')) {
+      const prevEntry = this.byUrl.get(prevUrl);
+      prevEntry?.bitmap?.close();
+      this.byUrl.delete(prevUrl);
+    }
+
+    const existing = this.byUrl.get(url);
+    if (existing && existing.source === source) {
+      // 刷新 LRU 热度并绑定当前 index
+      this.byUrl.delete(url);
+      this.byUrl.set(url, existing);
+      this.indexUrl.set(index, url);
+      if (existing.bitmap === undefined) {
+        existing.callbacks.add(onReady);
+      }
+      return existing.bitmap;
+    }
+
+    existing?.bitmap?.close();
+    const w = source.naturalWidth;
+    const h = source.naturalHeight;
+    const scale = Math.min(w / thumbWidth, h / thumbHeight);
+    if (!(scale > 1) || typeof createImageBitmap !== 'function') {
+      this.byUrl.delete(url);
+      this.indexUrl.delete(index);
+      return null;
+    }
+
+    while (this.byUrl.size >= MAX_THUMB_URL_CACHE) {
+      const oldestKey = this.byUrl.keys().next().value;
+      if (oldestKey === undefined) break;
+      const oldest = this.byUrl.get(oldestKey);
+      oldest?.bitmap?.close();
+      this.byUrl.delete(oldestKey);
+    }
+
+    const entry: ThumbEntry = { source, bitmap: undefined, callbacks: new Set([onReady]) };
+    this.byUrl.set(url, entry);
+    this.indexUrl.set(index, url);
+    const sw = Math.round(thumbWidth * scale);
+    const sh = Math.round(thumbHeight * scale);
+    this.queue.push({
+      url,
+      entry,
+      source,
+      sx: Math.floor((w - sw) / 2),
+      sy: Math.floor((h - sh) / 2),
+      sw,
+      sh,
+    });
+    this.drainQueue();
+    return undefined;
+  }
+
+  delete(index: number) {
+    const url = this.indexUrl.get(index);
+    if (!url) return;
+    this.indexUrl.delete(index);
+    if (url.startsWith('__idx:') || !this.hasUrlRef(url)) {
+      const entry = this.byUrl.get(url);
+      entry?.bitmap?.close();
+      this.byUrl.delete(url);
+    }
+  }
+
+  clear() {
+    this.queue.length = 0;
+    this.indexUrl.clear();
+    for (const entry of this.byUrl.values()) entry.bitmap?.close();
+    this.byUrl.clear();
+  }
+
+  private hasUrlRef(url: string): boolean {
+    for (const mapped of this.indexUrl.values()) {
+      if (mapped === url) return true;
+    }
+    return false;
+  }
+
+  private drainQueue() {
+    while (this.activeCount < MAX_CONCURRENT_THUMBS && this.queue.length > 0) {
+      const task = this.queue.shift()!;
+      if (this.byUrl.get(task.url) !== task.entry) continue;
+      this.activeCount++;
+      const complete = (bitmap: ImageBitmap | null) => {
+        this.activeCount = Math.max(0, this.activeCount - 1);
+        if (this.byUrl.get(task.url) !== task.entry) {
+          bitmap?.close();
+        } else {
+          task.entry.bitmap = bitmap;
+          const callbacks = Array.from(task.entry.callbacks);
+          task.entry.callbacks.clear();
+          for (const cb of callbacks) cb();
+        }
+        this.drainQueue();
+      };
+      void createImageBitmap(task.source, task.sx, task.sy, task.sw, task.sh, {
+        resizeWidth: thumbWidth,
+        resizeHeight: thumbHeight,
+        resizeQuality: 'high',
+      }).then(complete, () => complete(null));
+    }
+  }
+}
 const surfaceState = {
   interactive: false,
   hovered: null,
@@ -82,7 +224,7 @@ class WallPrint {
     paintCoverStickerCanvas({
       canvas: this.cover,
       record,
-      photo,
+      photo: item.thumbnail ?? photo,
       overrideStats,
       surfaceState,
       scale: SCALE,
@@ -101,6 +243,7 @@ class WallPrint {
   }
 }
 export class WallFacePool {
+  readonly thumbnails = new WallThumbnails();
   model?: WallModel;
   private print?: WallPrint;
   readonly group = new THREE.Group();
@@ -173,7 +316,11 @@ export class WallFacePool {
     this.slots[0].boundIndex = -1;
   }
 
-  sync(items: readonly WallFaceBindItem[], maxPaints = Infinity): boolean {
+  sync(
+    items: readonly WallFaceBindItem[],
+    maxPaints = Infinity,
+    paintBudgetMs = Infinity,
+  ): boolean {
     this.frameSeq++;
     if (!items.length) {
       this.hideAll();
@@ -189,6 +336,7 @@ export class WallFacePool {
       if (current) current.lastUsedFrame = this.frameSeq;
     }
     let paints = 0;
+    let deadline = Infinity;
     let pending = false;
     for (const item of capped) {
       const slot = this.acquireSlot(item.index);
@@ -196,7 +344,12 @@ export class WallFacePool {
       const hasPhoto = Boolean(item.photo?.naturalWidth && item.photo.naturalHeight);
       const sig = `${item.record?.id ?? ''}|${item.record?.title ?? ''}|${item.record?.en ?? ''}|${item.logo?.src ?? ''}|${hasPhoto ? item.photo?.src : ''}`;
       if (slot.signature !== sig) {
-        if (paints < maxPaints) {
+        if (
+          paints < maxPaints &&
+          (paints === 0 || deadline === Infinity || performance.now() < deadline)
+        ) {
+          if (!paints && Number.isFinite(paintBudgetMs))
+            deadline = performance.now() + paintBudgetMs;
           slot.signature = sig;
           this.print ??= new WallPrint();
           this.print.paint(slot.canvas, item);
@@ -222,8 +375,9 @@ export class WallFacePool {
     return pending;
   }
 
-  invalidate(index?: number) {
+  invalidate(index?: number, clearThumbnails = false) {
     if (index === undefined) {
+      if (clearThumbnails) this.thumbnails.clear();
       for (const slot of this.slots) slot.signature = '';
       return;
     }
@@ -239,6 +393,7 @@ export class WallFacePool {
   }
 
   dispose() {
+    this.thumbnails.clear();
     this.model?.dispose();
     this.model = undefined;
     for (const slot of this.slots) {

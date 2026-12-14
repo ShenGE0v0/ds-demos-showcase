@@ -18,6 +18,7 @@ import {
   stickerPeelLift,
 } from '../scene-detail-meshes';
 import { snapSpring } from '../scene-fields';
+import { contentDissolveShadowScale } from '../selected-content-dissolve';
 import type { ArchiveSceneRuntime } from './runtime-types';
 
 /** 档案墙模式下同步主选中卡匣的贴纸与封面卡。 */
@@ -62,7 +63,9 @@ export function syncWallDetailOverlays(
     if (!selVisible) {
       scene.detailStickerGroup.visible = false;
     } else {
-      if (scene.detailStickerDirty) scene.redrawDetailSticker();
+      if (scene.detailStickerDirty && !scene.isContentDissolveHoldingOld()) {
+        scene.redrawDetailSticker();
+      }
       scene.detailStickerGroup.visible = true;
       scene.detailStickerGroup.position
         .set(STICKER_LOCAL_X, STICKER_LOCAL_Y, scene.glassFrontZ + STICKER_PLATE_LIFT)
@@ -76,6 +79,7 @@ export function syncWallDetailOverlays(
         scene.detailStickerPeelScratch[2],
         scene.detailStickerPeelScratch[3],
       );
+      const dissolveShadow = contentDissolveShadowScale(scene.selectedContentDissolveProgress.value);
       if (scene.detailStickerFrontMat) {
         scene.detailStickerFrontMat.color.copy(HOVER_STICKER_LIT_COLOR);
         scene.detailStickerFrontMat.emissive.copy(HOVER_STICKER_LIT_EMISSIVE);
@@ -84,10 +88,10 @@ export function syncWallDetailOverlays(
       }
       if (scene.detailStickerBackMat) {
         scene.detailStickerBackMat.emissiveIntensity = 0.48;
-        scene.detailStickerBackMat.opacity = 1;
+        scene.detailStickerBackMat.opacity = dissolveShadow;
       }
       if (scene.detailStickerShadowMat) {
-        scene.detailStickerShadowMat.opacity = 0.82;
+        scene.detailStickerShadowMat.opacity = 0.82 * dissolveShadow;
       }
     }
   }
@@ -110,6 +114,7 @@ export function syncWallDetailOverlays(
       ) {
         scene.redrawDetailUnderlayCard();
       }
+      const dissolveShadow = contentDissolveShadowScale(scene.selectedContentDissolveProgress.value);
       if (scene.detailCoverFrontMat) {
         // 墙面正视时主光与封面自发光叠加，给高亮区域留出余量。
         scene.detailCoverFrontMat.color.copy(COVER_LIT_COLOR).multiplyScalar(0.82);
@@ -119,10 +124,10 @@ export function syncWallDetailOverlays(
       }
       if (scene.detailCoverBackMat) {
         scene.detailCoverBackMat.emissiveIntensity = 0.48;
-        scene.detailCoverBackMat.opacity = 1;
+        scene.detailCoverBackMat.opacity = dissolveShadow;
       }
       if (scene.detailCoverShadowMat) {
-        scene.detailCoverShadowMat.opacity = 0.84;
+        scene.detailCoverShadowMat.opacity = 0.84 * dissolveShadow;
       }
     }
   }

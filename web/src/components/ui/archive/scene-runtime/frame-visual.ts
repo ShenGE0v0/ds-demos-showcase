@@ -42,6 +42,7 @@ import {
   HOVER_STICKER_SHADED_EMISSIVE,
   STICKER_PLATE_LIFT,
 } from '../scene-detail-meshes';
+import { contentDissolveShadowScale } from '../selected-content-dissolve';
 import type { ArchiveSceneRuntime } from './runtime-types';
 import type {
   ArchiveFrameField,
@@ -70,13 +71,14 @@ export const frameVisualSceneMethods = {
       0,
     );
     this.updateCoverDissolve(dt, !this.motion.surfaceTransitions || document.hidden);
+    const dissolveShadow = contentDissolveShadowScale(this.selectedContentDissolveProgress.value);
     if (this.detailStickerGroup) {
       const showSticker =
         this.loaded && this.reveal > 0.5 && (this.targetDetail > 0 || this.lift.value > 0.12);
       if (!showSticker) {
         this.detailStickerGroup.visible = false;
       } else {
-        if (this.detailStickerDirty) {
+        if (this.detailStickerDirty && !this.isContentDissolveHoldingOld()) {
           this.redrawDetailSticker();
         }
         this.model.updateMatrixWorld();
@@ -123,7 +125,7 @@ export const frameVisualSceneMethods = {
             0.48,
             stickerLight,
           );
-          this.detailStickerBackMat.opacity = liftAlpha;
+          this.detailStickerBackMat.opacity = liftAlpha * dissolveShadow;
         }
         if (this.detailStickerShadowMat) {
           let peelMax = 0;
@@ -136,7 +138,10 @@ export const frameVisualSceneMethods = {
             THREE.MathUtils.clamp((peelMax - 0.1) / 0.68, 0, 1),
           );
           this.detailStickerShadowMat.opacity =
-            shadowOpacity * liftAlpha * THREE.MathUtils.lerp(0.55, 1, stickerLight);
+            shadowOpacity *
+            liftAlpha *
+            dissolveShadow *
+            THREE.MathUtils.lerp(0.55, 1, stickerLight);
         }
       }
     }
@@ -189,11 +194,11 @@ export const frameVisualSceneMethods = {
         }
         if (this.detailCoverBackMat) {
           this.detailCoverBackMat.emissiveIntensity = THREE.MathUtils.lerp(0.1, 0.48, coverLight);
-          this.detailCoverBackMat.opacity = liftAlpha;
+          this.detailCoverBackMat.opacity = liftAlpha * dissolveShadow;
         }
         if (this.detailCoverShadowMat) {
           this.detailCoverShadowMat.opacity =
-            0.84 * liftAlpha * THREE.MathUtils.lerp(0.55, 1, coverLight);
+            0.84 * liftAlpha * dissolveShadow * THREE.MathUtils.lerp(0.55, 1, coverLight);
         }
       }
     }

@@ -1,5 +1,33 @@
 import * as THREE from 'three';
 import type { DeferredDispose } from './lifecycle';
+import type { ArchiveSceneRuntime } from './runtime-types';
+
+// 直接进墙时常规首帧只有实例批次。用现有离屏缓冲走一次主卡的真实阴影与透射通道，
+// 补齐 compileAsync 不覆盖的内部深度材质，同时让背面变体在临时材质释放前被主卡持有。
+export function warmWallDetail(scene: ArchiveSceneRuntime) {
+  const { renderer, model, camera, composer } = scene;
+  const target = renderer.getRenderTarget();
+  const face = renderer.getActiveCubeFace();
+  const mip = renderer.getActiveMipmapLevel();
+  const position = model.position.clone();
+  const visible = model.visible;
+  const shadow = renderer.shadowMap.needsUpdate;
+  try {
+    model.visible = true;
+    model.position.set(0, 0, 0);
+    renderer.setRenderTarget(composer.readBuffer);
+    renderer.shadowMap.needsUpdate = true;
+    renderer.render(scene.scene, camera);
+  } finally {
+    model.position.copy(position);
+    model.visible = visible;
+    model.updateMatrixWorld(true);
+    renderer.setRenderTarget(target, face, mip);
+    renderer.shadowMap.needsUpdate = shadow;
+    scene.shadowState.invalidate();
+    scene.renderState.invalidate();
+  }
+}
 
 /**
  * 为 DoubleSide 且开启 transmission 的网格构建临时 BackSide 预热组：

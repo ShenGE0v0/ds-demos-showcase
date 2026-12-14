@@ -90,6 +90,7 @@ export const cardContentSceneMethods = {
       this.detailCoverFullDirty = true;
     }
     if (index !== this.selectedIndex) return;
+    if (this.isContentDissolveHoldingOld()) return;
     if (this.intro || (this.rearrange && this.rearrange.swapStage < 3)) {
       this.pendingOverviewBadgeRefresh = true;
       return;
@@ -125,6 +126,7 @@ export const cardContentSceneMethods = {
       // prevents render paths from immediately re-fetching record.cover.
       this.cardPhotoSrc.set(target, '');
       this.cardPhotos.delete(target);
+      this.wallFaces.thumbnails.delete(target);
       this.invalidateOverviewFullCache(target);
       this.invalidateOverviewCoverCache(target);
       if (refreshBadge) this.refreshSelectedBadge(target, true);
@@ -136,6 +138,26 @@ export const cardContentSceneMethods = {
     this.cardPhotoTokens.set(target, token);
     const resolved = isDirectCoverUrl(safeSrc) ? safeSrc : this.resolveAssetUrl(safeSrc);
     this.cardPhotoSrc.set(target, resolved);
+    const cachedImg = this.cardPhotoUrlCache.get(resolved);
+    if (cachedImg && cachedImg.complete && cachedImg.naturalWidth > 0) {
+      // LRU 保鲜并同步复用已解码图片，避免首页↔作品库切榜重排时重复下载与 decode()。
+      this.cardPhotoUrlCache.delete(resolved);
+      this.cardPhotoUrlCache.set(resolved, cachedImg);
+      this.cardPhotos.set(target, cachedImg);
+      this.invalidateOverviewFullCache(target);
+      this.invalidateOverviewCoverCache(target);
+      this.wallFaces.invalidate(target);
+      if (this.wall.isWallLayout) {
+        this.wallFaces.thumbnails.get(target, cachedImg, () => {
+          if (!this.disposed && this.wall.isWallLayout) this.renderState.invalidate();
+        });
+        this.renderState.invalidate();
+      }
+      if (refreshBadge) {
+        this.refreshSelectedBadge(target, true);
+      }
+      return;
+    }
     this.cardPhotos.set(target, null);
     const img = new Image();
     if (isHttpUrl(resolved)) img.crossOrigin = 'anonymous';
@@ -144,7 +166,16 @@ export const cardContentSceneMethods = {
         .decode()
         .catch(() => {})
         .then(() => {
-          if (this.disposed || this.cardPhotoTokens.get(target) !== token) {
+          if (this.disposed) return;
+          if (img.naturalWidth > 0) {
+            if (this.cardPhotoUrlCache.size >= 80 && !this.cardPhotoUrlCache.has(resolved)) {
+              const oldest = this.cardPhotoUrlCache.keys().next().value;
+              if (oldest !== undefined) this.cardPhotoUrlCache.delete(oldest);
+            }
+            this.cardPhotoUrlCache.delete(resolved);
+            this.cardPhotoUrlCache.set(resolved, img);
+          }
+          if (this.cardPhotoTokens.get(target) !== token) {
             return;
           }
           this.cardPhotos.set(target, img);
@@ -152,7 +183,12 @@ export const cardContentSceneMethods = {
           this.invalidateOverviewCoverCache(target);
           this.wallFaces.invalidate(target);
           this.refreshSelectedBadge(target, refreshBadge);
-          if (this.wall.isWallLayout) this.renderState.invalidate();
+          if (this.wall.isWallLayout) {
+            this.wallFaces.thumbnails.get(target, img, () => {
+              if (!this.disposed && this.wall.isWallLayout) this.renderState.invalidate();
+            });
+            this.renderState.invalidate();
+          }
         });
     };
     img.onerror = () => {

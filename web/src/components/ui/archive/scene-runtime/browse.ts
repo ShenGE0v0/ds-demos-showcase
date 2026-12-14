@@ -99,6 +99,9 @@ export const browseSceneMethods = {
     this.lastInteraction = this.clock;
     this.consecutiveReusedFrames = 0;
     const indexChanged = index !== this.selectedIndex;
+    if (indexChanged) {
+      this.finishSelectedContentDissolve();
+    }
     this.selectedIndex = index;
     const next = this.data.fileLocation(index).slot;
     const previousCell = this.selectedCell;

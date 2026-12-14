@@ -6,7 +6,6 @@ import {
   settlingWave,
   damp,
   columnStrength,
-  idleWave,
   INSPECTION_LIFT,
   returnStep,
 } from '../motion';
@@ -61,6 +60,7 @@ export const updateSceneMethods = {
     // compile or upload frame therefore delays the crest instead of skipping it.
     this.pulseClock += dt;
     this.flushHover();
+    this.updateSelectedContentDissolve(dt, !this.motion.surfaceTransitions || document.hidden);
     if (
       this.detailTextSelecting &&
       this.detailTextAutoScrollSpeed !== 0 &&
@@ -69,8 +69,12 @@ export const updateSceneMethods = {
       this.scrollDetailCard(this.detailTextAutoScrollSpeed * dt);
       this.updateDetailTextSelection(this.detailTextDragClient.x, this.detailTextDragClient.y);
     }
-    // 墙面浏览时选中卡与全墙共用 WallFacePool，隐藏主卡无需在点击/封面到达时同步重绘 2K 贴图。
-    if (!this.wall.isWallLayout || this.isDetailBadgeActive() || this.wall.layoutTime !== null) {
+    // 墙面浏览时选中卡与全墙共用 WallFacePool，隐藏主卡无需在点击/封面到达时同步重绘 2K 贴图；
+    // 路由切卡微溶解离场期间同样保持旧卡面不被后台刷掉。
+    if (
+      !this.isContentDissolveHoldingOld() &&
+      (!this.wall.isWallLayout || this.isDetailBadgeActive() || this.wall.layoutTime !== null)
+    ) {
       this.flushOverviewBadge();
       this.flushDetailCover();
     }
@@ -314,45 +318,19 @@ export const updateSceneMethods = {
       (pulse) => this.pulseClock - pulse.stoppedAt < SELECTION_WAVE_STOP_FADE_SECONDS,
     );
     const aligningCopy = this.outgoing.some((o) => o.returnY !== null);
-    // Breathing is ambient, not content. Once nobody has touched the terminal
-    // for a while it settles completely, which lets the exact-state reuse below
-    // skip every draw until the next input. Any pointer, key or wheel wakes it.
-    const idleFor = time - this.lastInteraction;
-    const focused = typeof document.hasFocus !== 'function' || document.hasFocus();
-    const idle =
-      this.motion.idleWave &&
-      this.targetReveal > 0 &&
-      !this.targetDetail &&
-      this.detail < 0.01 &&
-      this.returnY === null &&
-      !aligningCopy &&
-      !this.wall.isWallActive &&
-      !this.intro &&
-      !this.rearrange &&
-      this.pulses.length === 0 &&
-      this.frozenPulses.length === 0 &&
-      idleFor > 2.5 &&
-      idleFor < 7.5 &&
-      focused;
-    this.idleGain = THREE.MathUtils.lerp(
-      this.idleGain,
-      idle ? 1 : 0,
-      1 - Math.exp(-dt * (idle ? 0.8 : focused ? 5 : 8)),
-    );
-    // Snap, or the exponential tail would keep the matrices changing forever.
-    if (!idle && this.idleGain < 5e-4) this.idleGain = 0;
-    this.idleNow = idle;
+    this.idleGain = 0;
+    this.idleNow = false;
     const pulseTarget = this.targetDetail || this.returnY !== null || aligningCopy ? 0 : 1;
     this.pulseGain = THREE.MathUtils.lerp(this.pulseGain, pulseTarget, 1 - Math.exp(-dt * 8));
     if (Math.abs(this.pulseGain - pulseTarget) < 1e-4) {
       this.pulseGain = pulseTarget;
     }
-    const frame = this.createFrameField(time, dt);
+    const frame = this.createFrameField(dt);
     const detailFrame = this.updateDetailAndBodies(dt, detailBlend, trackX, hoverLift, frame);
     const rigFrame = this.updateVisualRig(dt, trackX, hoverLift, frame, detailFrame);
-    this.renderFrame(idle, trackX, hoverLift, frame, detailFrame, rigFrame);
+    this.renderFrame(false, trackX, hoverLift, frame, detailFrame, rigFrame);
   },
-  createFrameField(this: ArchiveSceneRuntime, time: number, dt: number): ArchiveFrameField {
+  createFrameField(this: ArchiveSceneRuntime, dt: number): ArchiveFrameField {
     // advances independently for application state.
     const chosen = this.cellPosition(this.selectedCell);
     const selectedRow = this.selectedCell.row;
@@ -369,9 +347,6 @@ export const updateSceneMethods = {
       ? ease(this.rearrangeRelease.age / REARRANGE_RELEASE_DURATION)
       : 0;
     const calculateField = (row: number, lane: number) => {
-      const breathing =
-        idleWave(row + this.coordinateOrigin.row, lane + this.coordinateOrigin.lane, time) *
-        this.idleGain;
       let pulseHeight = 0;
       if (this.motion.selectionWave) {
         const useColumnSwitchWave =
@@ -425,7 +400,6 @@ export const updateSceneMethods = {
         const terraceWeight = THREE.MathUtils.lerp(terrace, 1, introRelease);
         return (
           terraceTarget * terraceWeight +
-          breathing * planeTransition * terraceWeight +
           crest * (1 - introRelease) +
           pulseHeight
         );
@@ -454,7 +428,6 @@ export const updateSceneMethods = {
         const terraceWeight = THREE.MathUtils.lerp(terrace, 1, rearrangeReleaseT);
         return (
           terraceTarget * terraceWeight +
-          breathing * planeTransition * terraceWeight +
           crest * (1 - rearrangeReleaseT) +
           pulseHeight
         );
@@ -462,7 +435,6 @@ export const updateSceneMethods = {
       const waveCell = this.wall.waveCellState(row, lane, selectedRow, selectedLane);
       return (
         overviewSettling * columnWave * waveCell.terrace +
-        breathing * planeTransition * waveCell.terrace +
         pulseHeight * waveCell.terrace +
         waveCell.sink +
         waveCell.crest

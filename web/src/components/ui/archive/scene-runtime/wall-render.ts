@@ -168,13 +168,14 @@ export function renderWallFrame(
   );
   scene.overviewAreaLight.intensity = WALL_LIGHT_AREA_INTENSITY * wallLightGain;
 
-  // 交接镜头和可旋转详情才需要独立变换。墙内单击保持原来的模型、贴图和材质。
+  // 交接镜头、内容微溶解和可旋转详情才需要独立变换。墙内单击保持原来的模型、贴图和材质。
   const separateSelected =
     scene.wall.isWaveTransition ||
     scene.targetDetail > 0 ||
     detail > 0 ||
     scene.rotation !== 0 ||
-    scene.wall.layoutTime !== null;
+    scene.wall.layoutTime !== null ||
+    scene.contentDissolve !== null;
   writeWallInstances(scene, pose.aim.y, placements, separateSelected);
 
   const selectedFocus = scene.wallLight.focusFor(selAnchorX, selAnchorY);
@@ -441,7 +442,8 @@ export function renderWallFrame(
     shadowStale: scene.shadowStale,
     shadowTick: scene.shadowTick,
     matricesChanged,
-    throttleShadow: scene.wall.dragging || wasMoving,
+    throttleShadow:
+      (detail < 0.01 && scene.targetDetail === 0) || scene.wall.dragging || wasMoving,
   });
   scene.shadowStale = renderResult.shadowStale;
   scene.shadowTick = renderResult.shadowTick;

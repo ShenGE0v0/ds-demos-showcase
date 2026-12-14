@@ -1,6 +1,5 @@
 export type MotionKey =
   | 'selectionWave'
-  | 'idleWave'
   | 'pointerParallax'
   | 'dragMomentum'
   | 'selectionTransition'
@@ -27,11 +26,6 @@ export const MOTION_LABELS: Record<
   selectionWave: {
     title: 'SELECTION WAVE',
     description: '选档时向阵列传播的波浪',
-    group: '档案阵列',
-  },
-  idleWave: {
-    title: 'IDLE MOTION',
-    description: '停止操作后的阵列起伏',
     group: '档案阵列',
   },
   pointerParallax: {
@@ -93,7 +87,6 @@ export const MOTION_LABELS: Record<
 
 const FULL: MotionPreferences = {
   selectionWave: true,
-  idleWave: true,
   pointerParallax: true,
   dragMomentum: true,
   selectionTransition: true,
@@ -109,7 +102,6 @@ const FULL: MotionPreferences = {
 
 const REDUCED: MotionPreferences = {
   selectionWave: false,
-  idleWave: false,
   pointerParallax: false,
   dragMomentum: false,
   selectionTransition: false,
@@ -167,7 +159,7 @@ export function motionSummary(motion: MotionPreferences) {
   if (enabled === Object.keys(motion).length) return '当前使用完整动画。';
   if (enabled === 0) return '当前已减少动画。';
   const highlights: string[] = [];
-  if (!motion.selectionWave && !motion.idleWave) highlights.push('阵列波动已关闭');
+  if (!motion.selectionWave) highlights.push('阵列波动已关闭');
   if (!motion.rollingText && !motion.rollingNumbers) highlights.push('文字滚动已关闭');
   return `当前使用自定义动画（${highlights.slice(0, 2).join('、') || `启用 ${enabled} 项`}）。`;
 }

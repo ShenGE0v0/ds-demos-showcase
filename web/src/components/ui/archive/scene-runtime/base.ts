@@ -5,10 +5,19 @@ import { WallFacePool } from '../archive-wall-faces';
 import { ArchiveWallLight } from '../archive-wall-light';
 import { OVERVIEW_RECT_LIGHT_HEIGHT, OVERVIEW_RECT_LIGHT_WIDTH } from '../scene-fields';
 import { DeferredDispose } from './lifecycle';
+import {
+  contentDissolveSceneMethods,
+  type ContentDissolveSceneMethods,
+} from './content-dissolve';
+import type { SelectedContentDissolveState } from '../selected-content-dissolve';
 import type { WallSceneMethods } from './wall';
 
 /** ArchiveScene 中独立初始化的总览灯光与档案墙状态。 */
 export class ArchiveSceneState {
+  declare isContentDissolveHoldingOld: ContentDissolveSceneMethods['isContentDissolveHoldingOld'];
+  declare beginSelectedContentDissolve: ContentDissolveSceneMethods['beginSelectedContentDissolve'];
+  declare finishSelectedContentDissolve: ContentDissolveSceneMethods['finishSelectedContentDissolve'];
+  declare updateSelectedContentDissolve: ContentDissolveSceneMethods['updateSelectedContentDissolve'];
   declare setLayoutMode: WallSceneMethods['setLayoutMode'];
   declare getLayoutMode: WallSceneMethods['getLayoutMode'];
   declare isWallLayout: WallSceneMethods['isWallLayout'];
@@ -25,6 +34,12 @@ export class ArchiveSceneState {
   public readonly wall = new ArchiveWallController();
   public readonly wallFaces = new WallFacePool();
   public readonly wallLight = new ArchiveWallLight();
+  public contentDissolve: SelectedContentDissolveState | null = null;
+  public readonly selectedContentDissolveProgress = { value: 0 };
+  public readonly selectedContentDissolveHiding = { value: 1 };
+  public heldDissolveBadgeTexture?: THREE.CanvasTexture;
+  public heldDissolveCoverTexture?: THREE.CanvasTexture;
+  public readonly cardPhotoUrlCache = new Map<string, HTMLImageElement>();
   public readonly drawnWallIndices: number[] = [];
   public readonly deferredDispose = new DeferredDispose();
   public readonly overviewBottomLight = { value: 1 };
@@ -54,3 +69,5 @@ export class ArchiveSceneState {
   );
   public readonly studioSkyLight = new THREE.HemisphereLight('#fff3e8', '#b88b68', 0);
 }
+
+Object.assign(ArchiveSceneState.prototype, contentDissolveSceneMethods);

@@ -219,6 +219,7 @@ export const detailCameraSceneMethods = {
       this.fixedDetailCameraHeld = false;
     }
     if (mode === 'detail') {
+      this.finishSelectedContentDissolve();
       this.finishIntro(true);
       this.finishRearrange(true);
       this.ensureFullOverviewBadge(this.selectedIndex);
@@ -286,7 +287,6 @@ export const detailCameraSceneMethods = {
       this.finishRearrange(true);
       this.rearrangeRelease = null;
     }
-    if (!value.idleWave) this.idleGain = 0;
     if (!value.surfaceTransitions) {
       if (this.detailToggleMode === 'reveal') {
         this.detailToggleMode = 'visible';

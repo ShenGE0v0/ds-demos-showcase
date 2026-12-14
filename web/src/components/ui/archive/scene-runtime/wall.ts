@@ -93,7 +93,12 @@ export const wallSceneMethods = {
         this.data.records.length,
       );
       this.wall.ensureIndexVisible(this.selectedIndex, pose, true);
-      if (this.loaded && !this.isDetailBadgeActive()) {
+      if (
+        this.loaded &&
+        !this.isDetailBadgeActive() &&
+        !this.isContentDissolveHoldingOld() &&
+        (this.overviewBadgeFullIndex !== this.selectedIndex || this.overviewBadgeFullDirty)
+      ) {
         this.bindOverviewFullBadge(this.selectedIndex);
         this.bindOverviewCover(this.selectedIndex);
         this.redrawDetailSticker();
@@ -106,7 +111,12 @@ export const wallSceneMethods = {
       this.shoulder = { value: this.selectedCell.row, velocity: 0 };
       this.laneFocus = { value: this.selectedCell.lane, velocity: 0 };
       this.slotUnderlights.select(this.selectedCell, true);
-      if (this.loaded && !this.isDetailBadgeActive()) {
+      if (
+        this.loaded &&
+        !this.isDetailBadgeActive() &&
+        !this.isContentDissolveHoldingOld() &&
+        (this.overviewBadgeFullIndex !== this.selectedIndex || this.overviewBadgeFullDirty)
+      ) {
         this.bindOverviewFullBadge(this.selectedIndex);
         this.bindOverviewCover(this.selectedIndex);
         this.redrawDetailSticker();
