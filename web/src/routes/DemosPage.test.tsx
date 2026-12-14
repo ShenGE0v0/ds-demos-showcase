@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
@@ -121,10 +121,10 @@ describe('DemosPage（档案墙作品库）', () => {
     });
   });
 
-  test('默认以档案墙模式渲染公开作品，支持分页不卸载场景且无页内切换条', async () => {
+  test('默认以档案墙模式渲染公开作品，移除底部页内分页栏但保留 URL ?page 参数直达且无页内切换条', async () => {
     api.listDemos.mockImplementation(async (params: { page: number }) => pageResult(params.page));
 
-    renderDemos('/demos');
+    const { unmount } = renderDemos('/demos');
 
     expect(await screen.findByTestId('archive-showcase')).toHaveAttribute(
       'data-layout-mode',
@@ -132,15 +132,17 @@ describe('DemosPage（档案墙作品库）', () => {
     );
     expect(screen.getByRole('heading', { level: 1, name: '作品库' })).toBeInTheDocument();
     expect(screen.queryByTestId('explore-layout-switch')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '下一页' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '上一页' })).not.toBeInTheDocument();
+    unmount();
 
-    fireEvent.click(await screen.findByRole('button', { name: '下一页' }));
+    renderDemos('/demos?page=2');
     await waitFor(() =>
       expect(api.listDemos).toHaveBeenLastCalledWith(
         { page: 2, pageSize: 50, sort: 'latest' },
         { credentials: 'omit' },
       ),
     );
-    expect(archive.mountCount).toBe(1);
   });
 
   test('空列表显示空态与排行榜入口', async () => {

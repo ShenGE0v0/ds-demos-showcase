@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, Outlet, matchPath, useLocation, useNavigate } from 'react-router';
 import { getUnreadNotificationCount } from '@/api';
 import { DeskBackdrop } from '@/components/desk-backdrop';
@@ -10,8 +10,24 @@ import { primaryNav, userNav } from './navigation';
 import { RouteTitle } from './RouteTitle';
 import { pages, type PageEntry } from './routes';
 
+interface NavIndicatorState {
+  left: number;
+  width: number;
+  visible: boolean;
+  accent: boolean;
+  animated: boolean;
+}
+
+const INITIAL_NAV_INDICATOR: NavIndicatorState = {
+  left: 0,
+  width: 0,
+  visible: false,
+  accent: false,
+  animated: false,
+};
+
 /**
- * 站点外壳：悬浮胶囊顶栏（品牌 + 一级导航 + 搜索 + 用户区）+ 标本台底纹 + 页脚。
+ * 站点外壳：莱茵生命「纯无底」无框顶栏（全屏 3D 页透明悬浮去白边）+ 标本台底纹 + 页脚。
  */
 export function AppShell({ entries = pages }: { entries?: readonly PageEntry[] } = {}) {
   const { me, isLoading, signOut } = useAuth();
@@ -24,6 +40,8 @@ export function AppShell({ entries = pages }: { entries?: readonly PageEntry[] }
   );
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchDraft, setSearchDraft] = useState('');
+  const primaryNavRef = useRef<HTMLDivElement>(null);
+  const [navIndicator, setNavIndicator] = useState<NavIndicatorState>(INITIAL_NAV_INDICATOR);
 
   const unread = useQuery({
     queryKey: ['notifications', 'unread'],
@@ -49,13 +67,7 @@ export function AppShell({ entries = pages }: { entries?: readonly PageEntry[] }
 
   useEffect(() => {
     const view =
-      location.pathname === '/'
-        ? 'home'
-        : location.pathname === '/demos'
-          ? 'demos'
-          : location.pathname === '/explore'
-            ? 'explore'
-            : null;
+      location.pathname === '/' ? 'home' : location.pathname === '/demos' ? 'demos' : null;
     if (view) {
       document.body.setAttribute('data-view', view);
     } else {
@@ -74,6 +86,69 @@ export function AppShell({ entries = pages }: { entries?: readonly PageEntry[] }
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
   }, [mobileOpen]);
+
+  const syncNavIndicator = useCallback((allowSlide: boolean) => {
+    const container = primaryNavRef.current;
+    if (!container) return;
+    const activeEl = container.querySelector<HTMLElement>(
+      "[aria-current='page'], [data-active='true']",
+    );
+    if (!activeEl) {
+      setNavIndicator((prev) =>
+        !prev.visible && !prev.animated
+          ? prev
+          : { ...prev, visible: false, animated: prev.visible && allowSlide },
+      );
+      return;
+    }
+
+    const containerRect = container.getBoundingClientRect();
+    const activeRect = activeEl.getBoundingClientRect();
+    const left = Math.round((activeRect.left - containerRect.left) * 2) / 2;
+    const width = Math.round(activeRect.width * 2) / 2;
+    const accent = activeEl.getAttribute('href') === '/submit';
+
+    setNavIndicator((prev) => {
+      const nextAnimated = allowSlide && prev.visible;
+      if (
+        prev.left === left &&
+        prev.width === width &&
+        prev.visible &&
+        prev.accent === accent &&
+        prev.animated === nextAnimated
+      ) {
+        return prev;
+      }
+      return { left, width, visible: true, accent, animated: nextAnimated };
+    });
+  }, []);
+
+  useLayoutEffect(() => {
+    syncNavIndicator(true);
+  }, [location.pathname, primary.length, syncNavIndicator]);
+
+  useEffect(() => {
+    const resync = () => syncNavIndicator(false);
+    window.addEventListener('resize', resync);
+
+    const container = primaryNavRef.current;
+    const observer =
+      typeof ResizeObserver !== 'undefined' && container ? new ResizeObserver(resync) : null;
+    if (observer && container) {
+      observer.observe(container);
+    }
+
+    let cancelled = false;
+    void document.fonts?.ready.then(() => {
+      if (!cancelled) resync();
+    });
+
+    return () => {
+      cancelled = true;
+      window.removeEventListener('resize', resync);
+      observer?.disconnect();
+    };
+  }, [syncNavIndicator]);
 
   const current = location.pathname + location.search;
   const loginTo = '/login?return_to=' + encodeURIComponent(current);
@@ -123,7 +198,13 @@ export function AppShell({ entries = pages }: { entries?: readonly PageEntry[] }
         </div>
       ) : null}
 
-      <header className="pp-topbar-wrap shrink-0">
+      <header
+        className={
+          fullChrome
+            ? 'pp-topbar-wrap pp-topbar-wrap--overlay shrink-0'
+            : 'pp-topbar-wrap shrink-0'
+        }
+      >
         <div className="pp-topbar">
           <div className="pp-topbar__group">
             <div className="pp-pill">
@@ -136,12 +217,24 @@ export function AppShell({ entries = pages }: { entries?: readonly PageEntry[] }
 
               <span className="pp-pill-sep hidden lg:block" aria-hidden="true" />
 
-              <div className="hidden min-w-0 lg:flex">
+              <div ref={primaryNavRef} className="pp-nav-track relative hidden min-w-0 lg:flex">
                 <NavList
                   ariaLabel="主导航"
                   items={primary}
                   onNavigate={() => setMobileOpen(false)}
                   className="pp-nav-pill min-w-0"
+                />
+                <span
+                  aria-hidden="true"
+                  data-testid="primary-nav-indicator"
+                  data-visible={navIndicator.visible ? 'true' : 'false'}
+                  data-animated={navIndicator.animated ? 'true' : 'false'}
+                  data-accent={navIndicator.accent ? 'true' : 'false'}
+                  className="pp-nav-indicator"
+                  style={{
+                    transform: `translate3d(${navIndicator.left}px, 0, 0)`,
+                    width: `${navIndicator.width}px`,
+                  }}
                 />
               </div>
             </div>
@@ -153,8 +246,9 @@ export function AppShell({ entries = pages }: { entries?: readonly PageEntry[] }
               onSubmit={submitSearch}
               role="search"
             >
-              <div className="flex w-56 items-center gap-1.5">
+              <div className="flex w-48 items-center gap-2 xl:w-56">
                 <Input
+                  borderless
                   fullWidth
                   type="search"
                   value={searchDraft}
@@ -162,16 +256,16 @@ export function AppShell({ entries = pages }: { entries?: readonly PageEntry[] }
                   placeholder="标题、简介或分类里的词"
                   aria-label="搜索作品"
                 />
-                <Button type="submit" pill>
+                <Button type="submit" inline className="pp-topbar-action">
                   搜索
                 </Button>
               </div>
             </form>
 
-            <div className="pp-pill hidden lg:inline-flex">
+            <div className="pp-pill pp-topbar-auth hidden lg:inline-flex">
               {isLoading ? (
                 <span
-                  className="mx-2 h-7 w-20 animate-pulse rounded-full bg-[var(--cream-2)]"
+                  className="mx-1 h-4 w-16 animate-pulse rounded-sm bg-[rgba(23,20,16,0.08)]"
                   aria-hidden="true"
                 />
               ) : me ? (
@@ -180,14 +274,12 @@ export function AppShell({ entries = pages }: { entries?: readonly PageEntry[] }
                   label={me.displayName || me.username}
                   items={menuItems}
                   align="right"
-                  // 顶栏胶囊里的控件：圆角跟随胶囊容器
-                  pill
                   onOpenChange={(open) => {
                     if (open) setMobileOpen(false);
                   }}
                 />
               ) : (
-                <Button pill onClick={() => navigate(loginTo)}>
+                <Button inline className="pp-topbar-action" onClick={() => navigate(loginTo)}>
                   登录
                 </Button>
               )}

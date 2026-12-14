@@ -49,7 +49,11 @@ function renderShell(initialPath = '/', entries?: readonly PageEntry[]) {
           <Route element={<AppShell entries={entries} />}>
             <Route path="/" element={<div>首页画布</div>} />
             <Route path="/demos" element={<div>作品库画布</div>} />
-            <Route path="/rankings" element={<div>正文</div>} />
+            <Route path="/explore" element={<div>探索施工页</div>} />
+            <Route path="/rankings" element={<div>排行榜施工页</div>} />
+            <Route path="/submit" element={<div>投稿施工页</div>} />
+            <Route path="/login" element={<div>登录施工页</div>} />
+            <Route path="/about" element={<div>正文</div>} />
             <Route path="/full-canvas" element={<div>全屏画布</div>} />
           </Route>
         </Routes>
@@ -116,32 +120,34 @@ describe('AppShell 导航', () => {
   });
 
   test('页脚有切回默认版的出口，且不写死当前 default', () => {
-    renderShell('/rankings');
+    renderShell('/about');
     expect(screen.getByRole('link', { name: '切回默认版' })).toHaveAttribute(
       'href',
-      '/_frontend/default?next=%2Frankings',
+      '/_frontend/default?next=%2Fabout',
     );
   });
 
-  test('默认路由渲染页脚且不锁死视口高度', () => {
-    const { container } = renderShell('/rankings');
+  test('默认路由渲染页脚且不锁死视口高度，顶栏保持普通文档流不遮正文', () => {
+    const { container } = renderShell('/about');
     expect(screen.getByRole('contentinfo')).toBeInTheDocument();
     expect(container.firstElementChild).toHaveClass('min-h-screen');
     expect(container.firstElementChild).not.toHaveClass('h-dvh');
+    expect(screen.getByRole('banner')).not.toHaveClass('pp-topbar-wrap--overlay');
     expect(screen.getByRole('main')).not.toHaveClass('overflow-hidden');
   });
 
-  test('首页与作品库作为全屏画布路由锁满单屏视口并隐藏站点页脚', () => {
-    for (const path of ['/', '/demos']) {
+  test('首页、作品库与施工页均锁满单屏视口、悬浮顶栏去白边并隐藏站点页脚', () => {
+    for (const path of ['/', '/demos', '/explore', '/rankings', '/submit', '/login']) {
       const { container, unmount } = renderShell(path);
       expect(screen.queryByRole('contentinfo')).toBeNull();
       expect(container.firstElementChild).toHaveClass('h-dvh', 'overflow-hidden');
+      expect(screen.getByRole('banner')).toHaveClass('pp-topbar-wrap--overlay');
       expect(screen.getByRole('main')).toHaveClass('min-h-0', 'flex-1', 'overflow-hidden');
       unmount();
     }
   });
 
-  test('chrome 为 full 的路由锁满单屏视口并隐藏站点页脚', () => {
+  test('chrome 为 full 的路由锁满单屏视口、悬浮顶栏并隐藏站点页脚', () => {
     const fullEntry: PageEntry = {
       id: 'full-canvas',
       path: '/full-canvas',
@@ -155,7 +161,28 @@ describe('AppShell 导航', () => {
     const { container } = renderShell('/full-canvas', [fullEntry]);
     expect(screen.queryByRole('contentinfo')).toBeNull();
     expect(container.firstElementChild).toHaveClass('h-dvh', 'overflow-hidden');
-    expect(screen.getByRole('banner')).toHaveClass('shrink-0');
+    expect(screen.getByRole('banner')).toHaveClass('shrink-0', 'pp-topbar-wrap--overlay');
     expect(screen.getByRole('main')).toHaveClass('min-h-0', 'flex-1', 'overflow-hidden');
+  });
+
+  test('主导航底部横杠首次就位不飞入，在导航项之间切换启用滑动动画，切回首页时淡出', () => {
+    renderShell('/demos');
+    const indicator = screen.getByTestId('primary-nav-indicator');
+    expect(indicator).toHaveAttribute('data-visible', 'true');
+    expect(indicator).toHaveAttribute('data-animated', 'false');
+    expect(indicator).toHaveAttribute('data-accent', 'false');
+
+    fireEvent.click(within(screen.getByRole('navigation', { name: '主导航' })).getByRole('link', { name: '探索' }));
+    expect(indicator).toHaveAttribute('data-visible', 'true');
+    expect(indicator).toHaveAttribute('data-animated', 'true');
+    expect(indicator).toHaveAttribute('data-accent', 'false');
+
+    fireEvent.click(within(screen.getByRole('navigation', { name: '主导航' })).getByRole('link', { name: '投稿' }));
+    expect(indicator).toHaveAttribute('data-visible', 'true');
+    expect(indicator).toHaveAttribute('data-animated', 'true');
+    expect(indicator).toHaveAttribute('data-accent', 'true');
+
+    fireEvent.click(screen.getByRole('link', { name: 'DeepDemos 展示' }));
+    expect(indicator).toHaveAttribute('data-visible', 'false');
   });
 });

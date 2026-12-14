@@ -4,7 +4,7 @@
   left: 56.5%;
   right: 2.8%;
   min-width: 280px;
-  max-height: min(80%, calc(100% - 108px));
+  max-height: min(74%, calc(100% - 136px));
   transform: translateY(-50%);
   z-index: 6;
   display: flex;

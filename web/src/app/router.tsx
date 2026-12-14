@@ -62,7 +62,7 @@ function NotFoundRoute() {
 const authPages = pages.filter((page) => page.group === 'auth');
 const mePages = pages.filter((page) => page.group === 'me');
 const adminPages = pages.filter((page) => page.group === 'admin');
-const ARCHIVE_STAGE_IDS = new Set(['home', 'demos', 'explore']);
+const ARCHIVE_STAGE_IDS = new Set(['home', 'demos']);
 const archiveStagePages = pages.filter((page) => ARCHIVE_STAGE_IDS.has(page.id));
 const shellPages = pages.filter(
   (page) =>
