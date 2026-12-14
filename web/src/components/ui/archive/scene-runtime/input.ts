@@ -265,6 +265,13 @@ export const inputSceneMethods = {
         this.cachedCanvasRect = null;
       },
       canBrowse: () => this.canBrowse(),
+      isWallLayout: () => this.isWallLayout(),
+      isWallInteractive: () => this.isWallInteractive(),
+      pickWallIndex: (x, y) => this.pickWallIndex(x, y),
+      setWallHover: (index) => this.setWallHover(index),
+      scrollWallByPixels: (deltaPx) => this.scrollWallByPixels(deltaPx),
+      dragWallByPixels: (deltaPx) => this.dragWallByPixels(deltaPx),
+      releaseWallDrag: (vel) => this.releaseWallDrag(vel),
       canvasRect: () => this.canvasRect(),
       pickCell: (x, y) => this.pickCell(x, y),
       setHover: (cell) => this.setHover(cell),

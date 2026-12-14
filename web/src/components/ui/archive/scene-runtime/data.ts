@@ -28,6 +28,23 @@ export const dataSceneMethods = {
     } = {},
   ) {
     if (!this.data.records.length) return;
+    if (this.wall.mode === 'wall' && this.loaded && !this.wall.pendingPageSwap) {
+      this.wall.triggerPageSwap(() => {
+        this.selectedIndex = Math.max(
+          0,
+          Math.min(this.data.records.length - 1, Math.trunc(nextIndex)),
+        );
+        const loc = this.data.fileLocation(this.selectedIndex);
+        this.selectedSlot = loc.slot;
+        this.selectedCell = { lane: loc.lane, row: loc.row };
+        this.wallFaces.invalidate();
+        this.wallLight.hide();
+        this.flushReloadCachesAndBindSelected(this.selectedIndex);
+        this.renderState.invalidate();
+      }, this.motion.selectionTransition && this.motion.selectionWave);
+      this.renderState.invalidate();
+      return;
+    }
     const target = Math.max(0, Math.min(this.data.records.length - 1, Math.trunc(nextIndex)));
     const useRearrange =
       Boolean(options.rearrange) &&
@@ -300,6 +317,7 @@ export const dataSceneMethods = {
     }
     this.invalidateOverviewFullCache(index);
     this.invalidateOverviewCoverCache(index);
+    this.wallFaces.invalidate(index);
     if (options.coverChanged) {
       this.cardPhotoTokens.set(index, ++this.cardPhotoSeq);
       this.cardPhotoSrc.delete(index);

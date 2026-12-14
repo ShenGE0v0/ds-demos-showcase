@@ -1,2 +1,7 @@
 export { ArchiveShowcase } from './ArchiveShowcase';
-export type { ArchiveShowcaseHandle, ArchiveShowcaseProps, ShowcaseMode } from './types';
+export type {
+  ArchiveLayoutMode,
+  ArchiveShowcaseHandle,
+  ArchiveShowcaseProps,
+  ShowcaseMode,
+} from './types';

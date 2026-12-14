@@ -2,6 +2,7 @@ import '@jetbrains/ring-ui-built/components/style.css';
 
 export {
   ArchiveShowcase,
+  type ArchiveLayoutMode,
   type ArchiveShowcaseProps,
   type ArchiveDatasetInput,
   type ArchiveRecord,

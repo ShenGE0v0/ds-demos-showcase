@@ -2,6 +2,7 @@ import './styles/global.css';
 
 export {
   ArchiveShowcase,
+  type ArchiveLayoutMode,
   type ArchiveShowcaseHandle,
   type ArchiveShowcaseProps,
   type ShowcaseMode,

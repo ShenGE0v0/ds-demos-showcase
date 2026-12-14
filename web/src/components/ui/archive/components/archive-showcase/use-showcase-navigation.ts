@@ -254,6 +254,11 @@ export function useShowcaseNavigation(options: ShowcaseNavigationOptions) {
 
   const stepFile = useCallback(
     (direction: number) => {
+      if (sceneRef.current?.isWallLayout()) {
+        const nextIdx = sceneRef.current.stepWallGrid('row', direction);
+        if (nextIdx !== selectedIndexRef.current) selectIndex(nextIdx);
+        return;
+      }
       const store = storeRef.current;
       const files = store.columnFiles(store.fileLocation(selectedIndexRef.current).lane);
       if (files.length < 2) return;
@@ -262,11 +267,16 @@ export function useShowcaseNavigation(options: ShowcaseNavigationOptions) {
         direction,
       });
     },
-    [selectIndex, selectedIndexRef, storeRef],
+    [sceneRef, selectIndex, selectedIndexRef, storeRef],
   );
 
   const stepColumn = useCallback(
     (direction: number) => {
+      if (sceneRef.current?.isWallLayout()) {
+        const nextIdx = sceneRef.current.stepWallGrid('lane', direction);
+        if (nextIdx !== selectedIndexRef.current) selectIndex(nextIdx);
+        return;
+      }
       const store = storeRef.current;
       if (store.archiveColumns.length < 2) return;
       const lane = store.fileLocation(selectedIndexRef.current).lane;
@@ -276,7 +286,7 @@ export function useShowcaseNavigation(options: ShowcaseNavigationOptions) {
         direction,
       });
     },
-    [columnMemoryRef, selectIndex, selectedIndexRef, storeRef],
+    [columnMemoryRef, sceneRef, selectIndex, selectedIndexRef, storeRef],
   );
 
   const openFile = useCallback(() => {

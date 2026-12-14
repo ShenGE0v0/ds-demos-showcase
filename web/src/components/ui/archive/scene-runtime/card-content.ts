@@ -150,7 +150,9 @@ export const cardContentSceneMethods = {
           this.cardPhotos.set(target, img);
           this.invalidateOverviewFullCache(target);
           this.invalidateOverviewCoverCache(target);
+          this.wallFaces.invalidate(target);
           this.refreshSelectedBadge(target, refreshBadge);
+          if (this.wall.isWallLayout) this.renderState.invalidate();
         });
     };
     img.onerror = () => {
@@ -201,6 +203,8 @@ export const cardContentSceneMethods = {
     }
     this.invalidateOverviewFullCache(target);
     this.invalidateOverviewCoverCache(target);
+    this.wallFaces.invalidate(target);
+    if (this.wall.isWallLayout) this.renderState.invalidate();
     this.refreshSelectedBadge(target, true);
   },
   getModelProviderLogo(this: ArchiveSceneRuntime, model: string) {
@@ -233,6 +237,7 @@ export const cardContentSceneMethods = {
         if (this.hoverBadgeIndex === hoverIndex) this.hoverBadgeIndex = -1;
       }
       if (modelProvider(this.data.records[this.selectedIndex]?.en ?? '') !== provider) {
+        if (this.wall.isWallLayout) this.renderState.invalidate();
         return;
       }
       if (this.selectedIndex === this.overviewBadgeFullIndex) {

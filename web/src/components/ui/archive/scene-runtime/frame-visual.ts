@@ -34,7 +34,9 @@ import {
   LIGHT_OVERVIEW_VERTICAL_SCALE,
   OVERVIEW_LIFT,
   OVERVIEW_MIST,
+  OVERVIEW_RECT_LIGHT_HEIGHT,
   OVERVIEW_RECT_LIGHT_INTENSITY,
+  OVERVIEW_RECT_LIGHT_WIDTH,
   OVERVIEW_RECT_LIGHT_Y,
   OVERVIEW_RECT_LIGHT_Z_OFFSET,
   ease,
@@ -440,7 +442,25 @@ export const frameVisualSceneMethods = {
     const cameraAimMove = fixedPose
       ? THREE.MathUtils.clamp(this.detailCameraAimMove.value, 0, 1)
       : 0;
-    if (fixedPose) {
+    const shotTime = this.wall.isWaveTransition ? this.wall.layoutTime : null;
+    if (shotTime !== null) {
+      const width = Math.max(1, this.container.clientWidth);
+      const height = Math.max(1, this.container.clientHeight);
+      this.wall.shot.apply(
+        this.camera,
+        this.cameraAim,
+        this.overviewCamera,
+        this.model,
+        this.modelBounds,
+        width,
+        height,
+        this.wall.syncBounds(width, height, this.data.records.length),
+        shotTime,
+        this.wall.retractCurve,
+      );
+      this.cameraInitialized = true;
+      this.overviewCameraReady = true;
+    } else if (fixedPose) {
       this.applyFixedDetailCameraMove(cameraMove, cameraAimMove);
       this.cameraInitialized = true;
     } else {
@@ -451,7 +471,7 @@ export const frameVisualSceneMethods = {
         cameraPosition,
         fov: targetFov,
       } = this.overviewCamera.target(this.container.clientWidth, this.container.clientHeight);
-      if (this.motion.pointerParallax) {
+      if (this.motion.pointerParallax && !this.wall.isWaveTransition) {
         cameraPosition.x += this.pointer.x * 0.12;
         cameraPosition.y -= this.pointer.y * 0.12;
       }
@@ -486,23 +506,30 @@ export const frameVisualSceneMethods = {
     // fog to the rendered camera, or entry puts the array behind the far plane
     // until the camera catches up (a brief white wash that exit never showed).
     const renderedDistance = this.camera.position.distanceTo(this.cameraAim);
-    fog.near = renderedDistance + 3;
-    fog.far = renderedDistance + 25;
+    const wallLight = this.wall.cameraWallBlend;
+    fog.near = renderedDistance + 3 + 9 * wallLight;
+    fog.far = renderedDistance + 25 + 40 * wallLight;
     fog.color.copy(OVERVIEW_MIST);
     (this.scene.background as THREE.Color).copy(OVERVIEW_MIST);
     // Unified studio rig across overview and detail: soft warm key (with real
     // soft shadows) + sky/bounce hemisphere + front-right fill + warm slot strip.
-    this.scene.environmentIntensity = 0.18;
-    this.studioSkyLight.intensity = 0.22;
+    this.scene.environmentIntensity = 0.18 + 0.04 * wallLight;
+    this.studioSkyLight.intensity = 0.22 + 0.06 * wallLight;
     this.fillLight.color.copy(LIGHT_OVERVIEW_FILL_COLOR);
-    this.fillLight.intensity = 0.07;
+    this.fillLight.intensity = 0.07 + 0.07 * wallLight;
     this.fillLight.position.copy(LIGHT_OVERVIEW_FILL_POSITION);
     this.overviewTrackOffset.value.set(trackX, this.rail.value + entryZ);
     const bar = this.slotUnderlights.barPosition;
     const stripX = (bar.lane - 2) * COLUMN_SPACING - trackX;
     const stripZ =
       (bar.row - 15.5) * ROW_SPACING + entryZ + this.rail.value + OVERVIEW_RECT_LIGHT_Z_OFFSET;
-    const stripGain = this.slotUnderlights.barIntensity * this.overviewSlotLightGain.value;
+    const stripGain =
+      this.slotUnderlights.barIntensity *
+      this.overviewSlotLightGain.value *
+      this.wall.waveTerraceScale;
+    this.overviewAreaLight.width = OVERVIEW_RECT_LIGHT_WIDTH;
+    this.overviewAreaLight.height = OVERVIEW_RECT_LIGHT_HEIGHT;
+    this.overviewAreaLight.rotation.set(Math.PI / 2, 0, 0);
     this.overviewAreaLight.position.set(stripX, OVERVIEW_RECT_LIGHT_Y, stripZ);
     this.overviewAreaLight.intensity = OVERVIEW_RECT_LIGHT_INTENSITY * stripGain * (1 - detail);
     const extractedFromSlot = THREE.MathUtils.smoothstep(
@@ -524,19 +551,30 @@ export const frameVisualSceneMethods = {
     this.light.target.position.copy(LIGHT_OVERVIEW_KEY_TARGET);
     this.light.intensity = 205;
     this.overviewBottomLight.value = 1;
-    if (this.fixedDetailCameraHeld && this.fixedDetailCameraPose) {
-      this.applyFixedDetailProjection(cameraMove);
-    } else {
-      this.camera.updateProjectionMatrix();
-      // Keep the light-overview calibration in the projection matrix so camera
-      // picking, coverage and WebGL rendering share one optical transform.
-      this.camera.projectionMatrix.elements[0] *= LIGHT_OVERVIEW_HORIZONTAL_SCALE;
-      this.camera.projectionMatrix.elements[5] *= LIGHT_OVERVIEW_VERTICAL_SCALE;
-      this.camera.projectionMatrixInverse.copy(this.camera.projectionMatrix).invert();
-      this.camera.updateMatrixWorld();
-      this.overviewCameraReady = true;
-      if (this.fixedDetailCameraHeld && !this.fixedDetailCameraPose) {
-        this.captureFixedDetailCameraEntry();
+    if (shotTime === null) {
+      if (this.fixedDetailCameraHeld && this.fixedDetailCameraPose) {
+        this.applyFixedDetailProjection(cameraMove);
+      } else {
+        this.camera.updateProjectionMatrix();
+        // Keep the light-overview calibration in the projection matrix so camera
+        // picking, coverage and WebGL rendering share one optical transform.
+        const projBlend = 1 - this.wall.cameraWallBlend;
+        this.camera.projectionMatrix.elements[0] *= THREE.MathUtils.lerp(
+          1,
+          LIGHT_OVERVIEW_HORIZONTAL_SCALE,
+          projBlend,
+        );
+        this.camera.projectionMatrix.elements[5] *= THREE.MathUtils.lerp(
+          1,
+          LIGHT_OVERVIEW_VERTICAL_SCALE,
+          projBlend,
+        );
+        this.camera.projectionMatrixInverse.copy(this.camera.projectionMatrix).invert();
+        this.camera.updateMatrixWorld();
+        this.overviewCameraReady = true;
+        if (this.fixedDetailCameraHeld && !this.fixedDetailCameraPose) {
+          this.captureFixedDetailCameraEntry();
+        }
       }
     }
     return { cameraMove, fixedPose, fog, entryZ };

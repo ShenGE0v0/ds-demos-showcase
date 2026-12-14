@@ -117,7 +117,7 @@ export function executeSceneRenderPass(input: SceneRenderPassInput): SceneRender
     scene.traverse((object) => {
       state.value(object.id);
       state.value(Number(object.visible));
-      if (!(object instanceof THREE.Mesh)) return;
+      if (!object.visible || !(object instanceof THREE.Mesh)) return;
       object.modelViewMatrix.multiplyMatrices(camera.matrixWorldInverse, object.matrixWorld);
       object.normalMatrix.getNormalMatrix(object.modelViewMatrix);
       state.floatArray(object.modelViewMatrix.elements);
@@ -134,9 +134,9 @@ export function executeSceneRenderPass(input: SceneRenderPassInput): SceneRender
         mat.attenuationDistance,
         mat.clearcoat,
         mat.clearcoatRoughness,
-        mat.color.r,
-        mat.color.g,
-        mat.color.b,
+        mat.color?.r ?? 0,
+        mat.color?.g ?? 0,
+        mat.color?.b ?? 0,
         mat.emissiveIntensity ?? 0,
         mat.emissive?.r ?? 0,
         mat.emissive?.g ?? 0,
@@ -147,6 +147,9 @@ export function executeSceneRenderPass(input: SceneRenderPassInput): SceneRender
       );
       state.float(object.userData.appearance?.value ?? 0);
       state.float(object.userData.glassClarity?.value ?? 0);
+      state.float(object.userData.wallLightGain?.value ?? 0);
+      const focus = object.userData.wallLightFocus as THREE.Vector2 | undefined;
+      if (focus) state.floats(focus.x, focus.y, object.userData.wallLightGrid.z);
       const mistDissolve = object.userData.mistDissolve as MistDissolveShaderUniforms | undefined;
       const stickerPeel = object.userData.stickerShadowPeel as { value: THREE.Vector4 } | undefined;
       state.floats(

@@ -54,6 +54,13 @@ export interface ScenePointerHost {
   setNavigatingDrag(value: boolean): void;
   clearCachedCanvasRect(): void;
   canBrowse(): boolean;
+  isWallLayout(): boolean;
+  isWallInteractive(): boolean;
+  pickWallIndex(x: number, y: number): number | null;
+  setWallHover(index: number | null): void;
+  scrollWallByPixels(deltaPx: number): void;
+  dragWallByPixels(deltaPx: number): void;
+  releaseWallDrag(velocityPxPerSec: number): void;
   canvasRect(): DOMRect;
   pickCell(x: number, y: number): (ArchiveCell & { slide?: boolean }) | null;
   setHover(cell: ArchiveCell | null): void;
@@ -105,6 +112,7 @@ export function bindScenePointerEvents(host: ScenePointerHost): BoundPointerCont
   let lastCardClickX = 0;
   let lastCardClickY = 0;
   let cardClickCount = 0;
+  let wallDragSamples: Array<{ y: number; time: number }> = [];
   const pointers = new Set<number>();
   // 保留最后一次鼠标悬停或松手位置，旋转落定后用它补算一次。
   let lastPointer: HoverSample | null = null;
@@ -117,9 +125,18 @@ export function bindScenePointerEvents(host: ScenePointerHost): BoundPointerCont
       host.pointer.set((e.clientX - r.left) / r.width - 0.5, (e.clientY - r.top) / r.height - 0.5);
       if (host.getIsRearranging()) {
         host.setHover(null);
+        host.setWallHover(null);
         canvas.style.cursor = 'grab';
         return;
       }
+      if (host.isWallLayout()) {
+        host.setHover(null);
+        const wallIdx = host.isWallInteractive() ? host.pickWallIndex(e.clientX, e.clientY) : null;
+        host.setWallHover(wallIdx);
+        canvas.style.cursor = wallIdx !== null ? 'pointer' : 'grab';
+        return;
+      }
+      host.setWallHover(null);
       const cell = host.pickCell(e.clientX, e.clientY);
       host.setHover(cell);
       canvas.style.cursor = cell ? 'pointer' : 'grab';
@@ -171,7 +188,9 @@ export function bindScenePointerEvents(host: ScenePointerHost): BoundPointerCont
       host.finishDetailTextSelection(true);
     }
     host.setHover(null);
+    host.setWallHover(null);
     host.setDetailHover(null);
+    wallDragSamples = [];
     canvas.style.cursor = host.canBrowse() || host.getCanInspect() ? 'grab' : 'default';
     host.setDetailHoverRefreshPending(false);
     if (id !== null && canvas.hasPointerCapture(id)) {
@@ -294,7 +313,12 @@ export function bindScenePointerEvents(host: ScenePointerHost): BoundPointerCont
         lane: host.getColumnCamera().value,
         row: host.getRail().value,
       };
-      host.archiveDrag.start(e.clientX, e.clientY, host.dragProjection(), e.timeStamp);
+      if (browse && host.isWallLayout()) {
+        wallDragSamples = [{ y: e.clientY, time: e.timeStamp || performance.now() }];
+      } else {
+        wallDragSamples = [];
+        host.archiveDrag.start(e.clientX, e.clientY, host.dragProjection(), e.timeStamp);
+      }
       try {
         canvas.setPointerCapture(e.pointerId);
       } catch {
@@ -321,6 +345,19 @@ export function bindScenePointerEvents(host: ScenePointerHost): BoundPointerCont
       if (browse) {
         if (!host.canBrowse()) {
           cancelPointer();
+          return;
+        }
+        if (host.isWallLayout()) {
+          if (moved && host.isWallInteractive()) {
+            const dy = previousY - e.clientY;
+            previousY = e.clientY;
+            host.setWallHover(null);
+            canvas.style.cursor = 'grabbing';
+            host.dragWallByPixels(dy);
+            const t = e.timeStamp || performance.now();
+            wallDragSamples.push({ y: e.clientY, time: t });
+            if (wallDragSamples.length > 10) wallDragSamples.shift();
+          }
           return;
         }
         moveArchive(e);
@@ -357,33 +394,57 @@ export function bindScenePointerEvents(host: ScenePointerHost): BoundPointerCont
       pointers.delete(e.pointerId);
       if (e.pointerId !== activePointer) return;
       if (!cancelled && browse && host.canBrowse()) {
-        moveArchive(e);
-        if (host.archiveDrag.active) {
-          if (host.getMotion().dragMomentum) {
-            host.setArchiveMomentum({
-              time: performance.now() / 1000,
-              motion: new ArchivePlaneMomentum(
-                {
-                  lane: host.trackCoordinate('lane', host.getColumnCamera().value),
-                  row: host.trackCoordinate('row', host.getRail().value),
-                },
-                host.archiveDrag.releaseVelocity(e.timeStamp, false),
-              ),
-            });
+        if (host.isWallLayout()) {
+          if (moved) {
+            const first = wallDragSamples[0];
+            const last = wallDragSamples[wallDragSamples.length - 1];
+            const dtSec = first && last ? (last.time - first.time) / 1000 : 0;
+            const vel = dtSec > 0.008 ? (first.y - last.y) / dtSec : 0;
+            host.releaseWallDrag(vel);
+          } else if (host.isWallInteractive()) {
+            const wallIdx = host.pickWallIndex(e.clientX, e.clientY);
+            if (wallIdx !== null) {
+              const now = e.timeStamp || performance.now();
+              const prev = host.getLastPress();
+              const repeat = prev.file === wallIdx && now - prev.time < DOUBLE_PRESS_MS;
+              host.setLastPress({ file: wallIdx, time: now });
+              if (repeat) {
+                host.setLastPress({ file: -1, time: now });
+                host.onOpen?.(wallIdx);
+              } else {
+                host.onSelect?.(wallIdx);
+              }
+            }
           }
-        } else if (!moved) {
-          const cell = host.pickCell(e.clientX, e.clientY);
-          if (cell) {
-            const now = e.timeStamp || performance.now();
-            const file = fileAtCell(cell, host.getCoordinateOrigin().row, host.data);
-            const prev = host.getLastPress();
-            const repeat = prev.file === file && now - prev.time < DOUBLE_PRESS_MS;
-            host.setLastPress({ file, time: now });
-            if (cell.slide || repeat) {
-              host.setLastPress({ file: -1, time: now });
-              host.onOpen?.(file);
-            } else {
-              host.onSelect?.(file, cell);
+        } else {
+          moveArchive(e);
+          if (host.archiveDrag.active) {
+            if (host.getMotion().dragMomentum) {
+              host.setArchiveMomentum({
+                time: performance.now() / 1000,
+                motion: new ArchivePlaneMomentum(
+                  {
+                    lane: host.trackCoordinate('lane', host.getColumnCamera().value),
+                    row: host.trackCoordinate('row', host.getRail().value),
+                  },
+                  host.archiveDrag.releaseVelocity(e.timeStamp, false),
+                ),
+              });
+            }
+          } else if (!moved) {
+            const cell = host.pickCell(e.clientX, e.clientY);
+            if (cell) {
+              const now = e.timeStamp || performance.now();
+              const file = fileAtCell(cell, host.getCoordinateOrigin().row, host.data);
+              const prev = host.getLastPress();
+              const repeat = prev.file === file && now - prev.time < DOUBLE_PRESS_MS;
+              host.setLastPress({ file, time: now });
+              if (cell.slide || repeat) {
+                host.setLastPress({ file: -1, time: now });
+                host.onOpen?.(file);
+              } else {
+                host.onSelect?.(file, cell);
+              }
             }
           }
         }
@@ -437,6 +498,7 @@ export function bindScenePointerEvents(host: ScenePointerHost): BoundPointerCont
       host.setDetailHoverRefreshPending(false);
       host.pointer.set(0, 0);
       host.setHover(null);
+      host.setWallHover(null);
       host.setDetailHover(null);
     },
     { signal: host.signal },
@@ -466,6 +528,17 @@ export function bindScenePointerEvents(host: ScenePointerHost): BoundPointerCont
           host.scrollDetailCard(delta * 1.4);
           return;
         }
+      }
+      if (host.isWallLayout()) {
+        if (!host.canBrowse() || activePointer !== null || e.ctrlKey) return;
+        e.preventDefault();
+        const delta = THREE.MathUtils.clamp(
+          e.deltaY * (e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? canvas.clientHeight : 1),
+          -420,
+          420,
+        );
+        host.scrollWallByPixels(delta);
+        return;
       }
       if (
         !host.canBrowse() ||

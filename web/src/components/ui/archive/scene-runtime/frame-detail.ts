@@ -1,3 +1,10 @@
+import { wallShotAt } from '../archive-wall-camera';
+import {
+  WALL_COL_SPACING,
+  WALL_ROW_SPACING,
+  WALL_SELECTED_LIFT_Y,
+  WALL_SELECTED_PULL_Z,
+} from '../archive-wall';
 import * as THREE from 'three';
 import { damp, returnStep } from '../motion';
 import {
@@ -159,6 +166,31 @@ export const frameDetailSceneMethods = {
         hoverLift(this.selectedCell),
       chosen.z + entryZ + this.rail.value,
     );
+    if (this.wall.isWaveTransition && this.wall.layoutTime !== null) {
+      // 选中卡匣脱离下沉场，不随其余卡匣离开视口。
+      const { pull: t, lift } = wallShotAt(this.wall.layoutTime, this.wall.retractCurve);
+      const { cols, scrollY } = this.wall;
+      const targetX = ((this.selectedIndex % cols) - (cols - 1) / 2) * WALL_COL_SPACING;
+      const targetY =
+        scrollY - Math.floor(this.selectedIndex / cols) * WALL_ROW_SPACING + WALL_SELECTED_LIFT_Y;
+      const p = this.model.position;
+      const landing = this.wall.shot.landing.set(targetX, targetY, WALL_SELECTED_PULL_Z);
+      const selectedWave = this.wall.waveCellState(
+        selectedRow,
+        selectedLane,
+        selectedRow,
+        selectedLane,
+      );
+      p.y += lift - (selectedWave.sink + selectedWave.crest);
+      if (this.wall.retractCurve && this.wall.shot.hasRetractDetailHandoff) {
+        this.wall.shot.blendRetractCardPosition(this.wall.layoutTime, p);
+      } else {
+        if (!this.wall.retractCurve) {
+          p.y = this.wall.shot.blendCardY(this.wall.layoutTime, p.y);
+        }
+        p.lerp(landing, t);
+      }
+    }
     return {
       detail,
       selectedDirectLight,

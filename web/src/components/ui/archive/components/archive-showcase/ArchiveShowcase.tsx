@@ -35,6 +35,7 @@ export const ArchiveShowcase = forwardRef<ArchiveShowcaseHandle, ArchiveShowcase
       mode: controlledMode,
       defaultMode = 'archive',
       onModeChange,
+      layoutMode = 'wave',
       selectedId: controlledSelectedId,
       defaultSelectedIndex = 0,
       onSelectRecord,
@@ -178,6 +179,8 @@ export const ArchiveShowcase = forwardRef<ArchiveShowcaseHandle, ArchiveShowcase
     effectiveQualityRef.current = effectiveQuality;
     const superPerformanceRef = useRef(superPerformance);
     superPerformanceRef.current = superPerformance;
+    const layoutModeRef = useRef(layoutMode);
+    layoutModeRef.current = layoutMode;
 
     const {
       coarsePointer,
@@ -337,10 +340,14 @@ export const ArchiveShowcase = forwardRef<ArchiveShowcaseHandle, ArchiveShowcase
       motionActive,
       superPerformance,
       effectiveQuality,
+      layoutMode,
+      activeModeRef,
+      setMode,
     });
 
     const { completeStartup, finishStartupFade } = useShowcaseRuntime({
       hasRecords: rawRecords.length > 0,
+      layoutModeRef,
       startupPortalTarget,
       stageRef,
       viewportRef,
@@ -489,6 +496,7 @@ export const ArchiveShowcase = forwardRef<ArchiveShowcaseHandle, ArchiveShowcase
       rawRecords,
       className,
       activeMode,
+      layoutMode,
       started,
       introActive,
       hoveredIndex,

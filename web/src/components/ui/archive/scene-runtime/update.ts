@@ -69,8 +69,43 @@ export const updateSceneMethods = {
       this.scrollDetailCard(this.detailTextAutoScrollSpeed * dt);
       this.updateDetailTextSelection(this.detailTextDragClient.x, this.detailTextDragClient.y);
     }
-    this.flushOverviewBadge();
-    this.flushDetailCover();
+    // 墙面浏览时选中卡与全墙共用 WallFacePool，隐藏主卡无需在点击/封面到达时同步重绘 2K 贴图。
+    if (!this.wall.isWallLayout || this.isDetailBadgeActive() || this.wall.layoutTime !== null) {
+      this.flushOverviewBadge();
+      this.flushDetailCover();
+    }
+    const detailBlend = 1 - Math.exp(-dt * (this.motion.detailTransition ? 2.8 : 35));
+    if (this.wall.isWallActive) {
+      const wallPose = this.wall.syncBounds(
+        this.container.clientWidth,
+        this.container.clientHeight,
+        this.data.records.length,
+      );
+      // 弹簧模拟限制步长，布局插值使用实际帧间隔，低帧率下仍按时到达。
+      const moving = this.wall.step(
+        dt,
+        this.data.records.length,
+        wallPose,
+        this.motion.selectionTransition && this.motion.selectionWave,
+        elapsed,
+      );
+      if (this.wall.isWallLayout) {
+        this.updateWallFrame(dt, detailBlend, wallPose, moving);
+        return;
+      }
+      // 整个转场期间持续刷新交互时间戳，避免 3.02s 动画尚未落定就被 2.5s 空闲判定降频到 15 FPS。
+      this.lastInteraction = time;
+      if (this.wall.phase === 'rising-wave' && !this.targetDetail) {
+        this.lift.value = OVERVIEW_LIFT;
+        this.lift.velocity = 0;
+      }
+      this.model.visible = true;
+      const floor = this.scene.getObjectByName('archive-floor');
+      if (floor) floor.visible = this.wall.cameraWallBlend < 0.3;
+      this.wallLight.hide();
+      if (!this.wall.isWaveTransition) this.wallFaces.hideAll();
+      this.renderState.invalidate();
+    }
     this.slotUnderlights.update(dt, !this.motion.selectionTransition);
     if (this.introRelease) {
       this.introRelease.age += dt;
@@ -185,7 +220,6 @@ export const updateSceneMethods = {
     }
     this.syncOverviewSlotLights();
     const blend = 1 - Math.exp(-dt * (this.motion.selectionTransition ? 2.8 : 35));
-    const detailBlend = 1 - Math.exp(-dt * (this.motion.detailTransition ? 2.8 : 35));
     this.reveal = THREE.MathUtils.lerp(this.reveal, this.targetReveal, blend);
     if (Math.abs(this.reveal - this.targetReveal) < 1e-4) {
       this.reveal = this.targetReveal;
@@ -292,6 +326,11 @@ export const updateSceneMethods = {
       this.detail < 0.01 &&
       this.returnY === null &&
       !aligningCopy &&
+      !this.wall.isWallActive &&
+      !this.intro &&
+      !this.rearrange &&
+      this.pulses.length === 0 &&
+      this.frozenPulses.length === 0 &&
       idleFor > 2.5 &&
       idleFor < 7.5 &&
       focused;
@@ -420,7 +459,14 @@ export const updateSceneMethods = {
           pulseHeight
         );
       }
-      return overviewSettling * columnWave + breathing * planeTransition + pulseHeight;
+      const waveCell = this.wall.waveCellState(row, lane, selectedRow, selectedLane);
+      return (
+        overviewSettling * columnWave * waveCell.terrace +
+        breathing * planeTransition * waveCell.terrace +
+        pulseHeight * waveCell.terrace +
+        waveCell.sink +
+        waveCell.crest
+      );
     };
     const field = (row: number, lane: number): number => {
       let values = fieldCache.get(lane);
@@ -457,14 +503,16 @@ export const updateSceneMethods = {
       const detailLift = this.fixedDetailLiftTarget ?? INSPECTION_LIFT;
       const liftTarget = this.targetDetail
         ? detailLift
-        : this.outgoing.some(
-              (o) =>
-                o.returnY !== null &&
-                o.cell.lane === selectedLane &&
-                Math.abs(o.cell.row - selectedRow) < 5,
-            )
-          ? 0
-          : OVERVIEW_LIFT * this.targetReveal * introLiftScale;
+        : this.wall.isWaveTransition
+          ? OVERVIEW_LIFT
+          : this.outgoing.some(
+                (o) =>
+                  o.returnY !== null &&
+                  o.cell.lane === selectedLane &&
+                  Math.abs(o.cell.row - selectedRow) < 5,
+              )
+            ? 0
+            : OVERVIEW_LIFT * this.targetReveal * introLiftScale * this.wall.waveTerraceScale;
       if (!this.motion.detailTransition) {
         this.lift = { value: liftTarget, velocity: 0 };
       } else {

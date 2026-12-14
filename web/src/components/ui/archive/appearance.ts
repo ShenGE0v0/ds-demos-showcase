@@ -105,9 +105,13 @@ export class CardAppearance {
           );
         }
       };
+      const hasOptics = Boolean(mat.userData.opticalOrder);
+      const isReveal = surfaceRole(name) === REVEAL_ROLE;
+      const hasLow = Boolean(palette.low);
       const cache = mat.customProgramCacheKey.bind(mat)();
+      // 着色器分支只依赖光学件标记、揭示角色与是否有 low 材质；去掉零件名后缀以复用相同 WebGL 程序。
       mat.customProgramCacheKey = () =>
-        `${cache}-archive-surface-clarity-${name}-${Boolean(palette.low)}`;
+        `${cache}-archive-surface-clarity-${hasOptics}-${isReveal}-${hasLow}`;
     }
   }
 

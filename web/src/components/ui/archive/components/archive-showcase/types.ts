@@ -1,9 +1,11 @@
 import type { CSSProperties } from 'react';
+import type { ArchiveLayoutMode } from '../../archive-wall';
 import type { ArchiveCoverResolver, ArchiveRecord, ArchiveRecordInput } from '../../data';
 import type { ModelVotePayload } from '../../model-votes-data';
 import type { RenderQuality } from '../../render-quality';
 
 export type ShowcaseMode = 'archive' | 'detail';
+export type { ArchiveLayoutMode };
 
 export interface ArchiveShowcaseProps {
   records: readonly ArchiveRecordInput[];
@@ -15,6 +17,7 @@ export interface ArchiveShowcaseProps {
   mode?: ShowcaseMode;
   defaultMode?: ShowcaseMode;
   onModeChange?: (mode: ShowcaseMode) => void;
+  layoutMode?: ArchiveLayoutMode;
   selectedId?: string;
   defaultSelectedIndex?: number;
   onSelectRecord?: (record: ArchiveRecord, index: number) => void;

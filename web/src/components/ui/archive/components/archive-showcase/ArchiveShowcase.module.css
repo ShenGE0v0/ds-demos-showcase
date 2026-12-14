@@ -455,6 +455,10 @@
   );
 }
 
+.showcaseViewport :global(.wall-layout .archive-atmosphere::before) {
+  opacity: 0;
+}
+
 .showcaseViewport :global(.reduce-surfaces .archive-atmosphere::before),
 .showcaseViewport :global(.reduce-surfaces .archive-atmosphere::after),
 .showcaseViewport :global(.reduce-motion .archive-atmosphere::before),

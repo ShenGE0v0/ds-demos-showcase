@@ -8,6 +8,7 @@ import {
   type SetStateAction,
 } from 'react';
 import type { ArchiveNavigation } from '../../archive-loop';
+import type { ArchiveLayoutMode } from '../../archive-wall';
 import type { ArchiveStore } from '../../data';
 import { enableGamepad } from '../../gamepad';
 import type { MotionKey, MotionPreferences } from '../../motion-preferences';
@@ -35,6 +36,7 @@ interface RuntimeSetters {
 
 interface ShowcaseRuntimeOptions {
   hasRecords: boolean;
+  layoutModeRef: MutableRefObject<ArchiveLayoutMode>;
   startupPortalTarget?: HTMLElement | null;
   stageRef: MutableRefObject<HTMLDivElement | null>;
   viewportRef: MutableRefObject<HTMLDivElement | null>;
@@ -80,6 +82,7 @@ interface ShowcaseRuntimeOptions {
 export function useShowcaseRuntime(options: ShowcaseRuntimeOptions) {
   const {
     hasRecords,
+    layoutModeRef,
     startupPortalTarget,
     stageRef,
     viewportRef,
@@ -232,6 +235,10 @@ export function useShowcaseRuntime(options: ShowcaseRuntimeOptions) {
       (path) => resolveAssetUrlRef.current(path),
     );
     sceneRef.current = scene;
+    if (layoutModeRef.current === 'wall') {
+      scene.wall.mode = 'wall';
+      scene.wall.phase = 'wall';
+    }
 
     scene.onSelect = (index, cell) => {
       if (activeModeRef.current !== 'archive' || modalOpenRef.current) {
@@ -327,10 +334,6 @@ export function useShowcaseRuntime(options: ShowcaseRuntimeOptions) {
       // 画面完全稳定且无脏状态时降频至 2 Hz 心跳，避免静置空转消耗 CPU；任意输入通过 wake() 立即零延迟唤醒。
       if (scene.isSettled) {
         return 1000 / Math.min(effectiveCap, 2);
-      }
-      const focused = typeof document.hasFocus !== 'function' || document.hasFocus();
-      if (!focused && !document.hidden) {
-        return 1000 / Math.min(effectiveCap, 20);
       }
       const idleBreathing = !document.hidden && scene.isIdle;
       if (!cap && !idleBreathing) return 0;
@@ -472,6 +475,7 @@ export function useShowcaseRuntime(options: ShowcaseRuntimeOptions) {
     effectiveQualityRef,
     fpsRef,
     hasRecords,
+    layoutModeRef,
     modalOpenRef,
     modelVotesRef,
     mobileSheetRef,

@@ -11,6 +11,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { ARCHIVE_BLOOM_STRENGTH } from './archive-wall-light';
 import { BokehPass } from 'three/addons/postprocessing/BokehPass.js';
 import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import {
@@ -97,6 +98,7 @@ import {
   type FrameRenderSceneMethods,
 } from './scene-runtime/frame-render';
 import { stateSceneMethods, type StateSceneMethods } from './scene-runtime/state';
+import { wallSceneMethods } from './scene-runtime/wall';
 import { ArchiveSceneState } from './scene-runtime/base';
 
 export class ArchiveScene extends ArchiveSceneState {
@@ -246,6 +248,7 @@ export class ArchiveScene extends ArchiveSceneState {
   // All visible foreground geometry is beyond 5; retain the framing and lens.
   readonly camera = new THREE.PerspectiveCamera(34, 16 / 9, 5, 300);
   public composer: EffectComposer;
+  public bloom: UnrealBloomPass;
   public bokeh: BokehPass;
   public instances: THREE.InstancedMesh[] = [];
   public outgoingPrewarm: THREE.Group[] = [];
@@ -690,7 +693,7 @@ export class ArchiveScene extends ArchiveSceneState {
     floor.position.y = -4.63;
     floor.receiveShadow = true;
     floor.renderOrder = -1;
-    this.scene.add(floor, this.slide.group);
+    this.scene.add(floor, this.slide.group, this.wallFaces.group, this.wallLight.group);
     this.camera.position.set(-62.26, 35.98, 43.28);
     this.cameraAim.set(-0.5, 1.1, 0.4);
     this.camera.fov = 6.15;
@@ -722,7 +725,13 @@ export class ArchiveScene extends ArchiveSceneState {
     this.composer.addPass(this.bokeh);
     this.smaa.enabled = false;
     this.composer.addPass(this.smaa);
-    this.composer.addPass(new UnrealBloomPass(new THREE.Vector2(initW, initH), 0.18, 0.5, 0.88));
+    this.bloom = new UnrealBloomPass(
+      new THREE.Vector2(initW, initH),
+      ARCHIVE_BLOOM_STRENGTH,
+      0.5,
+      0.88,
+    );
+    this.composer.addPass(this.bloom);
     this.composer.addPass(new OutputPass());
     this.bindPointer();
   }
@@ -791,4 +800,5 @@ Object.assign(
   frameVisualSceneMethods,
   frameRenderSceneMethods,
   stateSceneMethods,
+  wallSceneMethods,
 );

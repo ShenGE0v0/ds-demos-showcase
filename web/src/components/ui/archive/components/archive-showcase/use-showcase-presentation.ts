@@ -1,4 +1,5 @@
 import { useEffect, useMemo, type MutableRefObject } from 'react';
+import type { ArchiveLayoutMode } from '../../archive-wall';
 import type { ArchiveRecord, ArchiveRecordInput, ArchiveStore } from '../../data';
 import { modelProvider, type ModelProvider } from '../../model-provider';
 import type { MotionKey } from '../../motion-preferences';
@@ -14,6 +15,7 @@ interface ShowcasePresentationOptions {
   rawRecords: readonly ArchiveRecordInput[];
   className?: string;
   activeMode: ShowcaseMode;
+  layoutMode: ArchiveLayoutMode;
   started: boolean;
   introActive: boolean;
   hoveredIndex: number | null;
@@ -37,6 +39,7 @@ export function useShowcasePresentation({
   rawRecords,
   className,
   activeMode,
+  layoutMode,
   started,
   introActive,
   hoveredIndex,
@@ -72,13 +75,16 @@ export function useShowcasePresentation({
       : selectedIndex;
   const currentSelectedRecord: ArchiveRecord | undefined = store.records[selectedIndex];
   const displayRecord: ArchiveRecord | undefined = store.records[activeIndex];
+  const hideWallTitle = activeMode === 'archive' && layoutMode === 'wall';
   const displayTitle =
-    !started || (activeMode === 'archive' && introActive) ? '' : (displayRecord?.title ?? '');
+    !started || (activeMode === 'archive' && introActive) || hideWallTitle
+      ? ''
+      : (displayRecord?.title ?? '');
   const displayProvider: ModelProvider | undefined =
-    !started || (activeMode === 'archive' && introActive)
+    !started || (activeMode === 'archive' && introActive) || hideWallTitle
       ? undefined
       : modelProvider(displayRecord?.en ?? '');
-  const coverVisible = started && activeMode === 'archive' && !introActive;
+  const coverVisible = started && activeMode === 'archive' && !introActive && layoutMode !== 'wall';
 
   let resolvedCoverUrl: string | null = null;
   if (coverVisible) {
@@ -101,7 +107,8 @@ export function useShowcasePresentation({
         ? 'open'
         : 'bar';
   const hideDetailAccessForSheet = mobileSheetState !== 'off';
-  const dockVisible = started && activeMode === 'archive' && coarsePointer && !introActive;
+  const dockVisible =
+    started && activeMode === 'archive' && coarsePointer && !introActive && layoutMode !== 'wall';
   const backVisible = started && activeMode === 'detail' && coarsePointer;
   const stageInert = !started && rawRecords.length > 0;
   const modalSiblingsInert = modalOpen;
@@ -131,6 +138,7 @@ export function useShowcasePresentation({
   const stageClassName = [
     effectiveReduced ? 'reduce-motion' : '',
     !motionActive('surfaceTransitions') ? 'reduce-surfaces' : '',
+    layoutMode === 'wall' ? 'wall-layout' : '',
   ]
     .filter(Boolean)
     .join(' ');

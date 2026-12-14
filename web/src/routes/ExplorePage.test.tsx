@@ -26,6 +26,7 @@ const archive = vi.hoisted(() => ({
     }>;
     loading?: boolean;
     selectedId?: string;
+    layoutMode?: 'wave' | 'wall';
     onSelectRecord: (record: { id: string; title: string }, index: number) => void;
   },
 }));
@@ -410,5 +411,28 @@ describe('ExplorePage', () => {
     expect(stack).toContainElement(await screen.findByRole('alert'));
     expect(stack).toContainElement(screen.getByRole('button', { name: '下一页' }));
     expect(screen.getByRole('navigation', { name: '次级入口' })).toBeInTheDocument();
+  });
+
+  test('左上角阵列/档案墙切换同步 layoutMode 且支持 ?view=wall 直达', async () => {
+    api.listDemos.mockResolvedValue(pageResult(1));
+    api.getDemo.mockImplementation(async (slug: string) => ({
+      status: 200,
+      data: detail(slug),
+    }));
+
+    const { unmount } = renderPage('/explore');
+    expect(await screen.findByTestId('explore-layout-switch')).toBeInTheDocument();
+    expect(archive.lastProps?.layoutMode).toBe('wave');
+
+    fireEvent.click(screen.getByRole('button', { name: '档案墙' }));
+    await waitFor(() => expect(archive.lastProps?.layoutMode).toBe('wall'));
+
+    fireEvent.click(screen.getByRole('button', { name: '阵列' }));
+    await waitFor(() => expect(archive.lastProps?.layoutMode).toBe('wave'));
+    unmount();
+
+    renderPage('/explore?view=wall');
+    expect(await screen.findByTestId('explore-layout-switch')).toBeInTheDocument();
+    expect(archive.lastProps?.layoutMode).toBe('wall');
   });
 });

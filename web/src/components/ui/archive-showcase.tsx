@@ -18,7 +18,12 @@ import { warmCassette } from './archive/cassette-preload';
 import { Button } from './button';
 import { EmptyState } from './empty-state';
 
-export type { ArchiveDatasetInput, ArchiveRecord, ArchiveRecordInput } from './archive';
+export type {
+  ArchiveDatasetInput,
+  ArchiveLayoutMode,
+  ArchiveRecord,
+  ArchiveRecordInput,
+} from './archive';
 
 const importArchive = () => import('./archive');
 let loadingArchive: ReturnType<typeof importArchive> | undefined;

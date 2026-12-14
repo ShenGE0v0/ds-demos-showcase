@@ -1,4 +1,5 @@
 import { useEffect, type MutableRefObject } from 'react';
+import type { ArchiveLayoutMode } from '../../archive-wall';
 import type { MotionKey, MotionPreferences } from '../../motion-preferences';
 import type { RenderQuality } from '../../render-quality';
 import type { ArchiveScene } from '../../scene';
@@ -21,6 +22,9 @@ interface SceneSettingsOptions {
   motionActive: (key: MotionKey) => boolean;
   superPerformance: boolean;
   effectiveQuality: RenderQuality;
+  layoutMode: ArchiveLayoutMode;
+  activeModeRef: MutableRefObject<'archive' | 'detail'>;
+  setMode: (mode: 'archive' | 'detail') => void;
 }
 
 export function useShowcaseSceneSettings({
@@ -35,6 +39,9 @@ export function useShowcaseSceneSettings({
   motionActive,
   superPerformance,
   effectiveQuality,
+  layoutMode,
+  activeModeRef,
+  setMode,
 }: SceneSettingsOptions) {
   useEffect(() => {
     if (!motionActive('rollingText')) {
@@ -64,4 +71,14 @@ export function useShowcaseSceneSettings({
     superPerformance,
     titleOverlayRef,
   ]);
+
+  useEffect(() => {
+    const scene = sceneRef.current;
+    if (!scene) return;
+    if (scene.getLayoutMode() === layoutMode) return;
+    if (activeModeRef.current === 'detail') {
+      setMode('archive');
+    }
+    scene.setLayoutMode(layoutMode);
+  }, [activeModeRef, layoutMode, sceneRef, setMode]);
 }

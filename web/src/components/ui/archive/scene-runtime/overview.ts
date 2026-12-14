@@ -27,8 +27,9 @@ import {
   type OverviewUnderlightContext,
 } from '../scene-underlight-shaders';
 import type { ArchiveSceneRuntime } from './runtime-types';
-import { compileSceneAsync } from './compile-prewarm';
+import { compileSceneAsync, createBackSideTransmissionPrewarm } from './compile-prewarm';
 import { runSequentialWhileActive } from './lifecycle';
+import { ensureWallModel, prewarmWallFaces } from './wall-model';
 
 export const overviewSceneMethods = {
   revealImmediately(this: ArchiveSceneRuntime) {
@@ -37,6 +38,21 @@ export const overviewSceneMethods = {
   playIntro(this: ArchiveSceneRuntime) {
     this.finishRearrange(true, false);
     this.rearrangeRelease = null;
+    if (this.wall.mode === 'wall') {
+      const pose = this.wall.syncBounds(
+        this.container.clientWidth,
+        this.container.clientHeight,
+        this.data.records.length,
+      );
+      this.wall.ensureIndexVisible(this.selectedIndex, pose, true);
+      this.wall.layoutTime = null;
+      this.wall.phase =
+        this.motion.selectionTransition && this.motion.selectionWave ? 'rising-wall' : 'wall';
+      this.wall.phaseElapsed = 0;
+      this.wall.selectedPull = this.wall.phase === 'wall' ? 1 : 0;
+      this.renderState.invalidate();
+      return;
+    }
     if (
       !this.motion.selectionTransition ||
       !this.motion.selectionWave ||
@@ -253,9 +269,13 @@ export const overviewSceneMethods = {
       });
     }
     this.warmingUp = true;
+    const wallModel = ensureWallModel(this);
+    this.wallFaces.prewarmSlot();
+    const backSidePrewarm = createBackSideTransmissionPrewarm(this.model);
+    if (backSidePrewarm.hasMeshes) this.scene.add(backSidePrewarm.group);
     try {
-      // 先用 KHR_parallel_shader_compile 异步并行编译主场景着色器，
-      // 避免首次同步 composer.render() 在 ANGLE/D3D11 上长时间阻塞主线程。
+      // 先用 KHR_parallel_shader_compile 异步并行编译主场景、档案墙实例批次与主卡背面透射变体，
+      // 宁可在加载幕后多等片刻，彻底消除首次进墙或切视图时的主线程同步编译卡死。
       this.scene.updateMatrixWorld(true);
       try {
         await compileSceneAsync(
@@ -266,6 +286,7 @@ export const overviewSceneMethods = {
           this.composer.readBuffer,
           this.deferredDispose,
         );
+        wallModel.prewarmed = true;
       } catch (error) {
         if (!this.disposed) {
           console.warn('[archive] main scene async compile prewarm failed', error);
@@ -274,8 +295,11 @@ export const overviewSceneMethods = {
       if (this.disposed) return;
       await new Promise<void>((resolve) => setTimeout(resolve, 0));
       if (this.disposed) return;
-      this.update(performance.now() / 1000);
+      if (this.wall.mode !== 'wall') {
+        this.update(performance.now() / 1000);
+      }
     } finally {
+      backSidePrewarm.dispose();
       this.warmingUp = false;
       // 若在异步编译或让出主线程期间已 dispose，dispose finalizer 已清理 scene 与 outgoingPool，
       // 不可再把已释放的 warmOutgoing 放回对象池。
@@ -285,6 +309,9 @@ export const overviewSceneMethods = {
         this.releaseOutgoingGroup(warmOutgoing);
       }
     }
+    if (this.disposed) return;
+    // 在加载幕后分片预绘首批档案墙卡面，无论直接进墙还是后续切入档案墙都无首帧画布合成尖峰。
+    await prewarmWallFaces(this, 4);
     if (this.disposed) return;
     await new Promise<void>((resolve) => setTimeout(resolve, 0));
     if (this.disposed) return;
@@ -342,6 +369,8 @@ export const overviewSceneMethods = {
     this.setContextLostNotice(false);
     this.deferredDispose.defer(() => {
       this.slide.dispose();
+      this.wallFaces.dispose();
+      this.wallLight.dispose();
       this.detailUnderlayTexture?.dispose();
       this.detailUnderlayTexture = undefined;
       this.detailPulloutLayout = null;

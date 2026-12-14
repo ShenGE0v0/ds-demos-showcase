@@ -1,12 +1,22 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { ArchiveShowcase, Button, EmptyState, Pagination } from '@/components/ui';
+import {
+  ArchiveShowcase,
+  Button,
+  EmptyState,
+  Pagination,
+  type ArchiveLayoutMode,
+} from '@/components/ui';
 import { preloadArchiveShowcase } from '@/components/ui/archive-showcase';
 import { useExploreData } from '@/features/explore/use-explore-data';
 
 function readPage(raw: string | null): number {
   const page = Number(raw);
   return Number.isInteger(page) && page >= 1 ? page : 1;
+}
+
+function readLayoutMode(raw: string | null): ArchiveLayoutMode {
+  return raw === 'wall' ? 'wall' : 'wave';
 }
 
 /**
@@ -55,6 +65,7 @@ function ExploreFootLinks() {
 export function ExplorePage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const page = readPage(searchParams.get('page'));
+  const layoutMode = readLayoutMode(searchParams.get('view'));
   const { listQuery, detailQuery, dataset, selectedSlug, selectRecord, retryDetail } =
     useExploreData(page);
   // 与公开列表同一轮启动；翻页不重复调度，详情仍只跟随选中记录。
@@ -69,6 +80,14 @@ export function ExplorePage() {
     if (nextPage <= 1) params.delete('page');
     else params.set('page', String(nextPage));
     setSceneFailed(false);
+    setSearchParams(params);
+  };
+
+  const setLayoutMode = (nextMode: ArchiveLayoutMode) => {
+    if (nextMode === layoutMode) return;
+    const params = new URLSearchParams(searchParams);
+    if (nextMode === 'wall') params.set('view', 'wall');
+    else params.delete('view');
     setSearchParams(params);
   };
 
@@ -163,6 +182,7 @@ export function ExplorePage() {
           <ArchiveShowcase
             key={sceneKey}
             loading={listQuery.isPending}
+            layoutMode={layoutMode}
             records={dataset.records}
             columns={dataset.columns}
             categories={dataset.categories}
@@ -173,6 +193,43 @@ export function ExplorePage() {
             containerClassName="h-full min-h-0 w-full"
           />
         )}
+
+        {!sceneFailed && !listQuery.isPending ? (
+          <div
+            role="group"
+            aria-label="探索视图切换"
+            data-testid="explore-layout-switch"
+            className="pointer-events-auto absolute top-4 left-6 z-20 flex items-center gap-2.5 text-xs tracking-wide"
+          >
+            <Button
+              inline
+              aria-pressed={layoutMode === 'wave'}
+              onClick={() => setLayoutMode('wave')}
+              className={`border-0 bg-transparent p-0 text-xs tracking-wide !no-underline shadow-none ${
+                layoutMode === 'wave'
+                  ? 'font-semibold text-[#171410]'
+                  : 'font-normal text-[#7c7263] hover:text-[#171410]'
+              }`}
+            >
+              阵列
+            </Button>
+            <span aria-hidden="true" className="select-none text-[#b5aa99]">
+              /
+            </span>
+            <Button
+              inline
+              aria-pressed={layoutMode === 'wall'}
+              onClick={() => setLayoutMode('wall')}
+              className={`border-0 bg-transparent p-0 text-xs tracking-wide !no-underline shadow-none ${
+                layoutMode === 'wall'
+                  ? 'font-semibold text-[#171410]'
+                  : 'font-normal text-[#7c7263] hover:text-[#171410]'
+              }`}
+            >
+              档案墙
+            </Button>
+          </div>
+        ) : null}
 
         {hasBottomLeftStack ? (
           <div

@@ -112,6 +112,45 @@ export const browseSceneMethods = {
     const changed = !sameCell(cell, previousCell);
     if (changed && this.intro) this.finishIntro(false, true);
     if (this.rearrange) this.finishRearrange(false);
+    if (this.wall.isWallLayout) {
+      this.selectedSlot = next;
+      this.selectedCell = cell;
+      this.slotUnderlights.select(cell, true);
+      this.targetRotation = 0;
+      if (index !== this.overviewBadgeFullIndex) this.overviewBadgeFullDirty = true;
+      if (index !== this.detailCoverFullIndex) this.detailCoverFullDirty = true;
+      if (indexChanged) {
+        this.clearDetailTextSelectionState(false);
+        this.setDetailCardOpen(false);
+        this.resetCoverDissolveToVisible();
+        this.detailCardScrollY = 0;
+        this.detailHoveredHotspot = null;
+        this.overviewBadgeFullAfter = this.clock;
+        this.detailCoverDirty = true;
+        this.detailStickerDirty = true;
+        this.wall.selectedPull = 0.25;
+      }
+      const wallPose = this.wall.syncBounds(
+        this.container.clientWidth,
+        this.container.clientHeight,
+        this.data.records.length,
+      );
+      this.wall.ensureIndexVisible(index, wallPose);
+      if (this.isDetailBadgeActive()) {
+        this.ensureFullOverviewBadge(index);
+        this.overviewBadgeDirty = false;
+        this.ensureFullDetailCover(index);
+        this.redrawDetailSticker();
+      } else if (this.loaded) {
+        // 墙内单击时选中卡由 WallFacePool 统一绘制，隐藏的主卡 scene.model 无需同步重绘三张 2K 贴图；
+        // 仅标脏，待双击进 3D 详情或切回波浪阵列时再按需绑定，消除切卡 350–1000ms 阻塞。
+        this.overviewBadgeDirty = true;
+        this.detailCoverDirty = true;
+        this.detailStickerDirty = true;
+      }
+      this.renderState.invalidate();
+      return;
+    }
     const sameColumnRowSwitch = changed && cell.lane === previousCell.lane;
     if (
       changed &&

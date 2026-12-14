@@ -1,3 +1,5 @@
+import { writeWallInstances } from './wall-instances';
+import { syncArchiveBloom } from '../archive-wall-light';
 import * as THREE from 'three';
 import { InstanceUpdates } from '../instance-updates';
 import { STICKER_LOCAL_X, STICKER_LOCAL_Y, STICKER_TILT_Z } from '../detail-card-surface';
@@ -40,19 +42,27 @@ export const frameRenderSceneMethods = {
     const { cameraMove, fixedPose, fog } = rigFrame;
     // Build and compact the instance set only after the actual damped camera
     // is final for this frame. Picking uses the same packed index-to-cell map.
-    this.cells = this.visibility.update(
-      this.camera,
-      fog.far,
-      trackX,
-      entryZ + this.rail.value,
-      Boolean(this.rearrange || this.rearrangeRelease),
-    );
+    const skipSunkWave = this.wall.isWaveTransition && this.wall.cameraWallBlend >= 0.96;
+    const waveQueryFar = this.wall.isWaveTransition
+      ? this.camera.position.distanceTo(this.cameraAim) + 25
+      : fog.far;
+    this.cells = skipSunkWave
+      ? []
+      : this.visibility.update(
+          this.camera,
+          waveQueryFar,
+          trackX,
+          entryZ + this.rail.value,
+          Boolean(this.rearrange || this.rearrangeRelease),
+        );
     this.hiddenCellKeys.clear();
     for (const o of this.outgoing) this.hiddenCellKeys.add(cellKey(o.cell));
     this.hiddenCellKeys.add(cellKey(this.selectedCell));
     this.drawnCells.length = 0;
     this.hoverBadgeInstance.value = -1;
-    this.drawCoverage.update(this.camera, fog.far + 1.5);
+    if (!skipSunkWave) {
+      this.drawCoverage.update(this.camera, waveQueryFar + 1.5);
+    }
     this.shadowCoverage?.begin();
     const primaryInstance = this.instances[0];
     if (primaryInstance) {
@@ -76,6 +86,13 @@ export const frameRenderSceneMethods = {
     for (const cell of this.cells) {
       const { row, lane } = cell;
       if (this.hiddenCellKeys.has(cellKey(cell))) continue;
+      if (
+        this.wall.isWaveTransition &&
+        (Math.abs(lane - selectedLane) > 6 || Math.abs(row - selectedRow) > 50)
+      ) {
+        // 广角水平运镜阶段限制波浪候选范围在总览视区内，防止平视视锥吞入 2900+ 远景卡匣并撑爆 GPU 缓冲区。
+        continue;
+      }
       if (
         this.softwareWebGL &&
         (Math.abs(row - selectedRow) > 2 || Math.abs(lane - selectedLane) > 1)
@@ -119,7 +136,11 @@ export const frameRenderSceneMethods = {
       this.topRailLightUpdates?.scalar(i, this.slotUnderlights.topRailFor(cell));
       this.matrixUpdates?.set(i * 16, this.dummy.matrix.elements);
     }
-    const countChanged = primaryInstance ? primaryInstance.count !== this.drawnCells.length : false;
+    const instanceCount = this.drawnCells.length;
+    if (this.wall.isWaveTransition) {
+      writeWallInstances(this, this.cameraAim.y);
+    }
+    const countChanged = primaryInstance ? primaryInstance.count !== instanceCount : false;
     const visibleMatricesChanged = this.matrixUpdates?.commit() ?? false;
     const shadowMatricesChanged = this.shadowCoverage?.commit() ?? false;
     const slotLightsChanged = this.slotLightUpdates?.commit() ?? false;
@@ -134,7 +155,7 @@ export const frameRenderSceneMethods = {
       lateralLightsChanged ||
       topRailLightsChanged;
     for (const inst of this.instances) {
-      inst.count = this.drawnCells.length;
+      inst.count = instanceCount;
     }
     if (this.hoverStickerGroup && this.hoverStickerFrontMat && this.hoverStickerShadowMat) {
       if (this.hoverStickerCell && hoverStickerFound) {
@@ -264,6 +285,7 @@ export const frameRenderSceneMethods = {
       bokehUniforms.focus.value = -focalPoint.z;
     }
     this.lastRenderedFocusDepth = bokehUniforms.focus.value;
+    syncArchiveBloom(this);
     const nextBokehEnabled = this.shouldEnableBokeh();
     if (this.bokeh.enabled !== nextBokehEnabled) {
       this.bokeh.enabled = nextBokehEnabled;
@@ -285,7 +307,7 @@ export const frameRenderSceneMethods = {
       this.renderState.invalidate();
     }
     const photo =
-      this.camera.aspect >= 1.05 && !this.rearrange && !this.intro
+      this.camera.aspect >= 1.05 && !this.rearrange && !this.intro && !this.wall.isWallActive
         ? this.cardPhotos.get(this.selectedIndex)
         : null;
     if (
@@ -337,7 +359,11 @@ export const frameRenderSceneMethods = {
       shadowTick: this.shadowTick,
       matricesChanged,
       throttleShadow:
-        idle || this.holdingArchive || this.archiveMomentum !== null || this.outgoing.length > 0,
+        idle ||
+        this.holdingArchive ||
+        this.archiveMomentum !== null ||
+        this.outgoing.length > 0 ||
+        this.wall.isWaveTransition,
     });
     this.shadowStale = renderResult.shadowStale;
     this.shadowTick = renderResult.shadowTick;

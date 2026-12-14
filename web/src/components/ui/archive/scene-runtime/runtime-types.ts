@@ -7,6 +7,7 @@ import { type LightingLook } from '../archive-lighting';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { BokehPass } from 'three/addons/postprocessing/BokehPass.js';
 import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
+import type { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { type RenderQuality } from '../render-quality';
 import { CardAppearance } from '../appearance';
 import { type SurfaceRole } from '../archive-surfaces';
@@ -38,6 +39,10 @@ import {
   type SelectionWavePulse,
 } from '../scene-fields';
 import type { DeferredDispose } from './lifecycle';
+import type { ArchiveWallController } from '../archive-wall';
+import type { WallFacePool } from '../archive-wall-faces';
+import type { ArchiveWallLight } from '../archive-wall-light';
+import type { WallSceneMethods } from './wall';
 import { type OverviewUnderlightContext } from '../scene-underlight-shaders';
 import type { OverviewSlotLightUniforms } from '../scene-fields';
 import type {
@@ -47,7 +52,11 @@ import type {
   ArchiveSceneHoverLift,
 } from './frame-types';
 
-export interface ArchiveSceneRuntime {
+export interface ArchiveSceneRuntime extends WallSceneMethods {
+  readonly wall: ArchiveWallController;
+  readonly wallFaces: WallFacePool;
+  readonly wallLight: ArchiveWallLight;
+  readonly drawnWallIndices: number[];
   inputEvents: AbortController;
   revealImmediately(): void;
   readonly isIntroActive: boolean;
@@ -431,6 +440,7 @@ export interface ArchiveSceneRuntime {
   quality: RenderQuality;
   appliedQuality: string;
   smaa: SMAAPass;
+  bloom: UnrealBloomPass;
   onSelect?: ((index: number, cell?: ArchiveCell) => void) | undefined;
   onOpen?: ((index: number) => void) | undefined;
   onHover?: ((index: number | null) => void) | undefined;
