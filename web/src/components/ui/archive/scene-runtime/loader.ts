@@ -1,3 +1,4 @@
+import { CASSETTE_PATH } from '../cassette-preload';
 import * as THREE from 'three';
 import { ArchiveShadowCoverage } from '../archive-draw-coverage';
 import { ARRAY_ROLES, surfaceName, surfaceRole } from '../archive-surfaces';
@@ -20,10 +21,7 @@ import {
 import type { ArchiveSceneRuntime } from './runtime-types';
 
 export const loaderSceneMethods = {
-  async load(
-    this: ArchiveSceneRuntime,
-    assetUrl = this.resolveAssetUrl('assets/archive-cassette.glb'),
-  ) {
+  async load(this: ArchiveSceneRuntime, assetUrl = this.resolveAssetUrl(CASSETTE_PATH)) {
     // The label mark and the model download share one wait: decoding the tiny
     // SVG before the multi-hundred-KB GLB used to be pure added latency.
     this.labelMark.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(labelMarkSvg)}`;
@@ -69,7 +67,9 @@ export const loaderSceneMethods = {
         geom.computeBoundingBox();
         if (geom.boundingBox) cardPlaneZ = Math.max(cardPlaneZ, geom.boundingBox.max.z);
       }
-      if (role === 'card' && source.map) {
+      // 只要模型包含独立 card 卡面层（不挂载旧版末尾铭牌平面），就与退场池及着色器预热保持一致；
+      // 即使烘焙贴图意外缺失也绝不能回退成旧版无池路径（否则会关闭退场着色器预热并在点击时同步重编译卡死）。
+      if (role === 'card') {
         this.hasBakedCardTexture = true;
       }
       const mat = source.clone() as THREE.MeshPhysicalMaterial;
